@@ -268,10 +268,10 @@ class LanguageTest(unittest.TestCase):
     """Turbo can't tell Sinhala, Kannada or Telugu from Tamil; the
     languages' own models, where downloaded, settle it."""
 
-    def detect(self, guesses, ready=("si",), own=None) -> str:
+    def detect(self, guesses, ready=("si",), own=None, general_logprob=-0.2) -> str:
         calls = iter(guesses)
         general = mock.Mock(detect_language=lambda audio: (None, None, next(calls)))
-        own = own or {}
+        own = {**(own or {}), general: general_logprob}
         clips = [(i * RATE, (i + 1) * RATE) for i in range(3)]
         with (
             mock.patch.object(speech, "_whisper", lambda model, progress, gpu: general if model.key == "general" else model.key),
@@ -282,6 +282,15 @@ class LanguageTest(unittest.TestCase):
 
     def test_clear_languages_skip_the_checks(self) -> None:
         self.assertEqual(self.detect([[("en", 0.9)]], own={"si": -0.01}), "en")
+
+    def test_a_sure_guess_the_general_model_cant_write_is_checked(self) -> None:
+        # Code-mixed Sinhala: "English" at 0.95, but turbo's own English
+        # text at -1.33 per token, and the Sinhala model sure of it.
+        self.assertEqual(self.detect([[("en", 0.95)]], own={"si": -0.032}, general_logprob=-1.33), "si")
+        # Not Sinhala either (noise): the guess stands.
+        self.assertEqual(self.detect([[("en", 0.65)]] * 3, own={"si": -0.22}, general_logprob=-0.92), "en")
+        # No language model to check with: the guess stands.
+        self.assertEqual(self.detect([[("en", 0.95)]], ready=(), general_logprob=-1.33), "en")
 
     def test_the_most_confident_language_model_wins(self) -> None:
         unsure = [[("ta", 0.39)], [("ta", 0.4)], [("ta", 0.38)]]

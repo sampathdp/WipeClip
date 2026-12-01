@@ -577,6 +577,16 @@ export async function engineSpeechModel(
   return res?.ok ? ((await res.json()) as { ready: boolean; sizeMb: number; gpu: EngineGpu; own?: boolean }) : null;
 }
 
+/** The engine's transcript. `heard`: the English the general model heard in
+ * code-mixed speech (Sinhala, Tamil...), with times and probabilities, for
+ * spelling its English words (englishWords.ts keepEnglish). Only on the
+ * graphics card or with `accurate`, when that model is downloaded. */
+export interface EngineTranscript {
+  language: string;
+  words: { start: number; end: number; text: string }[];
+  heard?: { start: number; end: number; text: string; p: number }[];
+}
+
 /** Desktop app: a word-timed transcript of 16 kHz mono `samples`, made by
  * the engine (faster-whisper on this machine's cores - much faster than
  * the browser's), which downloads the model first if needed. `signal`
@@ -589,7 +599,7 @@ export async function engineTranscribe(
   signal?: AbortSignal,
   /** hint: names and words to expect; accurate: slower, more careful decoding. */
   opts: { hint?: string; accurate?: boolean } = {}
-): Promise<{ language: string; words: { start: number; end: number; text: string }[] } | null> {
+): Promise<EngineTranscript | null> {
   const engine = await optionalEngine();
   if (!engine) return null;
   const jobId = crypto.randomUUID();
@@ -619,7 +629,7 @@ export async function engineTranscribe(
       throw new DOMException("Speech recognition cancelled", "AbortError");
     }
     if (!res.ok) await throwApiError(res, "Speech recognition failed.");
-    return (await res.json()) as { language: string; words: { start: number; end: number; text: string }[] };
+    return (await res.json()) as EngineTranscript;
   } finally {
     clearInterval(poll);
     signal?.removeEventListener("abort", cancel);

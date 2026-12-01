@@ -239,6 +239,24 @@ The few wrong ones that were left are an English word that isn't listed, matched
 - Short Tamil ones with an added vowel are left alone too (கிளிக், click).
 - Not yet checked on real code-mixed recordings.
 
+## Code-mixed Sinhala video (1 December 2026)
+
+A 77 s phone video (Sinhala with English words: "brands section", "product categories", "website", "WhatsApp"), measured on an i7-9750H and a GTX 1650.
+
+**Auto-detect picked English.** Turbo was 0.89-0.97 sure each clip was English, so the whole video went to turbo as English and came out as a rough translation. Turbo's own English text there scored -1.33 per token, against -0.05 and -0.07 on two English recordings; the Sinhala model scored -0.032. Now a sure guess outside the Indic group is checked like an unsure one when turbo's text in that language is below -0.6 and a language model is downloaded (`detect_language`, `_GUESS_LOGPROB`). Results: this video Sinhala; two English recordings English; a noise-only recording still English (the Sinhala model scored -0.22 on it, below its -0.035).
+
+**English words in Sinhala letters.** The built-in list (`englishWords.ts`, about 400 words) didn't have "brands", "section" or "categories". The engine now also decodes the same clips with turbo as English (`english_pass`) and returns those words with their times and probabilities as `heard`. The editor uses a heard word (probability 0.5 or more, within 0.3 s) for a Sinhala-script word when they sound alike (`heardFor`):
+- English spellings are read roughly as said (`spelledSound`: "section" as "seksan").
+- -s, -ed and -ing come off ("presented" was said "present කරලා").
+- d/t, g/k, b/p, z/s and v/f swaps count as near.
+- The allowance is looser than for the built-in list: 0.5 up to 4 sounds, 1 up to 5, 1.5 up to 8, 2.5 above.
+
+Where the speech isn't English, turbo writes a translation, and those words don't sound like the Sinhala beside them. On this video: බ්‍රෑන්ඩ්ස් (×2), සෙක්ෂන් and කැටගරිස් were written in English; no Sinhala word changed wrongly.
+
+**When it runs:** only for the languages' own models, only when turbo is already downloaded, and only on the graphics card or with "accurate" (the same rule as beam search). GPU, this video: 15.1 s before, 21.2 s with the English pass.
+
+**Missing captions:** on this video the engine left out only an opening greeting ("Hi guys", 0.6-0.9 s) and about one word at 18.8 s. The cuts between clips land in real pauses. Decoding short pauses again with 2 s of context on each side mostly repeated neighbouring words and added a wrong word at the start, so that wasn't kept.
+
 ## Safeguards
 
 - Nothing is cut without the user accepting it. Pauses are not all treated as dead time: those with speech in them, sound without words, and quiet stretches while working on screen or while the picture moves are all "review".

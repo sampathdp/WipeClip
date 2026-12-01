@@ -753,6 +753,7 @@ def drop_loops(words: list[dict]) -> list[dict]:
 _LIKE_INDIC = {"ta", "kn", "te", "ml", "gu", "bo", "mr", "bn", "ne", "sa", "th", "hi", "si"}
 _SURE = 0.6
 _OWN_LOGPROB = -0.035
+_GUESS_LOGPROB = -0.6  # the general model's own text in its sure guess
 
 
 class LanguageUnclear(Exception):
@@ -783,10 +784,9 @@ def _confidence(model, audio: np.ndarray, clips: list[tuple[int, int]], language
 def detect_language(audio: np.ndarray, clips: list[tuple[int, int]], progress: Progress, gpu: bool) -> str:
     """The language of the speech in `clips`: the general model's guess,
     checked as above with the language models that are downloaded."""
-    ranked = language_scores(_whisper(MODELS["general"], progress, gpu), audio, clips)
+    general = _whisper(MODELS["general"], progress, gpu)
+    ranked = language_scores(general, audio, clips)
     language, p = ranked[0]
-    if language not in _LIKE_INDIC and p >= _SURE:
-        return language
     # Sinhala first (turbo never names it), then by turbo's scores; the
     # first confident one is it - no other model came near that on another
     # language. Each check loads a model and decodes two clips (on a 6-core
@@ -796,6 +796,16 @@ def detect_language(audio: np.ndarray, clips: list[tuple[int, int]], progress: P
         (key for key, model in MODELS.items() if key != "general" and is_ready(model)),
         key=lambda key: (key != "si", rank.get(key, len(rank))),
     )
+    if language not in _LIKE_INDIC and p >= _SURE:
+        # Sure, but of its language, not of the words: Sinhala with English
+        # words in it (a 77 s phone video) came out as English at 0.89-0.97
+        # on every clip, and transcribing it so gave a rough translation.
+        # Turbo's own text there was -1.33 per token, against -0.05 and
+        # -0.07 on two English recordings, and the Sinhala model's -0.032.
+        # So a guess it can't write confidently is checked as an unsure one,
+        # when there's a language model to check it with.
+        if not own or _confidence(general, audio, clips[:2], language) >= _GUESS_LOGPROB:
+            return language
     for key in own:
         if _confidence(_whisper(MODELS[key], progress, gpu), audio, clips[:2], key) >= _OWN_LOGPROB:
             return key
@@ -935,8 +945,39 @@ def _transcribe(audio: np.ndarray, language: str, progress: Progress, gpu: bool,
         words += _words(_decode(model, audio, language, rest, batch, opts=opts), total, lambda t: None, min_probability=0.4, looped=looped)
         words += _retry(model, audio, language, looped, total, min_probability=0.4, opts=opts)
     words.sort(key=lambda w: w["start"])
+    words = drop_loops(words)
     progress("transcribe", 1.0)
-    return {"language": language, "words": drop_loops(words)}
+    out = {"language": language, "words": words}
+    if spec.key != "general" and (gpu or accurate):
+        heard = english_pass(audio, clips, progress, gpu)
+        if heard is not None:
+            out["heard"] = heard
+    return out
+
+
+def english_pass(audio: np.ndarray, clips: list[tuple[int, int]], progress: Progress, gpu: bool) -> Optional[list[dict]]:
+    """What the general model hears in `clips` decoded as English: word
+    times and probabilities, for the editor to spell the English words of
+    code-mixed speech (englishWords.ts). The languages' own models write
+    them in their script ("බ්‍රෑන්ඩ්ස් සෙක්ෂන්" for "brands section");
+    the general model, told the speech is English, writes the English words
+    right and the rest as a rough translation, which doesn't sound like the
+    words beside it and so is never used. None when that model isn't
+    downloaded (it's never downloaded for this)."""
+    if not is_ready(MODELS["general"]):
+        return None
+    model = _whisper(MODELS["general"], progress, gpu)
+    total = len(audio) / RATE
+    out = []
+    for seg in _decode(model, audio, "en", clips, _BATCH["general"]):
+        if seg.compression_ratio > _LOOP_RATIO:
+            continue
+        for wd in seg.words or []:
+            text = wd.word.strip()
+            if text:
+                start = max(0.0, float(wd.start))
+                out.append({"start": round(start, 3), "end": round(min(total, max(float(wd.end), start)), 3), "text": text, "p": round(float(wd.probability), 2)})
+    return out
 
 
 def _parakeet(progress: Progress):

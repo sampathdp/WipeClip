@@ -6,7 +6,7 @@
 import { memoryBudgetGb } from "@/lib/platform";
 import { engineSpeechModel, engineTranscribe, type EngineGpu } from "@/lib/toolsApi";
 import { applyHint, wrap } from "./captionEdit";
-import { keepEnglish } from "./englishWords";
+import { keepEnglish, type HeardWord } from "./englishWords";
 import { DEFAULT_TEXT } from "./textRaster";
 import { newId, type Layout } from "./timeline";
 import type { AnimIn, AudioClip, MediaSource, Overlay, Project, TextStyle } from "./types";
@@ -777,7 +777,7 @@ export async function transcribe(
 ): Promise<{ language: string; words: CaptionWord[] }> {
   const res = await transcribeRaw(samples, language, onProgress, opts);
   const hint = opts.hint ?? "";
-  const words = opts.keepEnglish === false ? res.words : keepEnglish(res.words, hint);
+  const words = opts.keepEnglish === false ? res.words : keepEnglish(res.words, hint, res.heard);
   return { language: res.language, words: applyHint(words, hint) };
 }
 
@@ -786,7 +786,7 @@ async function transcribeRaw(
   language: string,
   onProgress: (p: CaptionsProgress) => void,
   opts: SpeechOptions
-): Promise<{ language: string; words: CaptionWord[] }> {
+): Promise<{ language: string; words: CaptionWord[]; heard?: HeardWord[] }> {
   if (speechSegments(samples).length === 0) return { language: language === "auto" ? "en" : language, words: [] };
   // The desktop engine when there is one; it's never left for the browser
   // on an error (that would download a second model unasked).
@@ -794,7 +794,7 @@ async function transcribeRaw(
   engineRun = run;
   try {
     const res = await engineTranscribe(samples, language, speechCudaWanted(), (stage, value) => onProgress({ stage, value }), run.signal, opts);
-    if (res) return { language: res.language, words: res.words.filter((w) => audible(samples, w)) };
+    if (res) return { language: res.language, words: res.words.filter((w) => audible(samples, w)), heard: res.heard };
   } catch (err) {
     if (run.signal.aborted) throw new DOMException("Speech recognition cancelled", "AbortError");
     throw err;

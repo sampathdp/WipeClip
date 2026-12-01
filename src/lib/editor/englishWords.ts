@@ -437,14 +437,121 @@ function englishWithEnding(word: string, extra: Candidate[]): string | null {
   return null;
 }
 
+// --- English words heard at the same time -------------------------------------
+
+/** A word the general speech model wrote when told the speech is English
+ * (speech.py english_pass): right for the English words of code-mixed
+ * speech, a rough translation for the rest. */
+export interface HeardWord {
+  start: number;
+  end: number;
+  text: string;
+  /** The model's probability for the word, 0-1. */
+  p: number;
+}
+
+/** How an English spelling sounds, roughly, as letters soundKey reads:
+ * "section" "seksan", "categories" "katagoris". Only for comparing with a
+ * romanized word, so vowels needn't be exact (soundDistance is lenient on
+ * them). */
+export function spelledSound(word: string): string {
+  const s = word
+    .toLowerCase()
+    .replace(/[^a-z]/g, "")
+    .replace(/[ts]ion/g, "san")
+    .replace(/ture/g, "car")
+    .replace(/ch/g, "C")
+    .replace(/c(?=[eiy])/g, "s")
+    .replace(/c/g, "k")
+    .replace(/C/g, "c")
+    .replace(/qu/g, "kv")
+    .replace(/ee|ea/g, "i")
+    .replace(/oo/g, "u")
+    .replace(/ou/g, "au")
+    .replace(/ies$/, "is")
+    .replace(/y$/, "i")
+    .replace(/([^aeiou])es$/, "$1s")
+    .replace(/([^aeiou])e$/, "$1")
+    .replace(/[eo]r$/, "ar");
+  return soundKey(s);
+}
+
+/** A heard word, and the shorter forms said in code-mixed speech: the
+ * stem without -s, -ed or -ing ("presented" was said "present කරලා"). */
+function heardForms(text: string): Candidate[] {
+  const word = text.replace(/^[^A-Za-z]+|[^A-Za-z']+$/g, "");
+  if (!/^[A-Za-z][A-Za-z']+$/.test(word)) return [];
+  const forms = new Set([word]);
+  for (const end of ["s", "ed", "ing"]) {
+    if (word.length - end.length >= 4 && word.toLowerCase().endsWith(end)) forms.add(word.slice(0, -end.length));
+  }
+  return [...forms].map((w) => ({ word: w, key: spelledSound(w) })).filter((c) => c.key.length >= 3);
+}
+
+/** Voiced and voiceless stops a speaker swaps ("ප්‍රසින්ඩ්" for "present"):
+ * near only when the English word was heard at that moment. */
+const HEARD_NEAR = new Set(["td", "kg", "pb", "sz", "kc", "fv"].flatMap((p) => [p, p[1] + p[0]]));
+
+/** The heard English word an Indic-script word is a spelling of, or null.
+ * Looser than the built-in list (englishFor): the general model heard that
+ * English word at that moment, and the two have to sound alike, which a
+ * translation beside a native word doesn't. */
+export function heardFor(word: string, heard: Candidate[]): string | null {
+  word = word.normalize("NFC");
+  const r = romanize(word);
+  if (!r || NATIVE.has(word) || !heard.length) return null;
+  const tamil = r.script === "tamil";
+  const k = soundKey(r.clipped ?? r.text);
+  if (k.length < 3) return null;
+  let best: string | null = null;
+  let bestD = Infinity;
+  for (const c of heard) {
+    const n = Math.min(k.length, c.key.length);
+    if ((n <= 4 && !r.loanLike) || Math.abs(k.length - c.key.length) > 3) continue;
+    if (!firstSoundsAlike(k[0], c.key[0], tamil) && !HEARD_NEAR.has(k[0] + c.key[0])) continue;
+    const max = n <= 4 ? 0.5 : n <= 5 ? 1 : n <= 8 ? 1.5 : 2.5;
+    const d = heardDistance(k, c.key, tamil) + (isVowel(k[k.length - 1]) && !isVowel(c.key[c.key.length - 1]) ? 0.5 : 0);
+    if (d <= max && d < bestD) {
+      best = c.word;
+      bestD = d;
+    }
+  }
+  return best;
+}
+
+function heardDistance(a: string, b: string, tamil: boolean): number {
+  // soundDistance with HEARD_NEAR swaps at 0.5: mapped onto one letter each.
+  const fold = (s: string) => s.replace(/d/g, "t").replace(/g/g, "k").replace(/b/g, "p").replace(/z/g, "s").replace(/v/g, "f");
+  const loose = soundDistance(fold(a), fold(b), 2, tamil);
+  const strict = soundDistance(a, b, 2, tamil);
+  // Each folded swap is charged 0.5, not 0.
+  let swaps = 0;
+  if (a.length === b.length) for (let i = 0; i < a.length; i++) if (a[i] !== b[i] && fold(a[i]) === fold(b[i])) swaps++;
+  return Math.min(strict, loose + 0.5 * swaps);
+}
+
+/** The heard words around `w` (from 0.3 s before it to 0.3 s after) that
+ * the model was fairly sure of, as candidates. */
+function heardAround(heard: HeardWord[], w: { start?: number; end?: number }): Candidate[] {
+  if (w.start === undefined || w.end === undefined) return [];
+  const out: Candidate[] = [];
+  for (const h of heard) {
+    if (h.p >= 0.5 && h.start < w.end + 0.3 && h.end > w.start - 0.3) out.push(...heardForms(h.text));
+  }
+  return out;
+}
+
 export interface TextWord {
   text: string;
+  start?: number;
+  end?: number;
 }
 
 /** `words` with each Indic-script word that sounds like an English one
- * (built-in loanwords and the Latin-script words of `hint`) written in
- * English. Punctuation around a word is kept. */
-export function keepEnglish<T extends TextWord>(words: T[], hint = ""): T[] {
+ * (built-in loanwords, the Latin-script words of `hint`, and the English
+ * words in `heard` at the same moment) written in English. Punctuation
+ * around a word is kept. */
+export function keepEnglish<T extends TextWord>(words: T[], hint = "", heard: HeardWord[] = []): T[] {
   const extra = candidates(
     hint
       .split(/[\s,;]+/)
@@ -461,6 +568,28 @@ export function keepEnglish<T extends TextWord>(words: T[], hint = ""): T[] {
       en = englishFor(m[2], extra) ?? englishWithEnding(m[2], extra);
       seen.set(m[2], en);
     }
+    if (!en && heard.length) {
+      const near = heardAround(heard, w);
+      en = heardFor(m[2], near) ?? heardWithEnding(m[2], near);
+    }
     return en ? { ...w, text: `${m[1]}${en}${m[3]}` } : w;
   });
+}
+
+/** heardFor for a Sinhala word with an ending joined on ("කැටගරිස්වල",
+ * "categories වල"). */
+function heardWithEnding(word: string, near: Candidate[]): string | null {
+  if (!near.length) return null;
+  word = word.normalize("NFC");
+  for (const [ending, written] of SINHALA_ENDINGS) {
+    if (!word.endsWith(ending)) continue;
+    const stem = word.slice(0, -ending.length);
+    const vowelEnd = SINHALA_VOWEL_SIGN.test(stem);
+    const bareEnd = stem.endsWith("්");
+    const fits = ending.startsWith("වල") ? vowelEnd || bareEnd : ending.startsWith("ව") ? vowelEnd : bareEnd;
+    if (!fits) continue;
+    const en = heardFor(stem, near);
+    if (en) return `${en} ${written}`;
+  }
+  return null;
 }
