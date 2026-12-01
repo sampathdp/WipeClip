@@ -4,7 +4,7 @@ import { useShortcutKeys } from "@/lib/platform/keys";
 import { WORKFLOWS, type HighlightWorkflow } from "@/lib/editor/highlights";
 import { formatTime } from "@/lib/editor/timeline";
 import type { Highlight } from "@/lib/editor/types";
-import { ActionButton, PanelShell, SecondsInput } from "./Inspector";
+import { ActionButton, Hint, PanelShell, SecondsInput } from "./Inspector";
 import { SliderField, type Gesture } from "./Panels";
 import type { HighlightsPanelProps } from "./useHighlights";
 
@@ -26,13 +26,13 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
   const workflow = s.workflow ?? "gameplay";
   return (
     <PanelShell title="Highlights" onClose={p.onClose}>
-      <p className="mb-3 text-xs text-muted">
+      <Hint className="mb-3">
         Suggests moments that may be worth their own clip: where the sound jumps well above the moments before, the picture moves much more than usual,
         the footage cuts to a new scene, there&apos;s a burst of clicks or keys, or you marked a moment while recording. It measures; it doesn&apos;t
         understand what happens, and loud or busy isn&apos;t always good - each suggestion says what it&apos;s based on. Your timeline never changes:
         a highlight is exported on its own.
-      </p>
-      <div className="space-y-2 rounded-xl border border-border p-3">
+      </Hint>
+      <div className="space-y-2 rounded-lg bg-surface-2/50 p-2.5">
         <label className="block text-xs font-semibold text-foreground">
           Made for
           <select
@@ -47,7 +47,7 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
             ))}
           </select>
         </label>
-        <p className="text-[11px] text-muted">{WORKFLOWS[workflow].summary}</p>
+        <Hint>{WORKFLOWS[workflow].summary}</Hint>
         <SliderField label="Before the moment" value={s.preRoll} min={0} max={20} step={0.5} format={(v) => `${v.toFixed(1)} s`} onChange={(preRoll) => p.onSettings({ ...s, preRoll })} gesture={noGesture} />
         <SliderField label="After the moment" value={s.postRoll} min={0} max={20} step={0.5} format={(v) => `${v.toFixed(1)} s`} onChange={(postRoll) => p.onSettings({ ...s, postRoll })} gesture={noGesture} />
         <SliderField label="At most" value={s.maxCount} min={1} max={30} step={1} format={(v) => `${v} suggestions`} onChange={(maxCount) => p.onSettings({ ...s, maxCount })} gesture={noGesture} />
@@ -83,14 +83,14 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
         {p.set && !p.busy && <ActionButton onClick={p.onClear}>Clear</ActionButton>}
       </div>
       {p.stale && p.outdated > 0 && (
-        <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground" role="alert">
+        <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground" role="alert">
           The timeline changed since these were found. {p.outdated === 1 ? "One highlight's" : `${p.outdated} highlights'`} footage was cut or changed, so
           {p.outdated === 1 ? " it is" : " they are"} marked out of date and can&apos;t be previewed or exported until you set the range again or find again. The
           others moved with their footage.
         </p>
       )}
       {p.stale && p.outdated === 0 && (
-        <p className="mt-3 text-[11px] text-muted">The timeline changed since these were found; each highlight moved with its footage.</p>
+        <Hint className="mt-3">The timeline changed since these were found; each highlight moved with its footage.</Hint>
       )}
       {p.set?.notes.map((n) => (
         <p key={n} className="mt-2 text-[11px] text-muted">
@@ -100,7 +100,7 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
       {shown.length > 0 && (
         <ul className="mt-3 space-y-1.5" aria-label="Highlight suggestions">
           {shown.map((h, i) => (
-            <li key={h.id} className="rounded-xl border border-border p-2 text-xs">
+            <li key={h.id} className="rounded-lg border border-border p-2 text-xs">
               <div className="flex items-start gap-2">
                 <span className="font-mono text-muted">{i + 1}</span>
                 <div className="min-w-0 flex-1">
@@ -113,16 +113,17 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
                     onBlur={(e) => e.target.value !== (h.title ?? "") && p.onRename(h, e.target.value)}
                     onKeyDown={(e) => e.key === "Enter" && (e.target as HTMLInputElement).blur()}
                   />
-                  <p className="text-[11px] text-muted">
+                  <Hint>
                     {formatTime(h.start)}–{formatTime(h.end)}
                     {h.outdated && <span className="ml-1 font-semibold text-amber-600 dark:text-amber-400">· out of date</span>}
-                  </p>
+                  </Hint>
+                  {h.description && <p className="text-[11px] text-foreground">{h.description}</p>}
                   <ul className="text-[11px] text-muted">
                     {h.reasons.map((r) => (
                       <li key={r.text}>{r.text}</li>
                     ))}
                   </ul>
-                  {h.edited && <p className="text-[11px] text-muted">Range edited by you.</p>}
+                  {h.edited && <Hint>Range edited by you.</Hint>}
                 </div>
                 <span className={`rounded px-1 text-[10px] font-semibold ${CONFIDENCE[h.confidence]}`} title={`Score ${Math.round(h.score * 100)}`}>
                   {h.confidence}
@@ -153,7 +154,7 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
                 <button
                   type="button"
                   aria-pressed={h.status === "kept"}
-                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${h.status === "kept" ? "border-accent-2 bg-accent-2/15 text-foreground" : "border-border text-muted"}`}
+                  className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${h.status === "kept" ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted"}`}
                   onClick={() => p.onStatus(h, h.status === "kept" ? "pending" : "kept")}
                 >
                   {h.status === "kept" ? "Kept" : "Keep"}
@@ -174,15 +175,15 @@ export function HighlightsPanel(p: HighlightsPanelProps & { onClose: () => void 
           <ActionButton tone="accent" onClick={() => p.onExportBatch(exportable.map((h) => h.id))} disabled={exportable.length === 0}>
             {exportable.length ? `Export ${exportable.length} kept highlight${exportable.length === 1 ? "" : "s"}…` : "Keep highlights to export several"}
           </ActionButton>
-          <p className="mt-1 text-[11px] text-muted">Each kept highlight becomes its own video file.</p>
+          <Hint className="mt-1">Each kept highlight becomes its own video file.</Hint>
         </div>
       )}
-      {rejected > 0 && <p className="mt-2 text-[11px] text-muted">{rejected} rejected (hidden; {keys.mod}+Z brings one back).</p>}
+      {rejected > 0 && <Hint className="mt-2">{rejected} rejected (hidden; {keys.mod}+Z brings one back).</Hint>}
       {p.set && (
-        <p className="mt-3 text-[11px] text-muted">
+        <Hint className="mt-3">
           This project so far: {p.set.stats.suggested} suggested, {p.set.stats.kept} kept, {p.set.stats.edited} edited, {p.set.stats.rejected} rejected,{" "}
           {p.set.stats.exported} exported. Counted on this device only.
-        </p>
+        </Hint>
       )}
     </PanelShell>
   );

@@ -11,7 +11,7 @@ import type { FocusPreset } from "@/lib/editor/focus";
 import type { Chapter, Draft, DraftItem, EditSuggestion, MaskMode, PrivacyMask, ShapeType } from "@/lib/editor/types";
 import { SCENE_TAG_LABELS, type ScreenAnalysis, type Understanding } from "@/lib/editor/sceneAnalysis";
 import { willApply } from "@/lib/editor/draft";
-import { ActionButton, PanelShell, SecondsInput } from "./Inspector";
+import { ActionButton, Hint, PanelShell, SecondsInput } from "./Inspector";
 import { SliderField, type Gesture } from "./Panels";
 import { TrashIcon } from "./icons";
 
@@ -47,11 +47,7 @@ const TABS: { id: TutorialTab; label: string }[] = [
 const noGesture: Gesture = { onGestureStart: () => {}, onGestureEnd: () => {} };
 
 function Title({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted first:mt-0">{children}</p>;
-}
-
-function Hint({ children }: { children: ReactNode }) {
-  return <p className="mb-3 text-xs text-muted">{children}</p>;
+  return <p className="mb-2.5 mt-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted/80 after:h-px after:flex-1 after:bg-border first:mt-0">{children}</p>;
 }
 
 function Check({ label, checked, onChange, disabled, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hint?: string }) {
@@ -165,7 +161,7 @@ export function TutorialPanel(p: TutorialPanelProps) {
             role="tab"
             aria-selected={p.tab === t.id}
             onClick={() => p.onTab(t.id)}
-            className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${p.tab === t.id ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
+            className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${p.tab === t.id ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
           >
             {t.label}
           </button>
@@ -234,7 +230,7 @@ function DraftTab(p: TutorialPanelProps) {
   };
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Builds a first edit from the recording: zooms and click highlights from your mouse and keyboard activity, cuts for long pauses and dead time,
         chapters where something changed.{" "}
         {ds.screen
@@ -242,7 +238,7 @@ function DraftTab(p: TutorialPanelProps) {
           : "It uses timing, sound levels and the recorded events only - it doesn't read what is on screen."}{" "}
         Nothing changes until you apply what you accept.
       </Hint>
-      <div className="space-y-2 rounded-xl border border-border p-3">
+      <div className="space-y-2 rounded-lg bg-surface-2/50 p-2.5">
         <Check label="Zooms" checked={ds.zooms} onChange={(zooms) => set({ zooms })} />
         {ds.zooms && (
           <div className="ml-6 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Zoom style">
@@ -253,7 +249,7 @@ function DraftTab(p: TutorialPanelProps) {
                 role="radio"
                 aria-checked={ds.preset === pr}
                 onClick={() => set({ preset: pr })}
-                className={`rounded-lg border px-2 py-1 text-[11px] font-semibold capitalize ${ds.preset === pr ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
+                className={`rounded-lg border px-2 py-1 text-[11px] font-semibold capitalize ${ds.preset === pr ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
               >
                 {pr}
               </button>
@@ -303,7 +299,7 @@ function DraftTab(p: TutorialPanelProps) {
                       aria-checked={ds.screenLevel === v}
                       title={hint}
                       onClick={() => set({ screenLevel: v })}
-                      className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${ds.screenLevel === v ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
+                      className={`rounded-lg border px-2 py-1 text-[11px] font-semibold ${ds.screenLevel === v ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
                     >
                       {label}
                     </button>
@@ -336,11 +332,11 @@ function DraftTab(p: TutorialPanelProps) {
       {d && (
         <>
           {d.appliedAt ? (
-            <p className="mt-3 rounded-xl border border-border bg-surface-2/60 p-2.5 text-xs text-muted" role="status">
+            <p className="mt-3 rounded-lg border border-border bg-surface-2/60 p-2.5 text-xs text-muted" role="status">
               Applied. Everything is now ordinary timeline content you can edit; undo with {keys.mod}+Z.
             </p>
           ) : p.draftStale ? (
-            <p className="mt-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground" role="alert">
+            <p className="mt-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-2.5 text-xs text-foreground" role="alert">
               The timeline changed since this draft was made, so its cuts and chapters no longer line up. Zooms and click highlights can still be applied;
               generate the draft again for the rest.
             </p>
@@ -372,17 +368,17 @@ function DraftTab(p: TutorialPanelProps) {
               )}
             </>
           )}
-          {d.items.length === 0 && <p className="mt-3 text-xs text-muted">Nothing to suggest for this recording.</p>}
+          {d.items.length === 0 && <Hint className="mt-3">Nothing to suggest for this recording.</Hint>}
           {KIND_ORDER.filter((k) => counts(k).length).map((k) => (
             <div key={k}>
               <Title>
                 {KIND_LABEL[k]} ({counts(k).length})
               </Title>
               {k === "privacy" && !d.appliedAt && (
-                <p className="mb-2 text-[11px] text-muted">
+                <Hint className="mb-2">
                   Possible sensitive text, found on this computer. Accept each one you want hidden - they&apos;re not accepted by “Accept all”. Detection
                   can miss things, so watch the recording before you publish. After applying, move or resize a mask in the Privacy tab.
-                </p>
+                </Hint>
               )}
               {!d.appliedAt && counts(k).length > 1 && (
                 <div className="mb-2 flex gap-3 text-[11px]">
@@ -398,18 +394,18 @@ function DraftTab(p: TutorialPanelProps) {
               )}
               <ul className="space-y-1.5">
                 {counts(k).map((i) => (
-                  <li key={i.id} className={`rounded-xl border border-border p-2 text-xs ${i.status === "rejected" ? "opacity-50" : ""}`}>
+                  <li key={i.id} className={`rounded-lg border border-border p-2 text-xs ${i.status === "rejected" ? "opacity-50" : ""}`}>
                     <div className="flex items-start gap-2">
                       <button type="button" className="font-mono text-muted hover:text-foreground" onClick={() => p.onSeek(Math.max(0, i.start - 1))} title="Go to">
                         {formatTime(i.start)}
                       </button>
                       <div className="min-w-0 flex-1">
                         <p className="font-semibold text-foreground">{i.title}</p>
-                        <p className="text-[11px] text-muted">{i.detail}</p>
+                        <Hint className="mb-2">{i.detail}</Hint>
                         {i.insideCut && (
                           <p className="text-[11px] text-amber-600 dark:text-amber-400">Mostly inside the cut at {cutTitle(i.insideCut)}: left out if that cut is applied.</p>
                         )}
-                        {i.status === "accepted" && !willApply(d, i) && <p className="text-[11px] text-muted">Won&apos;t be applied: its cut is accepted.</p>}
+                        {i.status === "accepted" && !willApply(d, i) && <Hint className="mb-2">Won&apos;t be applied: its cut is accepted.</Hint>}
                         {p.draftPreviews[i.id] && <FramePreview src={p.draftPreviews[i.id].src} box={p.draftPreviews[i.id].box} />}
                       </div>
                       <span className={`rounded px-1 text-[10px] font-semibold ${CONFIDENCE[i.confidence]}`}>{i.confidence}</span>
@@ -419,7 +415,7 @@ function DraftTab(p: TutorialPanelProps) {
                         <button
                           type="button"
                           aria-pressed={i.status === "accepted"}
-                          className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${i.status === "accepted" ? "border-accent-2 bg-accent-2/15 text-foreground" : "border-border text-muted"}`}
+                          className={`rounded-md border px-2 py-0.5 text-[11px] font-semibold ${i.status === "accepted" ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted"}`}
                           onClick={() => p.onDraftStatus(i.status === "accepted" ? "pending" : "accepted", [i.id])}
                         >
                           {i.status === "accepted" ? "Accepted" : "Accept"}
@@ -449,10 +445,10 @@ function ScenesTab(p: TutorialPanelProps) {
   const [level, setLevel] = useState<"quick" | "thorough">("quick");
   const [open, setOpen] = useState<string | null>(null);
   const u = p.scene?.understanding;
-  if (!p.screenAvailable) return <Hint>Scene analysis reads the screen on your computer, in the WipeClip desktop app.</Hint>;
+  if (!p.screenAvailable) return <Hint className="mb-2">Scene analysis reads the screen on your computer, in the WipeClip desktop app.</Hint>;
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Finds the scenes of the recording from what&apos;s on screen - where it changes and settles, headings, dialogs, terminals, code, errors - plus
         your clicks and what&apos;s said. It reads only English and other Latin-script text, on this computer; nothing is uploaded. Each scene says
         what it&apos;s based on; “Unclear” means there wasn&apos;t enough to go on.
@@ -481,29 +477,29 @@ function ScenesTab(p: TutorialPanelProps) {
       </div>
       {p.scene && u && (
         <>
-          <p className="mt-2 text-[11px] text-muted">
+          <Hint className="mt-2">
             {p.scene.analysis.stats.framesRead} moments read, {u.events.length} events, {u.scenes.length} scenes · {(p.scene.analysis.stats.scanSeconds + p.scene.analysis.stats.readSeconds).toFixed(0)} s
             {" · "}
             <button type="button" className="font-semibold text-accent-2 underline" onClick={() => p.onTab("draft")}>
               Review suggestions in Draft
             </button>
-          </p>
+          </Hint>
           <ul className="mt-3 space-y-1.5">
             {u.scenes.map((sc) => {
               const frame = sc.frame !== undefined ? p.scene!.analysis.frames[sc.frame] : undefined;
               const evs = u.events.filter((e) => sc.events.includes(e.id));
               return (
-                <li key={sc.id} className="rounded-xl border border-border p-2 text-xs">
+                <li key={sc.id} className="rounded-lg border border-border p-2 text-xs">
                   <div className="flex items-start gap-2">
                     <button type="button" className="font-mono text-muted hover:text-foreground" onClick={() => p.onSeek(sc.start)} title="Go to">
                       {formatTime(sc.start)}
                     </button>
                     <div className="min-w-0 flex-1">
                       <p className="truncate font-semibold text-foreground">{sc.title}</p>
-                      <p className="text-[11px] text-muted">
+                      <Hint className="mb-2">
                         {sc.tags.map((t) => SCENE_TAG_LABELS[t]).join(" · ")} · {formatTime(sc.end - sc.start)}
                         {sc.titleFrom === "kind" ? "" : ` · title from ${sc.titleFrom === "screen" ? "the screen" : sc.titleFrom === "speech" ? "what's said" : sc.titleFrom}`}
-                      </p>
+                      </Hint>
                     </div>
                     <span className={`rounded px-1 text-[10px] font-semibold ${CONFIDENCE[sc.confidence >= 0.7 ? "high" : sc.confidence >= 0.5 ? "medium" : "low"]}`}>
                       {Math.round(sc.confidence * 100)}%
@@ -554,11 +550,11 @@ function ReviewTab(p: TutorialPanelProps) {
   const sureFillers = fillers.filter((s) => s.confidence !== "low").length;
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Finds long pauses and dead time in the audio{p.hasEvents ? ", and moments in your mouse and keyboard activity worth a look" : ""}. Nothing is
         removed until you accept a suggestion; each accepted cut is one undo step and the rest of the timeline moves up, in sync.
       </Hint>
-      <div className="space-y-3 rounded-xl border border-border p-3">
+      <div className="space-y-3 rounded-lg bg-surface-2/50 p-2.5">
         <SliderField
           label="Silence sensitivity"
           value={silence.sensitivity}
@@ -638,7 +634,7 @@ function ReviewTab(p: TutorialPanelProps) {
 function SuggestionItem({ s, onPreview, onAccept, onReject, onEditSuggestion, total }: { s: EditSuggestion } & TutorialPanelProps) {
   const [editing, setEditing] = useState(false);
   return (
-    <li className={`rounded-xl border border-border p-2.5 text-xs ${s.status === "rejected" ? "opacity-50" : ""}`}>
+    <li className={`rounded-lg border border-border p-2.5 text-xs ${s.status === "rejected" ? "opacity-50" : ""}`}>
       <div className="flex items-start gap-2">
         <button type="button" className="font-mono text-accent-2 underline" onClick={() => onPreview(s)} title="Preview">
           {formatTime(s.start)}
@@ -675,7 +671,7 @@ function ChaptersTab(p: TutorialPanelProps) {
   const sorted = [...p.chapters].sort((a, b) => a.t - b.t);
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Suggested from your markers{p.hasEvents ? ", app switches" : ""}, long pauses and caption gaps - places where something changed, not an
         understanding of the content. Rename and move them freely.
       </Hint>
@@ -714,7 +710,7 @@ function ChaptersTab(p: TutorialPanelProps) {
             <ActionButton onClick={() => p.onExportChapters("txt")}>Chapter list (.txt)</ActionButton>
             <ActionButton onClick={() => p.onExportChapters("vtt")}>WebVTT chapters</ActionButton>
           </div>
-          <p className="mt-1 text-[11px] text-muted">The .txt list (&quot;0:00 Intro&quot;) can be pasted into a video description; the first chapter always starts at 0:00.</p>
+          <Hint className="mt-1">The .txt list (&quot;0:00 Intro&quot;) can be pasted into a video description; the first chapter always starts at 0:00.</Hint>
         </>
       )}
     </>
@@ -726,7 +722,7 @@ function ShortcutsTab(p: TutorialPanelProps) {
   const set = (patch: Partial<KeystrokeSettings>) => p.onKeySettings({ ...s, ...patch });
   if (!p.combos.length) {
     return (
-      <Hint>
+      <Hint className="mb-2">
         No keyboard shortcuts were recorded. Shortcut indicators use only the shortcut metadata the recorder saves when &quot;Keyboard shortcuts&quot;
         is turned on - never typed text.
       </Hint>
@@ -734,7 +730,7 @@ function ShortcutsTab(p: TutorialPanelProps) {
   }
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Shows the shortcuts you pressed (only key combinations were recorded - typed text and passwords never were). Untick any you don&apos;t want
         shown. Indicators are text layers: edit, move or delete them like any text.
       </Hint>
@@ -758,7 +754,7 @@ function ShortcutsTab(p: TutorialPanelProps) {
               key={st}
               type="button"
               onClick={() => set({ style: st })}
-              className={`rounded-lg border px-2 py-1 text-xs capitalize ${s.style === st ? "border-accent-2 bg-accent-2/10" : "border-border text-muted"}`}
+              className={`rounded-lg border px-2 py-1 text-xs capitalize ${s.style === st ? "border-accent/60 bg-accent/10" : "border-border text-muted"}`}
             >
               {st}
             </button>
@@ -778,7 +774,7 @@ function ShortcutsTab(p: TutorialPanelProps) {
           </ActionButton>
         )}
       </div>
-      {p.keystrokeCount > 0 && <p className="mt-2 text-[11px] text-muted">Updating replaces all indicators, including ones you edited.</p>}
+      {p.keystrokeCount > 0 && <Hint className="mt-2">Updating replaces all indicators, including ones you edited.</Hint>}
     </>
   );
 }
@@ -786,7 +782,7 @@ function ShortcutsTab(p: TutorialPanelProps) {
 function PrivacyTab(p: TutorialPanelProps) {
   return (
     <>
-      <div className="mb-3 rounded-xl border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-100">
+      <div className="mb-3 rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-xs text-amber-900 dark:text-amber-100">
         Masks hide only the area and time you set; nothing is detected automatically. Play the whole video and check every mask covers what it should
         before you export - especially when windows move or scroll.
       </div>
@@ -828,7 +824,7 @@ function PrivacyTab(p: TutorialPanelProps) {
 function AnnotateTab(p: TutorialPanelProps) {
   return (
     <>
-      <Hint>Added at the playhead for 4 seconds. Move, resize and rotate them on the preview; change timing on the Elements track.</Hint>
+      <Hint className="mb-2">Added at the playhead for 4 seconds. Move, resize and rotate them on the preview; change timing on the Elements track.</Hint>
       <div className="grid grid-cols-2 gap-2">
         {(Object.keys(SHAPE_LABELS) as ShapeType[]).map((t) => (
           <ActionButton key={t} onClick={() => p.onAddShape(t)}>
@@ -849,7 +845,7 @@ function AnnotateTab(p: TutorialPanelProps) {
           ))}
         </ul>
       ) : (
-        <p className="text-xs text-muted">Screenshots you take while recording (hotkey or button) appear here.</p>
+        <Hint>Screenshots you take while recording (hotkey or button) appear here.</Hint>
       )}
     </>
   );
@@ -861,12 +857,12 @@ function RetakeTab(p: TutorialPanelProps) {
   const marks = p.retakes;
   return (
     <>
-      <Hint>
+      <Hint className="mb-2">
         Mark a section to redo, then replace it with a new recording or video. The rest of the timeline - audio, webcam, captions - moves to fit, in
         sync. You review the change before it&apos;s applied; it&apos;s one undo step, and the original recording file is never changed.
       </Hint>
       {range ? (
-        <div className="space-y-2 rounded-xl border border-border p-3">
+        <div className="space-y-2 rounded-lg bg-surface-2/50 p-2.5">
           <div className="grid grid-cols-2 gap-2 text-xs">
             <label>
               From
@@ -912,7 +908,7 @@ function RetakeTab(p: TutorialPanelProps) {
           <Title>Marked for retake</Title>
           <ul className="space-y-2">
             {marks.map((m) => (
-              <li key={m.id} className="rounded-xl border border-border p-2.5 text-xs">
+              <li key={m.id} className="rounded-lg border border-border p-2.5 text-xs">
                 <button type="button" className="font-mono text-accent-2 underline" onClick={() => p.onPreview(m)}>
                   {formatTime(m.start)}–{formatTime(m.end)}
                 </button>
@@ -948,6 +944,7 @@ export function MaskPanel({
   total,
   canFollow,
   canAnchor,
+  track,
   onChange,
   onDelete,
   onClose,
@@ -957,6 +954,8 @@ export function MaskPanel({
   total: number;
   canFollow: boolean;
   canAnchor: boolean;
+  /** Desktop app: follow a subject through the video (useMotionTrack.tsx). */
+  track?: { busy: boolean; onTrack: () => void; onCancel: () => void };
   onChange: (patch: Partial<PrivacyMask>) => void;
   onDelete: () => void;
   onClose: () => void;
@@ -975,7 +974,7 @@ export function MaskPanel({
               key={m}
               type="button"
               onClick={() => onChange({ mode: m })}
-              className={`rounded-lg border px-2 py-1 text-xs capitalize ${mask.mode === m ? "border-accent-2 bg-accent-2/10" : "border-border text-muted"}`}
+              className={`rounded-lg border px-2 py-1 text-xs capitalize ${mask.mode === m ? "border-accent/60 bg-accent/10" : "border-border text-muted"}`}
             >
               {m}
             </button>
@@ -1004,11 +1003,36 @@ export function MaskPanel({
         <Check
           label="Stick to the video (moves with crops and zooms)"
           checked={mask.space === "video"}
-          disabled={!canAnchor}
+          disabled={!canAnchor || mask.follow === "track"}
           onChange={(v) => onChange({ space: v ? "video" : "canvas" })}
         />
         <Check label="Follow the mouse pointer" checked={mask.follow === "pointer"} disabled={!canFollow} onChange={(v) => onChange({ follow: v ? "pointer" : "none" })} />
-        {!canFollow && <p className="text-[11px] text-muted">Following needs a recording with mouse positions.</p>}
+        {!canFollow && <Hint className="mb-2">Following needs a recording with mouse positions.</Hint>}
+        {track && (
+          <div className="space-y-1.5 rounded-lg border border-border p-2">
+            <p className="text-xs font-medium">{mask.follow === "track" ? "Moves with what it covers" : "Move with what it covers (a face, a plate)"}</p>
+            {track.busy ? (
+              <div className="flex items-center gap-2">
+                <span className="flex-1 text-[11px] text-muted">Following…</span>
+                <button type="button" onClick={track.onCancel} className="rounded-lg border border-border px-2 py-1 text-xs hover:border-accent/40">
+                  Cancel
+                </button>
+              </div>
+            ) : (
+              <div className="flex gap-1.5">
+                <button type="button" onClick={track.onTrack} className="flex-1 rounded-lg border border-border px-2 py-1 text-xs font-semibold hover:border-accent/40">
+                  ⌖ {mask.follow === "track" ? "Follow again" : "Track motion"}
+                </button>
+                {mask.follow === "track" && (
+                  <button type="button" onClick={() => onChange({ follow: "none", track: undefined })} className="rounded-lg border border-border px-2 py-1 text-xs hover:border-accent/40">
+                    Stop
+                  </button>
+                )}
+              </div>
+            )}
+            <Hint className="mb-2">Put the playhead where the mask covers it, then track. It follows through the clip under the mask.</Hint>
+          </div>
+        )}
         <input
           value={mask.label ?? ""}
           onChange={(e) => onChange({ label: e.target.value })}

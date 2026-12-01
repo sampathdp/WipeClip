@@ -511,8 +511,9 @@ export function findHighlights(input: HighlightInputs, s: HighlightSettings = DE
 }
 
 /** A new set from fresh results. Kept and edited highlights of the previous
- * set survive (they are the user's choices); its pending and rejected ones
- * are replaced. */
+ * set survive (they are the user's choices), and so do the Gaming
+ * Highlights Studio's pending ones (they come from an analysis this search
+ * doesn't repeat); other pending and rejected ones are replaced. */
 export function buildHighlightSet(
   prev: HighlightSet | undefined,
   result: HighlightResult,
@@ -524,7 +525,8 @@ export function buildHighlightSet(
   // Kept and edited highlights survive a new search, moved to where their
   // footage is now (or marked out of date) when the timeline changed.
   const placed = prev && lay ? placeHighlights(prev, lay, keys.timelineKey) : prev;
-  const keep = placed && placed.timelineKey === keys.timelineKey ? placed.items.filter((h) => h.status === "kept" || h.edited) : [];
+  const keep =
+    placed && placed.timelineKey === keys.timelineKey ? placed.items.filter((h) => h.status === "kept" || h.edited || (h.category !== undefined && h.status === "pending")) : [];
   const fresh = result.items
     .filter((h) => !keep.some((k) => !k.outdated && Math.min(k.end, h.end) - Math.max(k.start, h.start) > 0.5 * (h.end - h.start)))
     .map((h) => {

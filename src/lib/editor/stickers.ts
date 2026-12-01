@@ -9,8 +9,14 @@
  * stickers are a single Unicode emoji.
  */
 
+import type { LoopAnim } from "./types";
+
 export type StickerCategory =
+  | "animated"
   | "emoji"
+  | "emoji-gestures"
+  | "emoji-nature"
+  | "emoji-objects"
   | "reactions"
   | "arrows"
   | "shapes"
@@ -19,18 +25,23 @@ export type StickerCategory =
   | "decorative";
 
 export const STICKER_CATEGORIES: { key: StickerCategory; label: string }[] = [
+  { key: "animated", label: "Animated" },
   { key: "emoji", label: "Emoji" },
+  { key: "emoji-gestures", label: "Hands & hearts" },
+  { key: "emoji-nature", label: "Food & nature" },
+  { key: "emoji-objects", label: "Objects" },
   { key: "reactions", label: "Reactions" },
   { key: "arrows", label: "Arrows" },
-  { key: "shapes", label: "Shapes" },
+  { key: "shapes", label: "Icons" },
   { key: "social", label: "Social" },
   { key: "labels", label: "Labels" },
   { key: "decorative", label: "Decorative" },
 ];
 
+/** `loop`: the repeating motion it's added with (animated stickers). */
 export type StickerDef =
-  | { id: string; category: StickerCategory; label: string; kind: "emoji"; char: string }
-  | { id: string; category: StickerCategory; label: string; kind: "svg"; svg: string };
+  | { id: string; category: StickerCategory; label: string; kind: "emoji"; char: string; loop?: LoopAnim }
+  | { id: string; category: StickerCategory; label: string; kind: "svg"; svg: string; loop?: LoopAnim };
 
 const FONT = "font-family='Arial Black, Arial, Helvetica, sans-serif' font-weight='900'";
 
@@ -60,10 +71,42 @@ const EMOJI: [string, string][] = [
   ["heart", "❤️"], ["star", "⭐"], ["sparkles", "✨"], ["tada", "🎉"], ["eyes", "👀"], ["bulb", "💡"],
   ["think", "🤔"], ["scream", "😱"], ["wink", "😉"], ["skull", "💀"], ["rocket", "🚀"], ["point", "👉"],
   ["check", "✅"], ["cross", "❌"], ["warning", "⚠️"], ["pin", "📌"], ["money", "💰"], ["alarm", "⏰"],
+  ["smile", "😊"], ["laugh", "🤣"], ["blush", "🥰"], ["kiss", "😘"], ["yum", "😋"], ["tongue", "😜"],
+  ["zany", "🤪"], ["nerd", "🤓"], ["starstruck", "🤩"], ["hug", "🤗"], ["shush", "🤫"], ["sleepy", "😴"],
+  ["neutral", "😐"], ["eyeroll", "🙄"], ["grimace", "😬"], ["relieved", "😌"], ["sad", "😢"], ["angry", "😡"],
+  ["rage", "🤬"], ["shock", "😮"], ["flushed", "😳"], ["pleading", "🥺"], ["sweat", "😅"], ["melting", "🫠"],
+  ["salute", "🫡"], ["monocle", "🧐"], ["clown", "🤡"], ["ghost", "👻"], ["alien", "👽"], ["robot", "🤖"],
+];
+
+const EMOJI_GESTURES: [string, string][] = [
+  ["wave", "👋"], ["ok", "👌"], ["peace", "✌️"], ["crossed", "🤞"], ["rock", "🤘"], ["callme", "🤙"],
+  ["thumbsdown", "👎"], ["fist", "✊"], ["punch", "👊"], ["pray", "🙏"], ["muscle", "💪"], ["writing", "✍️"],
+  ["pointup", "☝️"], ["pointdown", "👇"], ["pointleft", "👈"], ["handshake", "🤝"], ["heart-hands", "🫶"], ["open-hands", "👐"],
+  ["red-heart", "❤️"], ["orange-heart", "🧡"], ["yellow-heart", "💛"], ["green-heart", "💚"], ["blue-heart", "💙"], ["purple-heart", "💜"],
+  ["black-heart", "🖤"], ["white-heart", "🤍"], ["broken-heart", "💔"], ["sparkle-heart", "💖"], ["heart-fire", "❤️‍🔥"], ["two-hearts", "💕"],
+];
+
+const EMOJI_NATURE: [string, string][] = [
+  ["sun", "☀️"], ["moon", "🌙"], ["rainbow", "🌈"], ["cloud", "☁️"], ["snowflake", "❄️"], ["lightning", "⚡"],
+  ["flower", "🌸"], ["rose", "🌹"], ["sunflower", "🌻"], ["tree", "🌳"], ["leaf", "🍃"], ["cactus", "🌵"],
+  ["cat", "🐱"], ["dog", "🐶"], ["fox", "🦊"], ["panda", "🐼"], ["unicorn", "🦄"], ["butterfly", "🦋"],
+  ["pizza", "🍕"], ["burger", "🍔"], ["fries", "🍟"], ["taco", "🌮"], ["cake", "🎂"], ["donut", "🍩"],
+  ["coffee", "☕"], ["croissant", "🥐"], ["cheese", "🧀"], ["wine", "🍷"], ["avocado", "🥑"], ["strawberry", "🍓"],
+];
+
+const EMOJI_OBJECTS: [string, string][] = [
+  ["camera", "📷"], ["video-camera", "🎥"], ["clapper", "🎬"], ["mic", "🎤"], ["headphones", "🎧"], ["music", "🎵"],
+  ["phone", "📱"], ["laptop", "💻"], ["game", "🎮"], ["joystick", "🕹️"], ["trophy", "🏆"], ["medal", "🥇"],
+  ["gift", "🎁"], ["balloon", "🎈"], ["confetti-ball", "🎊"], ["crown", "👑"], ["gem", "💎"], ["key", "🔑"],
+  ["lock", "🔒"], ["bell", "🔔"], ["megaphone", "📣"], ["calendar", "📅"], ["chart", "📈"], ["books", "📚"],
+  ["plane", "✈️"], ["car", "🚗"], ["house", "🏠"], ["globe", "🌍"], ["target", "🎯"], ["hourglass", "⏳"],
 ];
 
 export const STICKERS: StickerDef[] = [
   ...EMOJI.map(([id, char]) => ({ id: `emoji-${id}`, category: "emoji" as const, label: id, kind: "emoji" as const, char })),
+  ...EMOJI_GESTURES.map(([id, char]) => ({ id: `emoji-${id}`, category: "emoji-gestures" as const, label: id.replace(/-/g, " "), kind: "emoji" as const, char })),
+  ...EMOJI_NATURE.map(([id, char]) => ({ id: `emoji-${id}`, category: "emoji-nature" as const, label: id.replace(/-/g, " "), kind: "emoji" as const, char })),
+  ...EMOJI_OBJECTS.map(([id, char]) => ({ id: `emoji-${id}`, category: "emoji-objects" as const, label: id.replace(/-/g, " "), kind: "emoji" as const, char })),
 
   { id: "react-wow", category: "reactions", label: "Wow", kind: "svg", svg: bubble("WOW!", "#7c5cff") },
   { id: "react-lol", category: "reactions", label: "LOL", kind: "svg", svg: bubble("LOL", "#f59e0b") },
@@ -134,6 +177,39 @@ export const STICKERS: StickerDef[] = [
   { id: "deco-crown", category: "decorative", label: "Crown", kind: "svg", svg: shape("<path d='M30 180l-10-110 60 50 40-80 40 80 60-50-10 110z' fill='#facc15' stroke='#fff' stroke-width='8' stroke-linejoin='round'/><circle cx='120' cy='40' r='12' fill='#fff'/>", 240, 200) },
 ];
 
+/** Animated stickers: library stickers that come with a repeating motion
+ * (timeline.ts LOOPS), which can be changed or removed like any layer's. */
+const ANIMATED: [id: string, base: string, label: string, loop: LoopAnim][] = [
+  ["heartbeat", "shape-heart", "Beating heart", "heartbeat"],
+  ["love-pulse", "emoji-love", "Heart eyes", "pulse"],
+  ["fire", "emoji-fire", "Flickering fire", "wiggle"],
+  ["star-spin", "shape-star", "Spinning star", "spin"],
+  ["sparkles", "deco-sparkles", "Twinkling sparkles", "pulse"],
+  ["arrow-down", "arrow-down", "Bouncing arrow", "float"],
+  ["arrow-right", "arrow-right", "Nudging arrow", "swing"],
+  ["point", "emoji-point", "Pointing hand", "swing"],
+  ["subscribe", "social-subscribe", "Subscribe pulse", "heartbeat"],
+  ["follow", "social-follow", "Follow pulse", "pulse"],
+  ["bell", "social-bell", "Ringing bell", "wiggle"],
+  ["like", "social-like", "Like pop", "heartbeat"],
+  ["new", "label-new", "New badge", "pulse"],
+  ["live", "label-live", "Live badge", "pulse"],
+  ["sale", "label-sale", "Sale badge", "swing"],
+  ["wow", "react-wow", "Wow bubble", "wiggle"],
+  ["lol", "emoji-joy", "Laughing", "wiggle"],
+  ["mindblown", "emoji-mindblown", "Mind blown", "heartbeat"],
+  ["party", "emoji-party", "Party", "swing"],
+  ["rocket", "emoji-rocket", "Rocket", "float"],
+  ["alarm", "emoji-alarm", "Ringing alarm", "wiggle"],
+  ["ghost", "emoji-ghost", "Floating ghost", "float"],
+  ["crown", "deco-crown", "Crown", "float"],
+  ["bolt", "deco-bolt", "Lightning", "wiggle"],
+];
+for (const [id, base, label, loop] of ANIMATED) {
+  const def = STICKERS.find((s) => s.id === base);
+  if (def) STICKERS.push({ ...def, id: `anim-${id}`, category: "animated", label, loop });
+}
+
 const BY_ID = new Map(STICKERS.map((s) => [s.id, s]));
 
 export function getStickerDef(id: string): StickerDef | undefined {
@@ -151,7 +227,7 @@ export interface RasterSticker {
   height: number;
   /** Animated text: the PNG is a grid of states, width/height one cell
    * (textAnim.ts). */
-  sprite?: { cols: number; rows: number; times: number[] };
+  sprite?: { cols: number; rows: number; times: number[]; cells?: number[] };
 }
 
 const RASTER_SIZE = 512;

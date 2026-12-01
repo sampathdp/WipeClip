@@ -150,7 +150,7 @@ const FREE_TRANSITIONS: ReadonlySet<TransitionType> = new Set([
   "wiperight",
 ]);
 const FREE_FILTERS: ReadonlySet<FilterId> = new Set(["original", "warm", "cool", "bw"]);
-const FREE_EFFECTS: ReadonlySet<EffectType> = new Set(["blur", "flash", "zoom", "bw", "vignette", "letterbox"]);
+const FREE_EFFECTS: ReadonlySet<EffectType> = new Set(["adjust", "blur", "flash", "zoom", "bw", "vignette", "letterbox"]);
 
 /** Premium editor tools beyond transitions, filters and effects, by the
  * name the export refusal and the editor badges use. */
@@ -165,10 +165,13 @@ export const PREMIUM = {
   ducking: "Auto-ducking",
   voice: "Voice effects",
   stabilize: "Stabilization",
+  enhance: "Video denoise and skin smoothing",
+  smoothSlow: "Smooth slow motion",
   customFont: "Custom fonts",
   webcamBackground: "Webcam background remove or replace",
   gif: "GIF export",
   audioOnly: "Audio-only export",
+  formats: "WebM, HEVC and ProRes export",
   quality: "High-quality export",
   fps: "Over 30 fps export",
 } as const;
@@ -189,8 +192,11 @@ export const FEATURE_TIER: Record<PremiumKey, Exclude<Tier, "free">> = {
   lut: "starter",
   curves: "starter",
   stabilize: "starter",
+  enhance: "starter",
+  smoothSlow: "starter",
   gif: "starter",
   audioOnly: "starter",
+  formats: "starter",
   quality: "starter",
   fps: "starter",
   customFont: "pro",
@@ -229,10 +235,13 @@ export interface PremiumCheckable {
     look: { filter: string; lut?: unknown; curve?: unknown; curves?: unknown };
     ramp?: unknown[];
     stabilize?: number;
+    denoise?: number;
+    smoothSkin?: number;
+    smoothSlow?: boolean;
     mask?: unknown;
     maskStyle?: unknown;
   }[];
-  effects: { type: string }[];
+  effects: { type: string; look?: { filter?: string } }[];
   overlays?: {
     blend?: string;
     key?: unknown;
@@ -298,10 +307,15 @@ export function planFeaturesUsed(project: PremiumCheckable): PlanFeature[] {
   for (const e of project.effects) {
     const t = e?.type as EffectType | undefined;
     if (t && Object.hasOwn(EFFECT_LABELS, t) && isPremiumEffect(t)) used.set(`${EFFECT_LABELS[t]} effect`, "lite");
+    // An adjustment layer's filter counts like a clip's.
+    const f = e?.look?.filter as FilterId | undefined;
+    if (f && Object.hasOwn(FILTERS, f) && isPremiumFilter(f)) used.set(`${FILTERS[f].label} filter`, "lite");
   }
   for (const c of project.clips) {
     if (Array.isArray(c?.ramp) && c.ramp.length) add("speedCurve");
     if (typeof c?.stabilize === "number" && c.stabilize > 0) add("stabilize");
+    if ((typeof c?.denoise === "number" && c.denoise > 0) || (typeof c?.smoothSkin === "number" && c.smoothSkin > 0)) add("enhance");
+    if (c?.smoothSlow === true) add("smoothSlow");
     const lut = c?.look?.lut as { intensity?: number } | null | undefined;
     if (lut && (lut.intensity ?? 100) > 0) add("lut");
     if (curvesUsed(c?.look)) add("curves");
@@ -325,6 +339,7 @@ export function planFeaturesUsed(project: PremiumCheckable): PlanFeature[] {
   if (dubTier !== "free") used.set(`Voice translation of ${Math.ceil((dub - 0.5) / 60)} min`, dubTier);
   if (project.format === "gif") add("gif");
   if (project.format === "audio") add("audioOnly");
+  if (project.format === "webm" || project.format === "hevc" || project.format === "prores") add("formats");
   if (project.quality && project.quality !== "standard") add("quality");
   if (project.fpsChosen && typeof project.fps === "number" && project.fps > 30) add("fps");
   return [...used].map(([name, tier]) => ({ name, tier }));

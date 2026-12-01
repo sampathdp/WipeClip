@@ -34,7 +34,7 @@ const en = {
   },
 
   hero: {
-    badge: "New: dub and caption in French, German, Spanish and Italian",
+    badge: "New: a redesigned editor with an assistant built in",
     h1: ["Desktop Video ", "Editor ", "for Creators"],
     intro:
       "Trim, cut and arrange clips, add transitions, text, stickers, filters and music, then export in landscape, vertical or square. Free for Windows and Mac, with a built-in screen recorder. Auto captions and picture-in-picture included.",
@@ -43,6 +43,30 @@ const en = {
     trust: ["Free forever plan", "No account to start", "Windows & Mac"],
     marquee: ["MP4", "MOV", "WEBM", "TRIM · CUT · TRANSITIONS", "AUTO CAPTIONS", "PICTURE-IN-PICTURE", "TEXT · STICKERS · MUSIC", "FILTERS", "LANDSCAPE · VERTICAL · SQUARE"],
     videoLabel: "Video editor preview",
+  },
+
+  editorLaunch: {
+    badge: "New",
+    kicker: "Version 1.2 · the editor, redesigned",
+    title: "A calmer editor, ",
+    titleHighlight: "with a helper inside",
+    intro: "Every tool is now one click away, every panel folds into tidy sections, and help shows up when you ask for it instead of getting in your way. Meet Clappy, the assistant who walks along your timeline: click him and ask for an edit in your own words.",
+    // Shown in the small editor's preview.
+    mockCaption: "Your caption here",
+    features: [
+      { icon: "🧭", title: "Every tool, one click away", text: "A side rail with every tool in tidy sections, panels that fold away, and sliders on a single line. Click a changed value to reset it." },
+      { icon: "🎬", title: "Clappy, your assistant", text: "Ask for edits in your own words: cut the pauses, add captions, change the look. Each request is one undo step, and it learns how you like your edits." },
+      { icon: "🎙", title: "Voiceover scripts", text: "Write a script line by line and hear it in a voice from your project. Each line becomes its own clip on the timeline, made on your computer." },
+      { icon: "✨", title: "Templates", text: "A finished style in one click: look, transitions, title, ending and effects. Everything stays editable." },
+      { icon: "🎥", title: "Multicam", text: "Several cameras of the same moment, synced by their sound. Cut between them yourself, or let the editor follow whoever is speaking." },
+      { icon: "🎵", title: "Music that fits", text: "Background music made on your computer, exactly as long as your video, with its beats marked so your cuts land on the beat." },
+      { icon: "🎮", title: "Gaming highlights studio", text: "Bring in your gameplay recordings and get their best moments as clips, ready to export in landscape, vertical or square." },
+      { icon: "🔎", title: "Find in your video", text: "Describe what you're looking for and jump straight to it. The search runs on your computer." },
+      { icon: "🖼", title: "Free stock photos and videos", text: "Search free photos and clips right in Elements, each one credited to its creator." },
+    ],
+    download: "Download free",
+    changelog: "See what's new",
+    footnote: "Some tools, such as voiceover scripts and find, run in the desktop app. The assistant asks you to sign in.",
   },
 
   languageLaunch: {

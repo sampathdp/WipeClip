@@ -1,5 +1,6 @@
 "use client";
 
+import { learnChoice } from "@/lib/assistant/memory";
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import {
@@ -14,7 +15,7 @@ import {
 } from "@/lib/entitlements";
 import { trackEvent } from "@/lib/analytics";
 import { PLANS } from "@/lib/credits";
-import { DEFAULT_OUTPUT, exportProject, OUTPUT_EXT, type ExportOutput } from "@/lib/editor/exportProject";
+import { DEFAULT_OUTPUT, exportProject, OUTPUT_EXT, VIDEO_OUTPUTS, type ExportOutput } from "@/lib/editor/exportProject";
 import { saveLastExport } from "@/lib/editor/projectStore";
 import { canvasSize, formatTime } from "@/lib/editor/timeline";
 import type { MediaSource, Project } from "@/lib/editor/types";
@@ -62,11 +63,14 @@ function OutputOptions({ output, onChange, total, locked }: { output: ExportOutp
             {total > GIF_MAX_SECONDS ? ` (max ${GIF_MAX_SECONDS}s)` : ""}
           </option>
           <option value="audio">{pro("Audio only (M4A)")}</option>
+          <option value="webm">{pro("WebM (VP9)")}</option>
+          <option value="hevc">{pro("HEVC / H.265 (smaller MP4)")}</option>
+          <option value="prores">{pro("ProRes 422 HQ (for editing)")}</option>
         </select>
       </label>
       <label className="space-y-1">
         <span className="font-semibold uppercase tracking-wider text-muted">Quality</span>
-        <select className={select} value={output.quality} disabled={output.format !== "mp4"} onChange={(e) => onChange({ ...output, quality: e.target.value as ExportOutput["quality"] })}>
+        <select className={select} value={output.quality} disabled={!VIDEO_OUTPUTS.has(output.format) || output.format === "prores"} onChange={(e) => onChange({ ...output, quality: e.target.value as ExportOutput["quality"] })}>
           <option value="standard">Standard</option>
           <option value="high">{pro("High")}</option>
           <option value="max">{pro("Best (bigger file)")}</option>
@@ -77,7 +81,7 @@ function OutputOptions({ output, onChange, total, locked }: { output: ExportOutp
         <select
           className={select}
           value={output.fps ?? ""}
-          disabled={output.format !== "mp4"}
+          disabled={!VIDEO_OUTPUTS.has(output.format)}
           onChange={(e) => onChange({ ...output, fps: e.target.value ? Number(e.target.value) : null })}
         >
           <option value="">Original</option>
@@ -195,6 +199,8 @@ export default function ExportDialog({
     // as long as the video needs (Cancel still stops it).
     const hardStop = IS_DESKTOP ? undefined : setTimeout(() => controller.abort(), 20 * 60 * 1000);
     trackEvent("processing_started", { tool: TOOL, resolution });
+    learnChoice("resolution", resolution);
+    learnChoice("export", output.format);
     try {
       const out = await exportProject(
         project,
@@ -436,6 +442,8 @@ export default function ExportDialog({
             <img src={result.url} alt="Exported GIF" className="max-h-[50dvh] w-full rounded-xl bg-black object-contain" />
           ) : output.format === "audio" ? (
             <audio src={result.url} controls className="w-full" />
+          ) : output.format === "prores" ? (
+            <p className="rounded-xl bg-surface-2 p-4 text-sm text-muted">Your ProRes file is ready. It plays in editing apps; save it to use it there.</p>
           ) : (
             <video src={result.url} controls playsInline className="max-h-[50dvh] w-full rounded-xl bg-black" />
           )}

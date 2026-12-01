@@ -126,7 +126,34 @@ BLEND_MODES: dict[str, tuple[str, str]] = {
 EASES = ("linear", "smooth", "in", "out")
 
 # Export formats: an MP4, an animated GIF (no sound) or the sound alone (M4A).
-OUTPUT_FORMATS = {"mp4": ("export.mp4", "video/mp4"), "gif": ("export.gif", "image/gif"), "audio": ("export.m4a", "audio/mp4")}
+OUTPUT_FORMATS = {
+    "mp4": ("export.mp4", "video/mp4"),
+    "gif": ("export.gif", "image/gif"),
+    "audio": ("export.m4a", "audio/mp4"),
+    # Delivery and editing formats, always encoded in software.
+    "webm": ("export.webm", "video/webm"),
+    "hevc": ("export.mp4", "video/mp4"),
+    "prores": ("export.mov", "video/quicktime"),
+}
+# Formats with a picture at the canvas size (the validation checks it).
+VIDEO_FORMATS = {"mp4", "webm", "hevc", "prores"}
+
+
+def format_args(fmt: str, crf: int, audio: bool, audio_bitrate: str) -> list[str]:
+    """Encoder arguments for the delivery formats (not mp4, which uses
+    encoders.encoder_args): VP9 + Opus in WebM, H.265 in MP4 (tagged hvc1
+    so Apple players take it), ProRes 422 HQ + PCM in MOV for editing."""
+    if fmt == "webm":
+        a = ["-c:a", "libopus", "-b:a", "160k"] if audio else []
+        # VP9's CRF scale runs higher than x264's for the same look.
+        return [*a, "-c:v", "libvpx-vp9", "-crf", str(min(63, crf + 12)), "-b:v", "0", "-row-mt", "1", "-deadline", "good", "-cpu-used", "4", "-pix_fmt", "yuv420p"]
+    if fmt == "hevc":
+        a = ["-c:a", "aac", "-b:a", audio_bitrate] if audio else []
+        return [*a, "-c:v", "libx265", "-crf", str(crf + 4), "-preset", "medium", "-tag:v", "hvc1", "-pix_fmt", "yuv420p", "-x265-params", "log-level=error", "-movflags", "+faststart"]
+    if fmt == "prores":
+        a = ["-c:a", "pcm_s16le"] if audio else []
+        return [*a, "-c:v", "prores_ks", "-profile:v", "3", "-vendor", "apl0", "-pix_fmt", "yuv422p10le"]
+    raise ValueError(fmt)
 GIF_FPS = 15
 GIF_MAX_WIDTH = 640
 # Quality -> x264 CRF (lower = better, bigger).
@@ -254,6 +281,7 @@ def tone_chain(t: Optional[PlanTone]) -> str:
 ANIMS_IN = ("none", "fade", "pop", "bounce", "spin", "zoomin", "slideup", "slidedown", "slideleft", "slideright")
 ANIMS_OUT = ("none", "fade", "pop", "spin", "zoomout", "slideup", "slidedown", "slideleft", "slideright")
 EFFECTS = (
+    "adjust",
     "blur",
     "motionblur",
     "glitch",
@@ -279,6 +307,24 @@ FILTER_IDS = tuple(look_pipeline.FILTERS)
 # Must match ANIM_SECONDS / SLIDE_DISTANCE in src/lib/editor/timeline.ts so
 # the preview and the export animate alike.
 ANIM_SECONDS = 0.35
+# Repeating motions (period s, amount): scale fraction, degrees, or a
+# fraction of the canvas height for float. Must match LOOPS in
+# src/lib/editor/timeline.ts.
+LOOPS: dict[str, tuple[float, float]] = {
+    "pulse": (1.0, 0.08),
+    "heartbeat": (0.9, 0.12),
+    "float": (2.0, 0.012),
+    "wiggle": (0.5, 7.0),
+    "swing": (1.6, 15.0),
+    "spin": (3.0, 360.0),
+}
+
+
+def _heartbeat(phase: str) -> str:
+    """ffmpeg expression of heartbeat() in timeline.ts: two quick beats
+    per period (at 0.1 and 0.32 of it), then rest."""
+    p = f"({phase}-floor({phase}))"
+    return f"max(max(0,1-abs({p}-0.1)/0.08),0.6*max(0,1-abs({p}-0.32)/0.08))"
 SLIDE_DISTANCE = 0.15  # fraction of canvas width (x) / height (y)
 
 AUDIO_RATE = 48000
@@ -484,12 +530,21 @@ class PlanClip:
     # (prepare_stabilization), the motion file vidstabtransform reads.
     stabilize: float = 0.0
     stab_path: str | None = None
+    # Video noise reduction and skin smoothing strengths 0..100 (0 = off).
+    denoise: float = 0.0
+    smooth_skin: float = 0.0
+    # Slowed parts get interpolated in-between frames (minterpolate).
+    smooth_slow: bool = False
     # Speed curve: the speeds of equal source pieces, played in order,
     # instead of `speed` (src/lib/editor/speed.ts). Empty = constant.
     ramp: list[float] = field(default_factory=list)
     # Source seconds the clip covers; set by quantize_plan (which turns
     # `duration` into timeline seconds).
     source_length: float = 0.0
+    # Background removal (src/lib/editor/matte.ts, mode "remove" or
+    # "blur"): the mask comes from the matted file, the picture stays the
+    # clip's own full-size one. None = the original picture.
+    matte: "PlanMatte | None" = None
 
 
 _NEUTRAL_ADJUST = {
@@ -521,6 +576,7 @@ class PlanOverlay:
     opacity: float = 1.0
     anim_in: str = "none"
     anim_out: str = "none"
+    loop: str = "none"
     video: bool = False  # image_path is a video, played from `offset`
     offset: float = 0.0
     blend: str = "normal"  # key of BLEND_MODES
@@ -537,6 +593,8 @@ class PlanOverlay:
     sprite_cols: int = 1
     sprite_rows: int = 1
     sprite_times: list[float] = field(default_factory=list)
+    # The cell each time shows (looping animations); empty = cell k at k.
+    sprite_cells: list[int] = field(default_factory=list)
     # Webcam background removal (video layers; app/pipeline/matte.py): the
     # matted file (picture on top, mask below) replaces the layer's picture.
     matte: PlanMatte | None = None
@@ -609,6 +667,15 @@ class PlanEffect:
     # Strength over time (src/lib/editor/strength.ts): (timeline second,
     # 0..1). Empty = full.
     mix: list[tuple[float, float]] = field(default_factory=list)
+    # Adjustment layer ("adjust"): the look it applies to everything under
+    # it, as a clip's look (filter, adjustments, curves, LUT).
+    filter: str = "original"
+    look_intensity: float = 100.0
+    adjust: dict = field(default_factory=dict)
+    curve: list[list[float]] = field(default_factory=list)
+    lut_size: int = 0
+    lut_data: list[float] = field(default_factory=list)
+    lut_intensity: float = 0.0
 
 
 @dataclass
@@ -694,7 +761,10 @@ def plan_from_json(text: str) -> ExportPlan:
     pointer = raw.get("pointer")
     return ExportPlan(
         **{k: v for k, v in raw.items() if k not in ("clips", "overlays", "audio", "effects", "pointer", "masks")},
-        clips=[PlanClip(**{**c, "camera": [tuple(r) for r in c.get("camera", [])]}) for c in raw["clips"]],
+        clips=[
+            PlanClip(**{**c, "camera": [tuple(r) for r in c.get("camera", [])], "matte": PlanMatte(**c["matte"]) if c.get("matte") else None})
+            for c in raw["clips"]
+        ],
         overlays=[PlanOverlay(**{**o, "matte": PlanMatte(**o["matte"]) if o.get("matte") else None}) for o in raw.get("overlays", [])],
         audio=[PlanAudio(**{**a, "tone": _tone_from_json(a.get("tone"))}) for a in raw.get("audio", [])],
         effects=[PlanEffect(**e) for e in raw.get("effects", [])],
@@ -1247,8 +1317,17 @@ def _mask_filters(plan: ExportPlan, base: str, total: float) -> tuple[list[str],
     return graph, acc
 
 
-def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs: _Inputs, tmp: str) -> list[str]:
-    """Filters turning clip input `idx` into a canvas-sized [v{i}]."""
+def clip_matte_on(clip: PlanClip) -> bool:
+    """A clip's background removal can be rendered: not on a focus-zoomed
+    clip (the preview keeps its background too), and with stabilization
+    only when its analysed motion can be applied to the mask as well."""
+    return bool(clip.matte) and clip.matte.mode in ("remove", "blur") and not clip.camera and (clip.stabilize <= 0 or bool(clip.stab_path))
+
+
+def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs: _Inputs, tmp: str, matte_idx: int | None = None) -> list[str]:
+    """Filters turning clip input `idx` into a canvas-sized [v{i}]. With
+    `matte_idx` (the clip's matted file, cut like the clip), the person is
+    kept over the canvas background, or over the clip's own blurred one."""
     W, H, fps = plan.width, plan.height, plan.fps
     d = _num(clip.duration)
     graph: list[str] = []
@@ -1269,23 +1348,34 @@ def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs
     y_pos = f"{H}*({y_anim})" if y_anim else _num(pos_y * H)
 
     pre: list[str] = []
+    # The matted file's mask half through the same timing and geometry.
+    mpre: list[str] = ["crop=iw:ih/2:0:ih/2"]
     if clip.freeze:
         # The first decoded frame, repeated for the whole hold with fresh
         # frame-rate timestamps (a lone frame would otherwise produce no
         # output from the fps filter below).
         frames = int(math.ceil(clip.duration * fps)) + 1
         pre.append(f"trim=end_frame=1,loop=loop={frames}:size=1,setpts=N/({_num(fps)}*TB)")
+        mpre.append(pre[-1])
     cropped = clip.crop_x > 0 or clip.crop_y > 0 or clip.crop_w < 1 or clip.crop_h < 1
     if cropped:
         pre.append(_crop_filter(clip))
+        mpre.append(pre[-1])
     if clip.stabilize > 0 and not clip.freeze:
         # On the decoded (cropped) frames, the same sequence the analysis
-        # pass saw - before retiming changes the frame count.
+        # pass saw - before retiming changes the frame count. The mask is
+        # moved the same way, at the picture's size (the motion is in its
+        # pixels).
         pre.append(_stabilize_filter(clip))
+        mpre.append(f"scale={_even(clip.source_width * clip.crop_w)}:{_even(clip.source_height * clip.crop_h)}:flags=bicubic")
+        mpre.append(pre[-1])
+    pre.extend(enhance_filters(clip.denoise, clip.smooth_skin))
     if clip.ramp and not clip.freeze:
         pre.append(f"setpts='({ramp_pts_expr(clip)})/TB'")
+        mpre.append(pre[-1])
     elif not clip.freeze:
         pre.append(f"setpts=(PTS-STARTPTS)/{_num(clip.speed)}")
+        mpre.append(pre[-1])
     lut = (clip.lut_size, clip.lut_data, clip.lut_intensity) if clip.lut_size and clip.lut_intensity > 0 else None
     if not look_pipeline.is_neutral_color(clip.filter, clip.intensity, clip.adjust) or clip.curve or lut:
         cube = os.path.join(tmp, f"look{i}.cube")
@@ -1314,15 +1404,18 @@ def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs
     box_scale = 1.0 if scale_anim else scale
     box_w, box_h = _even(box_w * box_scale * inset), _even(box_h * box_scale * inset)
     pre.append(f"scale={box_w}:{box_h}:flags=lanczos,setsar=1")
+    mpre.append(f"scale={box_w}:{box_h}:flags=bicubic,setsar=1")
     blur = f"gblur=sigma={_num(clip.adjust['blur'] / 100 * 0.02 * H)}" if clip.adjust["blur"] > 0 else None
     # With a zoom the blur comes after it, as in the preview (which blurs
     # the zoomed picture); before it, the zoom magnified the blur.
     if blur and not clip.camera:
         pre.append(blur)
-    pre.append(f"fps={_num(fps)}")
+    pre.append(smooth_fps_filter(fps) if slowed(clip) else f"fps={_num(fps)}")
+    mpre.append(pre[-1])
     if clip.reverse:
         # After scaling, so the buffered frames are at most canvas-sized.
         pre.append("reverse")
+        mpre.append(pre[-1])
 
     opacity = max(0.0, min(1.0, clip.adjust["opacity"] / 100))
     post: list[str] = []
@@ -1372,11 +1465,37 @@ def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs
         else:
             graph.append(f"color=c={plan.color}:s={W}x{H}:r={_num(fps)}:d={d}[bg{i}]")
 
+    # Background removal (matte.ts): the mask half, timed and sized like the
+    # picture, to 0..1 (it's limited-range luma as encoded), softened, then
+    # the edge curve - sizes relative to the box's height, as the preview.
+    matte_mask: str | None = None
+    if matte_idx is not None and clip.matte and clip_matte_on(clip):
+        m = clip.matte
+        c = 0.5 - max(-100.0, min(100.0, m.edge)) / 100 * 0.4
+        mpre += [
+            "format=yuv420p,extractplanes=y",
+            "lut=c0='clip((val-16)*255/219,0,255)'",
+            f"gblur=sigma={_num(matte_soft_sigma(m.soft, box_h))}:steps=2",
+            f"lut=c0='clip(((val/255-{_num(c)})*2+0.5)*255,0,255)'",
+        ]
+        graph.append(f"[{matte_idx}:v:0]{','.join(mpre)}[mm{i}]")
+        if m.mode == "blur":
+            # The person over the clip's own picture, blurred: opaque.
+            graph.append(f"[{fg_in}]split[mpa{i}][mpb{i}]")
+            graph.append(f"[mpb{i}]gblur=sigma={_num(max(0.01, matte_blur_sigma(m.blur, box_h)))}:steps=3[mpg{i}]")
+            graph.append(f"[mpa{i}]format=rgba[mpr{i}]")
+            graph.append(f"[mpr{i}][mm{i}]alphamerge[mpp{i}]")
+            graph.append(f"[mpg{i}][mpp{i}]overlay=format=auto[mpo{i}]")
+            fg_in = f"mpo{i}"
+        else:
+            matte_mask = f"mm{i}"
+
     # Canvas frame: rounded corners (alpha mask), then the shadow on the
     # background under where the video lands, turned and faded with it.
-    # The clip's shape mask (src/lib/editor/shapeMask.ts) multiplies in.
+    # The clip's shape mask (src/lib/editor/shapeMask.ts) and its removed
+    # background multiply in.
     radius = max(0.0, min(0.1, plan.frame_radius)) * min(W, H)
-    if radius > 0.5 or clip.mask_path:
+    if radius > 0.5 or clip.mask_path or matte_mask:
         masks = []
         if radius > 0.5:
             mask_idx = inputs.add("-loop", "1", "-framerate", _num(fps), "-t", d, "-i", _frame_mask(tmp, i, box_w, box_h, radius))
@@ -1386,9 +1505,11 @@ def _clip_video_chain(plan: ExportPlan, clip: PlanClip, i: int, idx: int, inputs
             sm_idx = inputs.add("-loop", "1", "-framerate", _num(fps), "-t", d, "-i", clip.mask_path)
             graph.append(f"[{sm_idx}:v]scale={box_w}:{box_h}:flags=bicubic,format=gray,setsar=1[fsm{i}]")
             masks.append(f"fsm{i}")
-        if len(masks) == 2:
-            graph.append(f"[fm{i}][fsm{i}]blend=all_mode=multiply[fmm{i}]")
-            masks = [f"fmm{i}"]
+        if matte_mask:
+            masks.append(matte_mask)
+        for k in range(1, len(masks)):
+            graph.append(f"[{masks[0]}][{masks[k]}]blend=all_mode=multiply[fmm{i}x{k}]")
+            masks[0] = f"fmm{i}x{k}"
         graph.append(f"[{fg_in}]format=rgba[fr{i}]")
         graph.append(f"[fr{i}][{masks[0]}]alphamerge[fa{i}]")
         fg_in = f"fa{i}"
@@ -1420,6 +1541,35 @@ def _crop_filter(clip: PlanClip) -> str:
         f"crop=w='trunc(iw*{_num(clip.crop_w)}/2)*2':h='trunc(ih*{_num(clip.crop_h)}/2)*2':"
         f"x='iw*{_num(clip.crop_x)}':y='ih*{_num(clip.crop_y)}'"
     )
+
+
+def slowed(clip: PlanClip) -> bool:
+    """Smooth slow motion is on and some of the clip plays under 1x."""
+    return clip.smooth_slow and not clip.freeze and (clip.speed < 0.999 or any(v < 0.999 for v in clip.ramp))
+
+
+def smooth_fps_filter(fps: float) -> str:
+    """The output frame rate with new in-between frames: motion-compensated
+    interpolation (overlapped blocks, bidirectional), on the sized frames
+    so its cost follows the output size, not the source's."""
+    return f"minterpolate=fps={_num(fps)}:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1"
+
+
+def enhance_filters(denoise: float, smooth_skin: float) -> list[str]:
+    """Clip enhancements on the decoded frames: hqdn3d noise reduction
+    (spatial and temporal, the temporal part twice as strong: grain moves,
+    the picture mostly doesn't), then an edge-preserving bilateral blur
+    that evens out skin while keeping eyes, hair and outlines sharp."""
+    out: list[str] = []
+    d = max(0.0, min(1.0, denoise / 100))
+    if d > 0:
+        ls = 1.0 + 5.0 * d
+        lt = 2.0 + 10.0 * d
+        out.append(f"hqdn3d=luma_spatial={_num(ls)}:chroma_spatial={_num(ls * 0.75)}:luma_tmp={_num(lt)}:chroma_tmp={_num(lt * 0.75)}")
+    k = max(0.0, min(1.0, smooth_skin / 100))
+    if k > 0:
+        out.append(f"bilateral=sigmaS={_num(2.0 + 8.0 * k)}:sigmaR={_num(0.03 + 0.09 * k)}")
+    return out
 
 
 def _stabilize_filter(clip: PlanClip) -> str:
@@ -1581,6 +1731,37 @@ def mixed_chain(filters: str, points: list[tuple[float, float]], name: str, fps:
         f"sendcmd=c='{mix_commands(points, f'blend@{name}', fps)}'[{name}g];"
         f"[{name}g][{name}a]blend@{name}=all_mode=normal:all_opacity={first}"
     )
+
+
+# A look's adjustments at neutral (main.py _EditorAdjust's defaults).
+NEUTRAL_ADJUST = {
+    **{k: 0.0 for k in ("brightness", "contrast", "saturation", "exposure", "temperature", "tint", "highlights", "shadows", "sharpness", "blur")},
+    "opacity": 100.0,
+}
+
+
+def adjust_mix(e: PlanEffect) -> list[tuple[float, float]]:
+    """An adjustment layer's strength over time: its intensity times its
+    strength curve (empty = full everywhere)."""
+    k = max(0.0, min(1.0, e.intensity / 100))
+    if e.mix:
+        return [(t, v * k) for t, v in e.mix]
+    return [] if k >= 0.999 else [(e.start, k), (e.end, k)]
+
+
+def _effect_chain(e: PlanEffect, n: int, plan: "ExportPlan", tmp: str) -> str:
+    """One timed effect over the joined video: an adjustment layer's look as
+    a 3D LUT (the clips' own look math, look.py), the others by
+    _effect_filters; each blended by its strength over time."""
+    if e.type == "adjust":
+        lut = (e.lut_size, e.lut_data, e.lut_intensity) if e.lut_size and e.lut_intensity > 0 else None
+        cube = os.path.join(tmp, f"adjust{n}.cube")
+        look_pipeline.write_cube(cube, look_pipeline.grade_stages(e.filter, e.look_intensity, {**NEUTRAL_ADJUST, **e.adjust}), curve=e.curve or None, lut=lut)
+        chain = f"lut3d=file='{_filter_path(cube)}':enable='between(t,{_num(e.start)},{_num(e.end)})'"
+        mix = adjust_mix(e)
+        return mixed_chain(chain, mix, f"fx{n}", plan.fps) if mix else chain
+    chain = _effect_filters(e, plan.width, plan.height)
+    return mixed_chain(chain, e.mix, f"fx{n}", plan.fps) if e.mix else chain
 
 
 def _effect_filters(e: PlanEffect, W: int, H: int) -> str:
@@ -1787,7 +1968,8 @@ def _overlay_filters(
     if o.sprite_times:
         # The current state's cell, picked per frame by its own time.
         cols = o.sprite_cols
-        k = step_expr(o.sprite_times, list(range(len(o.sprite_times))), "t", plan.fps)
+        cells = o.sprite_cells if len(o.sprite_cells) == len(o.sprite_times) else list(range(len(o.sprite_times)))
+        k = step_expr(o.sprite_times, cells, "t", plan.fps)
         parts.append(
             f"crop=w=iw/{cols}:h=ih/{o.sprite_rows}:x='iw/{cols}*mod({k},{cols})':y='ih/{o.sprite_rows}*floor(({k})/{cols})'"
         )
@@ -1838,6 +2020,12 @@ def _overlay_filters(
         spins.append(f"-PI*(1-{pin})")
     if o.anim_out == "spin":
         spins.append(f"+PI*{pout}")
+    loop = LOOPS.get(o.loop)
+    elapsed = f"(t-{s})"
+    if loop and o.loop == "spin":
+        spins.append(f"+2*PI*{elapsed}/{_num(loop[0])}")
+    elif loop and o.loop in ("wiggle", "swing"):
+        spins.append(f"+{_num(loop[1] * math.pi / 180)}*sin(2*PI*{elapsed}/{_num(loop[0])})")
     if spins or turning:
         # Per-frame angle in a box that fits every angle, so the layer's
         # size (and its centered position) stays put while it turns. Filled
@@ -1862,6 +2050,10 @@ def _overlay_filters(
         factors.append(f"(1-0.4*{pout})")
     if kfs and keyframe_values(kfs, "scale") != [1.0] * len(kfs):
         factors.append(f"({keyframe_expr(kfs, 'scale', 't')})")
+    if loop and o.loop == "pulse":
+        factors.append(f"(1+{_num(loop[1])}*sin(2*PI*{elapsed}/{_num(loop[0])}))")
+    if loop and o.loop == "heartbeat":
+        factors.append(f"(1+{_num(loop[1])}*{_heartbeat(f'{elapsed}/{_num(loop[0])}')})")
     if factors:
         f = "*".join(factors)
         parts.append(f"scale=w='max(2,iw*{f})':h='max(2,ih*{f})':eval=frame")
@@ -1880,6 +2072,8 @@ def _overlay_filters(
         sign, axis = shifts_out[o.anim_out]
         term = f"{sign}{dx if axis == 'x' else dy}*{pout}"
         x_expr, y_expr = (x_expr + term, y_expr) if axis == "x" else (x_expr, y_expr + term)
+    if loop and o.loop == "float":
+        y_expr += f"-{_num(loop[1] * H)}*sin(2*PI*{elapsed}/{_num(loop[0])})"
 
     in_label, out_label = f"ol{n}", f"oo{n}"
     # The picture at its size, then (in the layer's own frame) its shape
@@ -1964,12 +2158,15 @@ def _clip_track(plan: ExportPlan, indexes: "range | list[int]", inputs: _Inputs,
     # many clips they're limited to 2 threads each (24 clips: 5.6 -> 3.5 GB
     # peak, same render time, measured).
     dec_threads = ["-threads", "2"] if len(indexes) > 2 else []
-    clip_idx = {
-        i: inputs.add(*dec_threads, "-ss", _num(c.start), "-t", _num(0.5 if c.freeze else (c.source_length or c.duration * c.speed)), "-i", c.source_path)
-        for i, c in ((i, plan.clips[i]) for i in indexes)
-    }
+    def cut(c: PlanClip, path: str) -> int:
+        return inputs.add(*dec_threads, "-ss", _num(c.start), "-t", _num(0.5 if c.freeze else (c.source_length or c.duration * c.speed)), "-i", path)
+
+    clip_idx = {i: cut(c, c.source_path) for i, c in ((i, plan.clips[i]) for i in indexes)}
+    # A clip with its background removed also reads its matted file (same
+    # source time: the engine makes it frame for frame from the source).
+    matte_idx = {i: cut(c, c.matte.path) for i, c in ((i, plan.clips[i]) for i in indexes) if c.matte and clip_matte_on(c)}
     for i in indexes:
-        graph += _clip_video_chain(plan, plan.clips[i], i, clip_idx[i], inputs, tmp)
+        graph += _clip_video_chain(plan, plan.clips[i], i, clip_idx[i], inputs, tmp, matte_idx.get(i))
         if plan.with_audio:
             graph.append(_clip_audio_chain(plan, plan.clips[i], i, clip_idx[i]))
 
@@ -2071,10 +2268,7 @@ def build_export_args(
         v_acc, a_acc = "vseg", "aseg"
 
     if plan.effects:
-        fx = ",".join(
-            mixed_chain(_effect_filters(e, plan.width, plan.height), e.mix, f"fx{n}", plan.fps) if e.mix else _effect_filters(e, plan.width, plan.height)
-            for n, e in enumerate(plan.effects)
-        )
+        fx = ",".join(_effect_chain(e, n, plan, tmp) for n, e in enumerate(plan.effects))
         graph.append(f"[{v_acc}]{fx}[vfx]")
         v_acc = "vfx"
 
@@ -2188,6 +2382,10 @@ def build_export_args(
         ]  # fmt: skip
 
     args = ["-y", "-hide_banner", *inputs.args, *_graph_args(script), "-map", "[outv]"]
+    if plan.output_format in ("webm", "hevc", "prores"):
+        if plan.with_audio:
+            args += ["-map", f"[{a_acc}]"]
+        return [*args, *format_args(plan.output_format, plan.crf, plan.with_audio, plan.audio_bitrate), "-r", _num(fps), "-t", _num(total), output_path]
     if plan.with_audio:
         args += ["-map", f"[{a_acc}]", "-c:a", "aac", "-b:a", plan.audio_bitrate]
     args += [
@@ -2265,8 +2463,8 @@ async def render_export(plan: ExportPlan, output_path: str, job: "JobProgress | 
             info = encoders.validate_output(
                 output_path,
                 duration=total,
-                width=plan.width if plan.output_format == "mp4" else None,
-                height=plan.height if plan.output_format == "mp4" else None,
+                width=plan.width if plan.output_format in VIDEO_FORMATS else None,
+                height=plan.height if plan.output_format in VIDEO_FORMATS else None,
                 video=plan.output_format != "audio",
                 audio=plan.with_audio and plan.output_format != "gif",
                 fps=plan.fps,

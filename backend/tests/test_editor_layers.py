@@ -463,6 +463,34 @@ class TextSpriteExportTest(unittest.TestCase):
         row = frame_at(out, 0.7)[H // 2]
         self.assertAlmostEqual(len(np.nonzero(row[:, 2] > 180)[0]), 160, delta=3)
 
+    def test_looping_sprite_reuses_cells(self) -> None:
+        """`sprite_cells`: the cell each time shows, so a loop can go back
+        to an earlier cell (textAnim.ts wave, jitter)."""
+        tmp = tempfile.mkdtemp(prefix="sprite-loop-")
+        black = os.path.join(tmp, "black.mp4")
+        subprocess.run(
+            [get_ffmpeg_path(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", f"color=black:s={W}x{H}:r={FPS}:d=3", "-c:v", "libx264", "-pix_fmt", "yuv420p", black],
+            check=True,
+        )
+        sheet = Image.new("RGBA", (80, 20))
+        sheet.paste(Image.new("RGBA", (40, 20), (255, 0, 0, 255)), (0, 0))
+        sheet.paste(Image.new("RGBA", (40, 20), (0, 255, 0, 255)), (40, 0))
+        path = os.path.join(tmp, "sheet.png")
+        sheet.save(path)
+        plan = base_plan(black)
+        plan.overlays.append(
+            editor.PlanOverlay(
+                image_path=path, image_width=40, image_height=20, start=0.0, end=3.0, x=0.5, y=0.5, width=0.5, rotation=0.0,
+                sprite_cols=2, sprite_rows=1, sprite_times=[0.0, 0.5, 1.0, 1.5, 2.0, 2.5], sprite_cells=[0, 1, 0, 1, 0, 1],
+            )
+        )
+        out = os.path.join(tmp, "loop.mp4")
+        render(plan, out)
+        for t, want in ((0.2, "red"), (0.7, "green"), (1.2, "red"), (1.7, "green"), (2.2, "red")):
+            b, g, r = (int(v) for v in frame_at(out, t)[H // 2, W // 2])
+            got = "red" if r > 180 and g < 80 else "green" if g > 180 and r < 80 else str((r, g, b))
+            self.assertEqual(got, want, f"cell at {t}")
+
 
 if __name__ == "__main__":
     unittest.main()

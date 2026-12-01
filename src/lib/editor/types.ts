@@ -81,12 +81,29 @@ export interface Curves {
   b: [number, number][];
 }
 
+/** A color wheel (wheels.ts): a point in the disc (-1..1, x right, y
+ * down; the angle is the hue, the distance how far) and a brightness -1..1. */
+export interface ColorWheel {
+  x: number;
+  y: number;
+  lum: number;
+}
+
+export interface ColorWheels {
+  shadows: ColorWheel;
+  midtones: ColorWheel;
+  highlights: ColorWheel;
+}
+
 export interface Look {
   filter: FilterId;
   intensity: number; // 0..100
   adjust: Adjustments;
   /** Applied after the filter and adjustments; absent = none. */
   curves?: Curves;
+  /** Shadows / midtones / highlights color and brightness, applied with
+   * the curves (before them); absent = none. */
+  wheels?: ColorWheels;
   /** An imported .cube LUT (a "lut" source), applied first (lut.ts). */
   lut?: { sourceId: string; name: string; intensity: number } | null;
 }
@@ -102,7 +119,7 @@ export interface VideoTransform {
   rotation: number;
 }
 
-export type KeyframeEase = "linear" | "smooth" | "in" | "out";
+export type KeyframeEase = "linear" | "smooth" | "in" | "out" | "custom";
 
 /** A soft-edged shape that cuts out part of a clip or layer (shapeMask.ts).
  * x/y (center) and w/h are fractions of the clip's box or the layer. */
@@ -133,6 +150,9 @@ export interface Keyframe {
   opacity: number;
   /** Curve towards the next keyframe. */
   ease: KeyframeEase;
+  /** ease "custom": the curve as a CSS cubic-bezier (x1, y1, x2, y2; x in
+   * 0..1, y may overshoot) drawn in the graph editor. */
+  bezier?: [number, number, number, number];
 }
 
 /** Part of the source frame to keep, as fractions of its width/height. */
@@ -172,6 +192,14 @@ export interface Clip {
   mask?: ShapeMask | null;
   /** Stabilization strength 1..100, applied by the export; absent = off. */
   stabilize?: number;
+  /** Slowed-down parts get new in-between frames (motion interpolation)
+   * in the export instead of repeated ones; absent = off. */
+  smoothSlow?: boolean;
+  /** Video noise reduction strength 1..100, applied by the export; absent = off. */
+  denoise?: number;
+  /** Skin smoothing (edge-preserving blur) strength 1..100, applied by the
+   * export; absent = off. */
+  smoothSkin?: number;
   /** The clip's own sound fading in / out over these timeline seconds from
    * its edges (clipSound.ts); absent = none. */
   fadeIn?: number;
@@ -182,12 +210,19 @@ export interface Clip {
   /** How strongly its look shows over time, 0..1 at source seconds
    * (strength.ts); absent = fully. */
   lookMix?: GainPoint[];
+  /** Background removal (matte.ts), mode "remove" (the canvas background
+   * shows behind the person) or "blur" (the clip's own background,
+   * blurred); absent = the original picture. Desktop app only. */
+  matte?: WebcamMatte | null;
 }
 
 // --- Overlays: stickers, text and images share one layer model ----------
 
 export type AnimIn = "none" | "fade" | "pop" | "bounce" | "spin" | "zoomin" | "slideup" | "slidedown" | "slideleft" | "slideright";
 export type AnimOut = "none" | "fade" | "pop" | "spin" | "zoomout" | "slideup" | "slidedown" | "slideleft" | "slideright";
+/** A motion that repeats for as long as the layer shows (timeline.ts
+ * overlayFrame, editor.py _overlay_filters). */
+export type LoopAnim = "none" | "pulse" | "float" | "wiggle" | "swing" | "spin" | "heartbeat";
 
 /** How a layer mixes with what's under it - CSS mix-blend-mode in the
  * preview, ffmpeg's blend filter in the export. */
@@ -202,7 +237,7 @@ export interface ChromaKey {
   smoothness: number;
 }
 
-export type TextAnim = "none" | "typewriter" | "words" | "karaoke";
+export type TextAnim = "none" | "typewriter" | "words" | "karaoke" | "pop" | "rise" | "bounce" | "wave" | "jitter";
 
 export interface TextStyle {
   content: string;
@@ -223,6 +258,13 @@ export interface TextStyle {
   anim?: TextAnim;
   /** Karaoke: the current word's color. */
   highlight?: string;
+  /** A soft glow around the letters in `color`; size 0..1. Absent = none. */
+  glow?: { color: string; size: number };
+  /** Fill fades from `color` at the top to this at the bottom. Absent = flat. */
+  gradient?: string;
+  /** Bends each line along a circle: above 0 an arch, below 0 a smile,
+   * -1..1 (1 = half a circle). Absent or 0 = straight. */
+  curve?: number;
 }
 
 /** A border, rounded corners and a drop shadow on a video layer
@@ -267,6 +309,8 @@ interface OverlayBase {
   opacity: number; // 0..1
   animIn: AnimIn;
   animOut: AnimOut;
+  /** Repeating motion while it shows; absent = none. */
+  loop?: LoopAnim;
   hidden: boolean;
   locked: boolean;
   /** Made by auto captions - restyled / replaced together. */
@@ -410,6 +454,8 @@ export interface AudioCleanup {
   echo?: number;
   /** Only the voice kept: background sound and music removed (the separator). */
   isolated?: boolean;
+  /** The voice removed: only music and other sound kept (the separator). */
+  voiceRemoved?: boolean;
   /** Linear gain the copy plays at: a repaired copy is scaled under full
    * scale, and this brings it back to the original's level. Absent = 1. */
   gain?: number;
@@ -483,6 +529,7 @@ export interface CamLayout {
 export type VoiceFx = "none" | "chipmunk" | "deep" | "robot" | "echo" | "telephone" | "radio";
 
 export type EffectType =
+  | "adjust"
   | "blur"
   | "motionblur"
   | "glitch"
@@ -512,6 +559,8 @@ export interface EffectClip {
   /** How strongly it shows over time, 0..1 at seconds from its start
    * (strength.ts); absent = fully. */
   mix?: GainPoint[];
+  /** Adjustment layer ("adjust"): the look it gives everything under it. */
+  look?: Look;
 }
 
 // --- Canvas -----------------------------------------------------------------
@@ -660,9 +709,21 @@ export interface PrivacyMask {
   h: number;
   space: "canvas" | "video";
   sourceId?: string;
-  follow: "none" | "pointer";
+  /** "track": moves with a subject followed through the video
+   * (motionTrack.ts) - video space only, see `track`. */
+  follow: "none" | "pointer" | "track";
+  /** follow "track": the subject's centre over its source's time (frame
+   * fractions, sorted by t) and where it was when the mask was placed on
+   * it; the mask moves by the subject's move since then. */
+  track?: SubjectTrack;
   enabled: boolean;
   label?: string;
+}
+
+/** A subject followed through a source (motionTrack.ts). */
+export interface SubjectTrack {
+  path: ZoomPathPoint[];
+  ref: { x: number; y: number };
 }
 
 export type SuggestionKind =
@@ -763,7 +824,26 @@ export interface DraftItem {
  * project. Times are timeline seconds. */
 export const HIGHLIGHTS_VERSION = 1;
 
-export type HighlightSignal = "sound" | "picture" | "scene" | "input" | "marker" | "speech" | "app" | "click";
+export type HighlightSignal =
+  | "sound"
+  | "picture"
+  | "scene"
+  | "input"
+  | "marker"
+  | "speech"
+  | "app"
+  | "click"
+  // Gaming Highlights Studio (gameplay.ts)
+  | "action"
+  | "camera"
+  | "flash"
+  | "fire"
+  | "boom"
+  | "bangs"
+  | "stop"
+  | "siren"
+  | "lights"
+  | "color";
 
 export interface Highlight {
   id: string;
@@ -780,6 +860,12 @@ export interface Highlight {
   /** Its range was changed by hand. */
   edited?: boolean;
   title?: string;
+  /** Gaming Highlights Studio (gameplay.ts): the kind of moment
+   * (gameProfiles.ts MomentCategory), what the signals showed, and each
+   * score 0..1. Absent on other highlights. */
+  category?: string;
+  description?: string;
+  scores?: Record<string, number>;
   /** The same range in the recording's own time (one clip, played forward),
    * so it can be found again after trims, splits and moves (highlights.ts
    * placeHighlights). Missing when it spans clips. */
@@ -820,7 +906,46 @@ export interface Draft {
 }
 
 /** The undoable part of the editor state. */
+/** Multicam (multicam.ts): cameras synced to the main one by sound, and
+ * the cuts between them. */
+export interface Multicam {
+  /** The main camera's source: the main-track clips cut to angles. */
+  mainSourceId: string;
+  /** Other cameras; `delta`: the angle's source seconds minus the main
+   * source's at the same moment. */
+  angles: { sourceId: string; label: string; delta: number }[];
+  /** From `t` (timeline seconds) on, angle `angle` shows (-1: the main
+   * camera), sorted. */
+  cuts: { t: number; angle: number }[];
+}
+
+/** One line of a voiceover script (script.ts). */
+export interface ScriptLine {
+  id: string;
+  text: string;
+  /** Timeline time it's said at (before it's made; then its clip's start). */
+  at: number;
+  /** The audio clip it was said into. */
+  audioId?: string;
+  /** The text that clip was made from; differs from `text` once edited. */
+  said?: string;
+}
+
+/** A voiceover script said by text to speech, line by line (the Script tool). */
+export interface VoiceScript {
+  /** The voice to learn: "video" (the timeline's speech) or an audio track id. */
+  voice: string;
+  /** Language code it's said in (dub.ts DUB_TO). */
+  language: string;
+  quality?: "fast" | "accurate" | "auto";
+  lines: ScriptLine[];
+}
+
 export interface Project {
+  /** Voiceover script (the Script tool); absent = none. */
+  script?: VoiceScript;
+  /** Multicam cameras and cuts; absent = none. */
+  multicam?: Multicam;
   clips: Clip[];
   /** Bottom-to-top stacking order. */
   overlays: Overlay[];
@@ -1015,6 +1140,7 @@ export function migrateProject(raw: unknown): Project {
     suggestions: (p.suggestions as EditSuggestion[] | undefined) ?? [],
     chapters: (p.chapters as Chapter[] | undefined) ?? [],
     ...(p.transcript ? { transcript: p.transcript as Transcript } : {}),
+    ...(validScript(p.script) ? { script: p.script } : {}),
     ...(validDraft(p.draft) ? { draft: p.draft } : {}),
     ...(validHighlights(p.highlights) ? { highlights: p.highlights } : {}),
     ...(p.master ? { master: { ...DEFAULT_MASTER, ...(p.master as Partial<MasterAudio>) } } : {}),
@@ -1036,6 +1162,18 @@ export function migrateProject(raw: unknown): Project {
         }
       : {}),
   };
+}
+
+/** A saved script with well-formed lines (unknown fields are kept). */
+export function validScript(raw: unknown): raw is VoiceScript {
+  const s = raw as Partial<VoiceScript> | null | undefined;
+  return (
+    !!s &&
+    typeof s.voice === "string" &&
+    typeof s.language === "string" &&
+    Array.isArray(s.lines) &&
+    s.lines.every((l) => l && typeof l.id === "string" && typeof l.text === "string" && Number.isFinite(l.at))
+  );
 }
 
 function validSlot(raw: unknown): raw is LayoutSlot {

@@ -1,5 +1,6 @@
 import type { RasterSticker } from "./stickers";
 import { drawTextCanvas, rasterizeText, type TextState } from "./textRaster";
+import { motionStates } from "./textMotion.ts";
 import type { Overlay, TextAnim } from "./types";
 
 /** Text animations - typewriter, word by word, karaoke highlight - as a
@@ -15,6 +16,11 @@ export const TEXT_ANIM_LABELS: Record<TextAnim, string> = {
   typewriter: "Typewriter",
   words: "Word by word",
   karaoke: "Karaoke highlight",
+  pop: "Pop letters",
+  rise: "Rise letters",
+  bounce: "Drop and bounce",
+  wave: "Wave (loops)",
+  jitter: "Jitter (loops)",
 };
 
 /** Must fit the export's image limit (EDITOR_MAX_STICKER_DIMENSION). */
@@ -23,13 +29,16 @@ const MAX_STATES = 64;
 /** Typewriter speed, and the part of the layer the reveal may take. */
 const CHARS_PER_SECOND = 20;
 const WORDS_PER_SECOND = 3;
-const REVEAL_SHARE = 0.8;
+export const REVEAL_SHARE = 0.8;
 
 export interface SpriteInfo {
   cols: number;
   rows: number;
   /** Seconds from the layer's start at which each state begins. */
   times: number[];
+  /** The sheet cell shown from each time (looping animations reuse a few
+   * cells); absent = cell k from times[k]. */
+  cells?: number[];
 }
 
 export type SpriteRaster = RasterSticker & { sprite: SpriteInfo };
@@ -38,10 +47,16 @@ export function isAnimatedText(o: Overlay): boolean {
   return o.kind === "text" && !!o.text.anim && o.text.anim !== "none" && !!o.text.content.trim();
 }
 
-/** Each state and when it starts. */
-export function textStates(o: Extract<Overlay, { kind: "text" }>): { states: TextState[]; times: number[] } {
+/** Each state and when it starts (`cells`: the state each time shows,
+ * when states repeat). */
+export function textStates(o: Extract<Overlay, { kind: "text" }>): { states: TextState[]; times: number[]; cells?: number[] } {
   const dur = Math.max(0.1, o.end - o.start);
   const content = o.text.content;
+  const anim = o.text.anim ?? "none";
+  if (["pop", "rise", "bounce", "wave", "jitter"].includes(anim)) {
+    const r = motionStates(anim, Array.from(content.replace(/\n/g, "")).length, dur);
+    return { ...r, times: r.times.map((t) => Math.round(t * 1000) / 1000) };
+  }
   const wordCount = content.match(/\S+/g)?.length ?? 0;
   // Spoken word times (captions), when they still match the text.
   const words = o.words && o.words.length === wordCount ? o.words : null;
@@ -90,7 +105,8 @@ function charsThroughWord(content: string, w: number): number {
 /** Cache key part for the timing (it depends on the layer's length and
  * word times, not just its style). */
 export function textAnimKey(o: Extract<Overlay, { kind: "text" }>): string {
-  return textStates(o).times.join(",");
+  const { times, cells } = textStates(o);
+  return `${o.text.anim}:${times.length}:${times[times.length - 1] ?? 0}:${times.slice(0, 64).join(",")}${cells ? `:${cells.length}` : ""}`;
 }
 
 const cache = new Map<string, Promise<SpriteRaster>>();
@@ -111,7 +127,7 @@ export function rasterizeAnimatedText(o: Extract<Overlay, { kind: "text" }>, key
 }
 
 async function drawSheet(o: Extract<Overlay, { kind: "text" }>): Promise<SpriteRaster> {
-  const { states, times } = textStates(o);
+  const { states, times, cells: order } = textStates(o);
   if (states.length === 0) {
     const plain = await rasterizeText(o.text);
     return { ...plain, sprite: { cols: 1, rows: 1, times: [0] } };
@@ -138,12 +154,19 @@ async function drawSheet(o: Extract<Overlay, { kind: "text" }>): Promise<SpriteR
   );
   // width/height are one cell at full raster size, so the layer sizes
   // itself exactly like the plain text (overlayWidth).
-  return { blob, url: URL.createObjectURL(blob), width: w, height: h, sprite: { cols: best.cols, rows: best.rows, times } };
+  return { blob, url: URL.createObjectURL(blob), width: w, height: h, sprite: { cols: best.cols, rows: best.rows, times, ...(order ? { cells: order } : {}) } };
 }
 
-/** The state shown at `t` seconds into the layer. */
-export function spriteIndex(times: number[], t: number): number {
-  let i = 0;
-  while (i + 1 < times.length && times[i + 1] <= t) i++;
-  return i;
+/** The sheet cell shown at `t` seconds into the layer. */
+export function spriteIndex(sprite: { times: number[]; cells?: number[] }, t: number): number {
+  const { times } = sprite;
+  // Binary search: loops have hundreds of times.
+  let lo = 0;
+  let hi = times.length - 1;
+  while (lo < hi) {
+    const mid = (lo + hi + 1) >> 1;
+    if (times[mid] <= t) lo = mid;
+    else hi = mid - 1;
+  }
+  return sprite.cells?.[lo] ?? lo;
 }

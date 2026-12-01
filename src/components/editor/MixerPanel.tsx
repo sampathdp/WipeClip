@@ -6,6 +6,7 @@ import { LIMIT_CEILING, LOUDNESS_TARGETS } from "@/lib/editor/loudness";
 import { MAX_VIDEO_VOLUME, VIDEO_TRACK, loudnessStale, masterOf, meterFraction, type MeterLevel } from "@/lib/editor/mix";
 import type { AudioClip, LoudnessTarget, MasterAudio, Project } from "@/lib/editor/types";
 import { SliderField, type Gesture } from "./Panels";
+import { Section } from "./Inspector";
 
 /** The mix: the clips' own sound and every audio track as rows with a
  * level meter, volume, mute and solo, and the master with loudness
@@ -38,46 +39,49 @@ export default function MixerPanel({
   const target = m.loudness === "off" ? null : LOUDNESS_TARGETS[m.loudness];
 
   return (
-    <div className="space-y-3">
-      <p className="text-[11px] font-semibold uppercase tracking-wider text-muted">Mix</p>
-      <TrackRow
-        label="Video sound"
-        level={levels.tracks.get(VIDEO_TRACK)}
-        volume={m.videoVolume}
-        max={MAX_VIDEO_VOLUME}
-        muted={m.videoMuted}
-        soloed={solo.has(VIDEO_TRACK)}
-        onVolume={(v) => onMaster({ videoVolume: v })}
-        onMute={() => onMaster({ videoMuted: !m.videoMuted })}
-        onSolo={() => onSolo(VIDEO_TRACK)}
-        gesture={gesture}
-      />
-      {project.audio.map((a) => (
-        <TrackRow
-          key={a.id}
-          label={a.label}
-          level={levels.tracks.get(a.id)}
-          volume={a.volume}
-          max={2}
-          muted={a.muted}
-          soloed={solo.has(a.id)}
-          onVolume={(v) => onTrack(a.id, { volume: v })}
-          onMute={() => onTrack(a.id, { muted: !a.muted })}
-          onSolo={() => onSolo(a.id)}
-          gesture={gesture}
-        />
-      ))}
-      {solo.size > 0 && <p className="text-[11px] text-muted">Solo is for listening only. The export includes every track that isn&apos;t muted.</p>}
-
-      <div className="space-y-2 border-t border-border pt-3">
-        <div className="flex items-center justify-between text-xs font-medium text-foreground">
-          <span>Master</span>
-          <Meter level={levels.master} wide />
+    <div>
+      <Section title="Tracks" hint="M mutes a track in the export too. S solos it: you hear only that track while editing; the export still includes every track that isn't muted.">
+        <div className="-mt-1 divide-y divide-border">
+          <TrackRow
+            label="Video sound"
+            level={levels.tracks.get(VIDEO_TRACK)}
+            volume={m.videoVolume}
+            max={MAX_VIDEO_VOLUME}
+            muted={m.videoMuted}
+            soloed={solo.has(VIDEO_TRACK)}
+            onVolume={(v) => onMaster({ videoVolume: v })}
+            onMute={() => onMaster({ videoMuted: !m.videoMuted })}
+            onSolo={() => onSolo(VIDEO_TRACK)}
+            gesture={gesture}
+          />
+          {project.audio.map((a) => (
+            <TrackRow
+              key={a.id}
+              label={a.label}
+              level={levels.tracks.get(a.id)}
+              volume={a.volume}
+              max={2}
+              muted={a.muted}
+              soloed={solo.has(a.id)}
+              onVolume={(v) => onTrack(a.id, { volume: v })}
+              onMute={() => onTrack(a.id, { muted: !a.muted })}
+              onSolo={() => onSolo(a.id)}
+              gesture={gesture}
+            />
+          ))}
         </div>
-        <label className="block text-xs font-medium text-foreground">
+        {solo.size > 0 && <p className="text-[11px] text-amber-500">Solo is on: you hear only the soloed tracks. The export includes all unmuted tracks.</p>}
+      </Section>
+
+      <Section
+        title="Master"
+        hint="A limiter keeps the export just under full scale (-1 dBFS), so the mix never clips. The preview plays the same gain."
+        aside={<Meter level={levels.master} />}
+      >
+        <label className="flex items-center justify-between gap-3 text-xs font-medium text-foreground">
           Loudness
           <select
-            className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-foreground focus:border-accent-2 focus:outline-none"
+            className="min-w-0 max-w-[11rem] rounded-md border border-border bg-surface px-2 py-1.5 text-xs text-foreground focus:border-accent-2 focus:outline-none"
             value={m.loudness}
             onChange={(e) => {
               const loudness = e.target.value as LoudnessTarget;
@@ -85,6 +89,7 @@ export default function MixerPanel({
               else onMeasure(loudness);
             }}
             aria-label="Loudness"
+            title={target ? `${target.hint}.` : "Leave the level as it is"}
           >
             <option value="off">Off</option>
             {(Object.keys(LOUDNESS_TARGETS) as (keyof typeof LOUDNESS_TARGETS)[]).map((k) => (
@@ -94,32 +99,30 @@ export default function MixerPanel({
             ))}
           </select>
         </label>
-        {target && <p className="text-[11px] text-muted">{target.hint}.</p>}
         {target && (
-          <div className="rounded-lg border border-border bg-surface-2/60 p-2 text-[11px] text-muted" role="status">
-            {measuring ? (
-              "Measuring the mix…"
-            ) : m.measured ? (
-              <>
-                Measured {m.measured.lufs.toFixed(1)} LUFS, peak {m.measured.peakDb.toFixed(1)} dBFS. Gain {m.gainDb >= 0 ? "+" : ""}
-                {m.gainDb.toFixed(1)} dB, to about {(m.measured.lufs + m.gainDb).toFixed(1)} LUFS
-                {m.measured.lufs + m.gainDb < target.lufs - 0.5 ? " (raised as far as the peaks allow)" : ""}.
-                {stale && <span className="mt-1 block font-semibold text-foreground">The mix changed since it was measured.</span>}
-              </>
-            ) : (
-              "Not measured yet."
-            )}
+          <div className="flex items-start justify-between gap-2 rounded-lg bg-surface-2/60 px-2.5 py-2 text-[11px] text-muted" role="status">
+            <span className="min-w-0">
+              {measuring ? (
+                "Measuring the mix…"
+              ) : m.measured ? (
+                <>
+                  {m.measured.lufs.toFixed(1)} LUFS · gain {m.gainDb >= 0 ? "+" : ""}
+                  {m.gainDb.toFixed(1)} dB · now about {(m.measured.lufs + m.gainDb).toFixed(1)} LUFS
+                  {m.measured.lufs + m.gainDb < target.lufs - 0.5 ? " (as loud as the peaks allow)" : ""}
+                  {stale && <span className="mt-0.5 block font-semibold text-amber-500">The mix changed since then.</span>}
+                </>
+              ) : (
+                "Not measured yet."
+              )}
+            </span>
             {!measuring && (
-              <button type="button" className="ml-1 font-semibold text-accent-2 hover:underline" onClick={() => m.loudness !== "off" && onMeasure(m.loudness)}>
-                {m.measured ? "Measure again" : "Measure"}
+              <button type="button" className="shrink-0 font-semibold text-accent-2 hover:underline" onClick={() => m.loudness !== "off" && onMeasure(m.loudness)}>
+                {m.measured ? "Re-measure" : "Measure"}
               </button>
             )}
           </div>
         )}
-        <p className="text-[11px] text-muted">
-          A limiter keeps the export just under full scale (-1 dBFS), so the mix never clips. The preview plays the same gain.
-        </p>
-      </div>
+      </Section>
     </div>
   );
 }
@@ -147,24 +150,26 @@ function TrackRow({
   onSolo: () => void;
   gesture: Gesture;
 }) {
-  const toggle = (on: boolean) =>
-    `rounded px-1.5 py-0.5 text-[10px] font-bold ${on ? "bg-accent-2 text-white" : "border border-border text-muted hover:text-foreground"}`;
+  const toggle = (on: boolean, tone: string) =>
+    `grid h-6 w-6 shrink-0 place-items-center rounded-md text-[10px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
+      on ? tone : "text-muted hover:bg-surface-3 hover:text-foreground"
+    }`;
   return (
-    <div className="rounded-lg border border-border p-2">
-      <div className="mb-1 flex items-center gap-2">
+    <div className={`space-y-1 py-2.5 ${muted ? "opacity-60" : ""}`}>
+      <div className="flex items-center gap-1">
         <span className="min-w-0 flex-1 truncate text-xs font-medium text-foreground" title={label}>
           {label}
         </span>
-        <Meter level={muted ? undefined : level} />
-        <button type="button" className={toggle(muted)} onClick={onMute} aria-pressed={muted} title={muted ? "Unmute (exported)" : "Mute (exported)"}>
+        <button type="button" className={toggle(muted, "bg-rose-500/20 text-rose-500")} onClick={onMute} aria-pressed={muted} title={muted ? "Unmute (exported)" : "Mute (exported)"}>
           M
         </button>
-        <button type="button" className={toggle(soloed)} onClick={onSolo} aria-pressed={soloed} title="Solo: hear only this (preview only)">
+        <button type="button" className={toggle(soloed, "bg-amber-500/20 text-amber-500")} onClick={onSolo} aria-pressed={soloed} title="Solo: hear only this (preview only)">
           S
         </button>
       </div>
       <SliderField
         label={`${label} volume`}
+        hideLabel
         value={Math.round(volume * 100)}
         min={0}
         max={max * 100}
@@ -173,20 +178,21 @@ function TrackRow({
         onChange={(v) => onVolume(v / 100)}
         gesture={gesture}
       />
+      <Meter level={muted ? undefined : level} full />
     </div>
   );
 }
 
 /** A peak meter with an RMS bar, -60..0 dBFS; red at -1 dBFS and above
  * (where the limiter works), with a short peak hold. */
-function Meter({ level, wide = false }: { level?: Held | null; wide?: boolean }) {
+function Meter({ level, full = false }: { level?: Held | null; full?: boolean }) {
   const peak = level?.peak ?? 0;
   const held = level?.hold ?? 0;
   const hot = held >= LIMIT_CEILING;
   const db = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
   return (
     <span
-      className={`relative inline-block h-2 overflow-hidden rounded-sm bg-surface-3 ${wide ? "w-32" : "w-20"}`}
+      className={`relative block overflow-hidden rounded-full bg-surface-3 ${full ? "h-1 w-full" : "h-1.5 w-24"}`}
       role="meter"
       aria-label="Level"
       aria-valuemin={-60}

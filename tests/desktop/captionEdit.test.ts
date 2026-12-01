@@ -2,7 +2,7 @@
 // Hand edits to caption layers and the names hint (src/lib/editor/captionEdit.ts).
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { applyHint, editCaption, mergeCaptions, replaceInCaptions, wrap } from "../../src/lib/editor/captionEdit.ts";
+import { applyHint, editCaption, mergeCaptions, replaceInCaptions, syncTranscript, wrap } from "../../src/lib/editor/captionEdit.ts";
 import type { Overlay, TextStyle } from "../../src/lib/editor/types.ts";
 
 type TextLayer = Extract<Overlay, { kind: "text" }>;
@@ -115,4 +115,37 @@ test("replace changes whole words only and counts captions", () => {
 
 test("wrap breaks at spaces", () => {
   assert.equal(wrap("one two three four", 9), "one two\nthree\nfour");
+});
+
+test("syncTranscript carries caption text edits into the transcript", () => {
+  const t = {
+    language: "en",
+    total: 10,
+    words: [
+      { start: 0, end: 0.4, text: "hello" },
+      { start: 0.5, end: 0.9, text: "wrold" },
+      { start: 2, end: 2.4, text: "next" },
+      { start: 2.5, end: 2.9, text: "line" },
+    ],
+  };
+  const before: Overlay[] = [caption("a", 0, 1.5, "hello wrold"), caption("b", 2, 3, "next line")];
+  // Same word count: only the changed word is rewritten, timing kept.
+  const fixed = syncTranscript(t, before, [editCaption(before[0] as TextLayer, { text: "hello world" }), before[1]]);
+  assert.deepEqual(fixed.words[1], { start: 0.5, end: 0.9, text: "world" });
+  assert.equal(fixed.words[0], t.words[0]);
+  assert.equal(fixed.words[2], t.words[2]);
+  // Different count: the caption's words are respread over the same stretch.
+  const more = syncTranscript(t, before, [before[0], editCaption(before[1] as TextLayer, { text: "the next line" })]);
+  assert.deepEqual(
+    more.words.slice(2).map((w) => w.text),
+    ["the", "next", "line"]
+  );
+  assert.equal(more.words[2].start, 2);
+  assert.equal(more.words[4].end, 2.9);
+  // Letter case alone (Style) doesn't touch the transcript.
+  const upper = syncTranscript(t, before, [editCaption(before[0] as TextLayer, { text: "HELLO WROLD" }), before[1]]);
+  assert.equal(upper, t);
+  // Replace all goes through too.
+  const { overlays } = replaceInCaptions(before, "wrold", "world", false);
+  assert.equal(syncTranscript(t, before, overlays).words[1].text, "world");
 });

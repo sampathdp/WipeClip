@@ -21,6 +21,7 @@ import { VIDEO_TRACK, cleanGain, heardWithSolo, masterGainDb, masterOf, playedSo
 import { dbToGain } from "@/lib/editor/loudness";
 import { shapeMaskUrl } from "@/lib/editor/shapeMask";
 import { LutRenderer, lutNow } from "@/lib/editor/lut";
+import { drawMatteFrame, fullMatte, matteJobKey, matteJobNow } from "@/lib/editor/matte";
 import { sourceFile } from "@/lib/editor/sourceFile";
 import GradeFilter from "./GradeFilter";
 
@@ -117,6 +118,9 @@ export default function PreviewPlayer({
   // Per slot: the WebGL canvas that stands in for the video when its clip
   // has an imported LUT (lut.ts).
   const lutRenderers = useRef<(LutRenderer | null)[]>([null, null]);
+  // Per slot: the canvas that stands in for the video when its clip's
+  // background is removed (matte.ts), and the matted file's muted video.
+  const matteSlots = useRef<({ canvas: HTMLCanvasElement; video: HTMLVideoElement } | null)[]>([null, null]);
   const mix = useMemo(() => previewMix(project, audio, lay, solo, meters), [project, audio, lay, solo, meters]);
   const state = useRef({ lay, sources, canvas, canvasSize, effects, audio, playing, rate, volume, muted, onEnded, project, mix });
   const playPending = useRef([false, false]);
@@ -275,6 +279,12 @@ export default function PreviewPlayer({
       for (let slot = 0; slot < 2; slot++) {
         const el = els[slot]!;
         const need = needs[slot];
+        if (drawMatteSlot(matteSlots.current, slot, el, need ? lay.clips[need.index].clip : null, crops[slot], sources, playing && !stalled)) {
+          // The matted picture stands in for the video (and its LUT).
+          const r = lutRenderers.current[slot];
+          if (r) r.canvas.style.display = "none";
+          continue;
+        }
         const lutRef = need ? lay.clips[need.index].clip.look.lut : undefined;
         const lutSrc = lutRef ? sources[lutRef.sourceId] : undefined;
         const lut = lutRef && lutSrc ? lutNow(lutSrc.id, () => sourceFile(lutSrc)) : null;
@@ -342,7 +352,9 @@ export default function PreviewPlayer({
   useEffect(() => {
     const els = [slotA.current, slotB.current];
     const pool = audioPool.current;
+    const mattes = matteSlots.current;
     return () => {
+      for (const m of mattes) m?.video.pause();
       for (const el of els) {
         if (!el) continue;
         el.pause();
@@ -379,6 +391,11 @@ export default function PreviewPlayer({
           {lookFilters.map((c) => (
             <GradeFilter key={c.id} id={`look-${c.id}`} look={c.look} />
           ))}
+          {effects
+            .filter((e) => e.type === "adjust" && e.look)
+            .map((e) => (
+              <GradeFilter key={e.id} id={`adj-${e.id}`} look={e.look!} />
+            ))}
           <filter id="fx-rgb" colorInterpolationFilters="sRGB" x="-5%" y="-5%" width="110%" height="110%">
             <feColorMatrix in="SourceGraphic" type="matrix" values="1 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 1 0" result="r0" />
             <feOffset in="r0" ref={(n) => { rgbOffsets.current.r = n; }} dx="0" dy="0" result="r" />
@@ -446,6 +463,66 @@ export default function PreviewPlayer({
       </div>
     </div>
   );
+}
+
+/** Preview width of a main clip's matted picture (the export uses the
+ * clip's own full-size picture and the mask scaled to it). */
+const CLIP_MATTE_WIDTH = 960;
+
+/** Background removal on a main-track clip: draws the matted file's frame
+ * on a canvas in the slot video's place (same box, transform, crop, look
+ * and transition styles), keeping the matted video on the slot's time.
+ * False when the slot shows its video as usual. Focus-zoomed clips keep
+ * their background, as in the export. */
+function drawMatteSlot(
+  slots: ({ canvas: HTMLCanvasElement; video: HTMLVideoElement } | null)[],
+  slot: number,
+  el: HTMLVideoElement,
+  clip: Clip | null,
+  crop: Crop | null,
+  sources: Record<string, MediaSource>,
+  playing: boolean
+): boolean {
+  const zoomed = !!clip && crop !== clip.crop;
+  const job = clip?.matte && !zoomed ? matteJobNow(matteJobKey(sources[clip.sourceId], clip.matte.detail)) : null;
+  let ms = slots[slot];
+  if (clip?.matte && job?.status === "ready") {
+    if (!ms) {
+      const canvas = document.createElement("canvas");
+      canvas.className = "pointer-events-none absolute";
+      canvas.setAttribute("aria-hidden", "true");
+      el.after(canvas);
+      const video = document.createElement("video");
+      video.muted = true;
+      video.playsInline = true;
+      video.preload = "auto";
+      ms = slots[slot] = { canvas, video };
+    }
+    const v = ms.video;
+    if (v.dataset.src !== job.url) {
+      // Disk files come from another origin: CORS keeps the canvas readable.
+      v.crossOrigin = /^(blob|data):/.test(job.url) ? null : "anonymous";
+      v.dataset.src = job.url;
+      v.src = job.url;
+    }
+    const driven = seekDriven(clip);
+    const run = playing && !driven && !el.paused;
+    v.playbackRate = el.playbackRate;
+    const drift = Math.abs(v.currentTime - el.currentTime);
+    if (v.readyState >= 1 && !v.seeking && drift > (run ? 0.1 : 0.02)) v.currentTime = el.currentTime;
+    if (run && v.paused && !v.ended) v.play().catch(() => {});
+    if (!run && !v.paused) v.pause();
+    if (drawMatteFrame(v, ms.canvas, fullMatte(clip.matte), null, CLIP_MATTE_WIDTH)) {
+      ms.canvas.style.cssText = el.style.cssText;
+      el.style.opacity = "0";
+      return true;
+    }
+  }
+  if (ms) {
+    ms.canvas.style.display = "none";
+    if (!ms.video.paused) ms.video.pause();
+  }
+  return false;
 }
 
 function applyComposite(
@@ -783,6 +860,19 @@ function applyEffects(
     if (m < 0.02) continue;
     const k = Math.max(0, Math.min(1, e.intensity / 100)) * m;
     switch (e.type) {
+      case "adjust": {
+        // Its look's SVG filter; the filter's last step blends graded and
+        // original by the strength (as a clip's look strength does).
+        if (!e.look) break;
+        filters.push(`url(#adj-${e.id})`);
+        const mixNode = document.getElementById(`adj-${e.id}-mix`);
+        const v = k.toFixed(3);
+        if (mixNode && mixNode.getAttribute("k2") !== v) {
+          mixNode.setAttribute("k2", v);
+          mixNode.setAttribute("k3", (1 - k).toFixed(3));
+        }
+        break;
+      }
       case "blur":
         filters.push(`blur(${(H * (0.004 + 0.02 * k)).toFixed(2)}px)`);
         break;

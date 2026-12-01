@@ -97,6 +97,9 @@ pub async fn local_engine(app: AppHandle, state: State<'_, EngineState>) -> Resu
         // Webcam background removal's matted videos (backend/app/pipeline/
         // matte.py), a cache the editor plays through media::matte_open.
         command.env("WIPECLIP_MATTE_DIR", dir.join(crate::media::MATTE_DIR));
+        // Videos added from a link (backend/app/pipeline/fetch.py), played
+        // through media::download_open.
+        command.env("WIPECLIP_DOWNLOADS_DIR", dir.join(crate::media::DOWNLOADS_DIR));
     }
     // Finished exports stay on disk there (export.rs rendered_dir).
     if let Some(dir) = crate::export::rendered_dir(&app) {

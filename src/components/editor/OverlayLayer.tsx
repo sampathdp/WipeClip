@@ -278,7 +278,7 @@ export default function OverlayLayer({
           <SpriteCell
             url={img.url}
             sprite={img.sprite}
-            index={spriteIndex(img.sprite.times, time - o.start)}
+            index={spriteIndex(img.sprite, time - o.start)}
             className={`h-full w-full cursor-move ${hover}`}
             onDoubleClick={() => o.kind === "text" && onEditText(o.id)}
             onPointerDown={(e) => press(e, o)}

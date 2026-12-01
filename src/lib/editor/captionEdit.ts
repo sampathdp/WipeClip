@@ -2,7 +2,7 @@
  * and the text rules they share with auto captions (captions.ts): line
  * wrapping and respelling words the way the names hint spells them. Pure,
  * so it is tested without the speech model. */
-import type { Overlay } from "./types.ts";
+import type { Overlay, Transcript, TranscriptWord } from "./types.ts";
 
 export interface HintWord {
   start: number;
@@ -135,4 +135,51 @@ export function replaceInCaptions(overlays: Overlay[], find: string, replace: st
     return editCaption(o, { text: content });
   });
   return { overlays: changed ? out : overlays, changed };
+}
+
+const tokens = (text: string) => text.split(/\s+/).filter(Boolean);
+const sameText = (a: string[], b: string[]) => a.length === b.length && a.every((t, i) => t.toLocaleLowerCase() === b[i].toLocaleLowerCase());
+
+/** The transcript with caption text edits carried over, so the Transcript
+ * tab reads what the captions now say. A caption's words are the transcript
+ * words that start inside its time range (before the edit). With the same
+ * word count, only the words that changed are rewritten (their timing and
+ * the others' spelling are kept); otherwise the caption's words are replaced
+ * by the new ones, spread evenly over the same stretch. A change of letter
+ * case alone (caption Style) leaves the transcript as it is. */
+export function syncTranscript(transcript: Transcript, before: Overlay[], after: Overlay[]): Transcript {
+  const now = new Map(after.map((o) => [o.id, o]));
+  let words: TranscriptWord[] = transcript.words;
+  const edits: { from: number; to: number; start: number; end: number; next: string[]; old: string[] }[] = [];
+  for (const o of before) {
+    if (o.kind !== "text" || !o.caption) continue;
+    const n = now.get(o.id);
+    if (!n || n.kind !== "text" || n.text.content === o.text.content) continue;
+    const old = tokens(o.text.content);
+    const next = tokens(n.text.content);
+    if (sameText(old, next)) continue;
+    let from = words.findIndex((w) => w.start >= o.start - 0.001);
+    if (from < 0) from = words.length;
+    let to = from;
+    while (to < words.length && words[to].start < o.end - 0.001) to++;
+    edits.push({ from, to, start: o.start, end: o.end, next, old });
+  }
+  if (!edits.length) return transcript;
+  // Last first, so earlier indices stay valid.
+  edits.sort((a, b) => b.from - a.from);
+  words = [...words];
+  for (const e of edits) {
+    const span = words.slice(e.from, e.to);
+    let fresh: TranscriptWord[];
+    if (span.length === e.next.length && e.old.length === e.next.length) {
+      fresh = span.map((w, i) => (e.next[i] === e.old[i] ? w : { ...w, text: e.next[i] }));
+    } else {
+      const start = span[0]?.start ?? e.start;
+      const end = span.length ? span[span.length - 1].end : e.end;
+      const step = (end - start) / Math.max(1, e.next.length);
+      fresh = e.next.map((text, i) => ({ start: round(start + i * step), end: round(start + (i + 1) * step), text }));
+    }
+    words.splice(e.from, e.to - e.from, ...fresh);
+  }
+  return { ...transcript, words };
 }

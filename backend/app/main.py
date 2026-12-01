@@ -95,6 +95,7 @@ from app.config import (
     EDITOR_MAX_GIF_SECONDS,
     EDITOR_MAX_DUCK_REGIONS,
     EDITOR_MAX_SPRITE_STATES,
+    EDITOR_MAX_SPRITE_TIMES,
     EDITOR_MAX_KEYFRAME_SPAN,
     EDITOR_MAX_FPS,
     EDITOR_MAX_FREEZE_SECONDS,
@@ -118,7 +119,7 @@ from app.config import (
     RESOLUTION_HEIGHTS,
     SHARPEN_AMOUNT_PRESETS,
 )
-from app.pipeline import activity, audio_clean, dub, encoders, io_utils, matte, moderation, scenes, speech
+from app.pipeline import activity, audio_clean, dub, encoders, fetch, gameplay, io_utils, matte, moderation, proxy, recognize, scenes, speech, track, tts
 from app.pipeline import editor as editor_pipeline
 from app.pipeline import video as video_pipeline
 from app.queue import get_queue
@@ -177,7 +178,7 @@ app.add_middleware(
     # explicitly exposed - browsers only allow the CORS-safelisted set by
     # default. The video probe endpoint returns metadata as custom headers
     # (X-Video-*) alongside the PNG body, so those need to be listed here.
-    expose_headers=["X-Video-Width", "X-Video-Height", "X-Video-Duration", "X-Video-Fps", "X-Video-Has-Audio", "X-Clean-Gain", "X-Dub-Report"],
+    expose_headers=["X-Video-Width", "X-Video-Height", "X-Video-Duration", "X-Video-Fps", "X-Video-Has-Audio", "X-Clean-Gain", "X-Dub-Report", "X-Sample-Seconds"],
 )
 
 
@@ -447,6 +448,7 @@ async def api_audio_clean(
     mouth: bool = Form(False),
     echo: int = Form(0, ge=0, le=3),
     isolate: bool = Form(False),
+    remove_voice: bool = Form(False),
     job_id: Optional[str] = Form(None),
 ):
     """Desktop engine only: a cleaned copy of a clip's or an audio track's
@@ -458,7 +460,8 @@ async def api_audio_clean(
     refuses it; the recording never leaves the device.
 
     `echo` (1-3) reduces reverb, `isolate` keeps only the voice (downloads
-    the separator model first if needed). Those are slow: progress and
+    the separator model first if needed), `remove_voice` keeps everything
+    but the voice (music and sound). Those are slow: progress and
     cancel under `job_id`, phase "download", "separate" or "echo".
     """
     if not LOCAL_MODE:
@@ -470,7 +473,8 @@ async def api_audio_clean(
     with tempfile.TemporaryDirectory() as tmp:
         in_path = await _receive_video(file, None, tmp, path=path, suffixes=_VIDEO_SUFFIXES | _AUDIO_SUFFIXES)
         out_path = os.path.join(tmp, "clean.m4a")
-        job = progress.start(job_id) if (echo or isolate) else None
+        separate = isolate or remove_voice
+        job = progress.start(job_id) if (echo or separate) else None
 
         def report(stage: str, value: float) -> None:
             if job:
@@ -478,13 +482,13 @@ async def api_audio_clean(
                 job.phase, job.done, job.total = stage, value, 1.0
 
         try:
-            if isolate:
+            if separate:
                 # The separator shares the machine with speech recognition
                 # and voice translation: one heavy model at a time.
                 async with _speech_lock:
-                    gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report)
+                    gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice)
             else:
-                gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report)
+                gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice)
         except progress.Cancelled as exc:
             raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Cleaning up was cancelled."}) from exc
         except audio_clean.TooLong as exc:
@@ -868,6 +872,93 @@ async def api_dub_render(
     return Response(content=buf.getvalue(), media_type="audio/wav", headers={"X-Dub-Report": json.dumps(found, separators=(",", ":"))})
 
 
+@app.get("/api/tts/models")
+async def api_tts_models(target: str = "en", voice: Optional[str] = None):
+    """Desktop engine only: whether text to speech in `target` is ready (the
+    separator and the voice), what's left to download, and the voice used."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    return tts.models_status(voice, target)
+
+
+@app.post("/api/tts/render")
+async def api_tts_render(
+    audio: UploadFile = File(...),
+    script: str = Form(..., max_length=tts.MAX_CHARS),
+    spans: Optional[str] = Form(None),
+    voice: Optional[str] = Form(None),
+    target: str = Form("en"),
+    job_id: Optional[str] = Form(None),
+):
+    """Desktop engine only: `script` said in the voice heard in `audio` (raw
+    44.1 kHz stereo float32, interleaved, at most tts.MAX_REFERENCE_SECONDS:
+    the video's speech or a recorded voice), in `target` (one of
+    dub.TO_LANGUAGES). `spans`: optional JSON [[start, end], ...], seconds
+    of `audio` where someone speaks. `voice`: "fast" or "accurate"
+    (English only). Answers a mono 16-bit WAV at 24 kHz; X-Sample-Seconds
+    says how much voice the sample held. Progress and cancel under
+    `job_id`: "download", "separate", "voice", "speak". Nothing goes online
+    but the one-time model download."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    if target not in dub.TO_LANGUAGES:
+        raise HTTPException(status_code=400, detail={"code": "target", "message": "Text to speech speaks English, French, German, Spanish or Italian."})
+    if voice is not None and target not in dub.VOICES.get(voice, {}):
+        raise HTTPException(status_code=400, detail={"code": "voice", "message": "That voice doesn't speak this language."})
+    voice = voice or dub.voice_for(None, target)
+    try:
+        parsed = [(float(a), float(b)) for a, b in json.loads(spans)[:2000]] if spans else []
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid spans") from exc
+    parsed = [(a, b) for a, b in parsed if math.isfinite(a) and math.isfinite(b) and b > a]
+    if not tts.sentences(script):
+        raise HTTPException(status_code=400, detail={"code": "empty", "message": "Type something to say first."})
+    limit = tts.MAX_REFERENCE_SECONDS * dub.RATE * 2 * 4
+    raw = await audio.read(limit + 1)
+    if not raw or len(raw) % 8 or len(raw) > limit:
+        raise HTTPException(status_code=400, detail="Invalid audio")
+    reference = np.frombuffer(raw, dtype="<f4").reshape(-1, 2).T
+    if reference.shape[1] < dub.RATE * 2 or not np.isfinite(reference).all() or float(np.max(np.abs(reference))) < 1e-3:
+        raise HTTPException(status_code=400, detail={"code": "no_voice", "message": "The voice sample is silent or too short. Pick audio where someone speaks for a few seconds."})
+
+    job = progress.start(job_id)
+
+    def report(stage: str, value: float) -> None:
+        if job:
+            job.check()
+            job.phase, job.done, job.total = stage, value, 1.0
+
+    try:
+        async with _speech_lock:
+            wav, sample_seconds = await asyncio.to_thread(tts.speak, script, reference, parsed, report, voice, target)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Text to speech cancelled."}) from exc
+    except speech.NotEnoughSpace as exc:
+        raise HTTPException(status_code=507, detail={"code": "disk_space", "message": str(exc)}) from exc
+    except MemoryError as exc:
+        raise HTTPException(status_code=507, detail={"code": "memory", "message": "There wasn't enough memory. Close other apps and try again."}) from exc
+    except OSError as exc:
+        traceback.print_exc()
+        message = str(exc) if isinstance(exc, speech.DownloadDamaged) else "The voice models couldn't be downloaded. Check your connection and try again."
+        raise HTTPException(status_code=502, detail={"code": "model_download", "message": message}) from exc
+    except tts.EmptyScript as exc:
+        raise HTTPException(status_code=400, detail={"code": "empty", "message": "Type something to say first."}) from exc
+    except Exception as exc:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail={"code": "tts_failed", "message": "The voice couldn't be made. Try again, or pick a clearer voice sample."}) from exc
+    finally:
+        progress.finish(job_id)
+    if not len(wav) or not np.isfinite(wav).all():
+        raise HTTPException(status_code=500, detail={"code": "tts_output", "message": "The voice came out empty. Try again."})
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(dub.VOICE_RATE)
+        w.writeframes((np.clip(wav, -1, 1) * 32767).astype("<i2").tobytes())
+    return Response(content=buf.getvalue(), media_type="audio/wav", headers={"X-Sample-Seconds": f"{sample_seconds:.1f}"})
+
+
 async def _engine_video(path: Optional[str], key: Optional[str], file: Optional[UploadFile]) -> str:
     """Desktop engine: the video a local analysis works on - a file on disk
     (`path`), or one the editor holds in memory, named by `key`: handed over
@@ -950,6 +1041,271 @@ async def api_scene_analyze(
         progress.finish(job_id)
 
 
+_gameplay_lock = asyncio.Lock()
+
+
+@app.post("/api/gameplay/analyze")
+async def api_gameplay_analyze(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    file: Optional[UploadFile] = File(None),
+    duration: float = Form(0, ge=0, le=24 * 3600),
+    job_id: Optional[str] = Form(None),
+) -> dict:
+    """Desktop engine only: level-1 gameplay evidence for the Gaming
+    Highlights Studio (app/pipeline/gameplay.py) - motion, camera speed,
+    action outside the HUD, flashes, colour, cuts, sound levels and sharp
+    attacks over time. Progress and cancel under `job_id`: phase "scan"
+    (picture) or "listen" (sound). One at a time. Runs on the user's own
+    machine; nothing about the video is uploaded or logged. The video is a
+    file on disk (`path`) or, for a dropped file, one handed over under
+    `key` (see _engine_video)."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    src = await _engine_video(path, key, file)
+    try:
+        info = await asyncio.to_thread(editor_pipeline.probe_media, src)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="This file has no video to analyze.") from exc
+    if info.width <= 0 or info.height <= 0:
+        raise HTTPException(status_code=400, detail="This file has no video to analyze.")
+    length = info.duration if info.duration > 0 else duration
+
+    job = progress.start(job_id)
+
+    def report(stage: str, value: float) -> None:
+        if job:
+            job.check()
+            job.phase, job.done, job.total = stage, value, 1.0
+
+    try:
+        async with _gameplay_lock:
+            return await asyncio.to_thread(gameplay.analyze, src, info.width, info.height, length, report)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Analysis cancelled."}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="This video couldn't be analyzed.") from exc
+    finally:
+        progress.finish(job_id)
+
+
+@app.post("/api/media/download")
+async def api_media_download(url: str = Form(..., max_length=4000), job_id: Optional[str] = Form(None)) -> dict:
+    """Desktop engine only: downloads a direct link to a video file
+    (app/pipeline/fetch.py: https only, public hosts only, no sign-in, no
+    video-site pages or streaming playlists, size-capped, checked to be a
+    readable video) into the app's downloads folder. Progress and cancel
+    under `job_id` (phase "download"). Errors: 400 with a `code` and a
+    message for the user. The link isn't logged."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    job = progress.start(job_id)
+
+    def report(done: int, total: int | None) -> None:
+        if job:
+            job.check()
+            job.phase = "download"
+            job.done, job.total = (done, total) if total else (0.0, 0.0)
+
+    def readable(path: str) -> bool:
+        try:
+            info = editor_pipeline.probe_media(path)
+        except (ValueError, OSError):
+            return False
+        return info.width > 0 and info.height > 0 and info.duration > 0
+
+    try:
+        return await asyncio.to_thread(fetch.fetch, url, report, readable)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Download cancelled."}) from exc
+    except fetch.FetchError as exc:
+        raise HTTPException(status_code=400, detail={"code": exc.code, "message": str(exc)}) from exc
+    finally:
+        progress.finish(job_id)
+
+
+_recognize_lock = asyncio.Lock()
+
+
+@app.get("/api/gameplay/recognition")
+def api_gameplay_recognition() -> dict:
+    """Desktop engine only: whether the image recognition model is
+    downloaded yet, and its size."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    return {"ready": recognize.ready(), "sizeMb": round(recognize.SIZE / 1e6), "model": recognize.MODEL_ID}
+
+
+@app.post("/api/gameplay/recognize")
+async def api_gameplay_recognize(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    file: Optional[UploadFile] = File(None),
+    times: str = Form(..., max_length=8000),
+    job_id: Optional[str] = Form(None),
+) -> dict:
+    """Desktop engine only: image embeddings (app/pipeline/recognize.py) of
+    the frames at up to recognize.MAX_TIMES source times (JSON list) of a
+    video on this machine, in order (null where none could be read), for
+    the editor to compare with the game profile's prompts. The model is
+    downloaded on first use (phase "download"), then phase "recognize".
+    Nothing leaves the machine."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    try:
+        parsed = [float(t) for t in json.loads(times)]
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid times") from exc
+    if not parsed or len(parsed) > recognize.MAX_TIMES or not all(math.isfinite(t) and t >= 0 for t in parsed):
+        raise HTTPException(status_code=400, detail="Invalid times")
+    src = await _engine_video(path, key, file)
+    job = progress.start(job_id)
+
+    def report(stage: str, value: float) -> None:
+        if job:
+            job.check()
+            job.phase, job.done, job.total = stage, value, 1.0
+
+    try:
+        async with _recognize_lock:
+            embeddings = await asyncio.to_thread(recognize.embed_times, src, parsed, report)
+        return {"model": recognize.MODEL_ID, "dim": recognize.DIM, "embeddings": embeddings}
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Recognition cancelled."}) from exc
+    except OSError as exc:
+        print(f"[recognize] failed: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "model_download", "message": "The image recognition model couldn't be loaded. Check your connection and try again."},
+        ) from exc
+    finally:
+        progress.finish(job_id)
+
+
+@app.get("/api/search/status")
+def api_search_status() -> dict:
+    """Desktop engine only: whether visual search's models (the image and
+    text encoders, app/pipeline/recognize.py) are downloaded, and how much
+    is still to download."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    missing = recognize.search_missing_bytes()
+    return {"ready": missing == 0, "sizeMb": round(missing / 1e6)}
+
+
+@app.post("/api/search/text")
+async def api_search_text(texts: str = Form(..., max_length=4000), job_id: Optional[str] = Form(None)) -> dict:
+    """Desktop engine only: text embeddings for visual search (JSON list of
+    at most recognize.MAX_QUERIES short descriptions), comparable with the
+    frame embeddings of /api/gameplay/recognize. The text model is
+    downloaded on first use (phase "download"). Nothing leaves the machine."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    try:
+        parsed = json.loads(texts)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid texts") from exc
+    if (
+        not isinstance(parsed, list)
+        or not 1 <= len(parsed) <= recognize.MAX_QUERIES
+        or not all(isinstance(t, str) and 0 < len(t.strip()) <= recognize.MAX_QUERY_CHARS for t in parsed)
+    ):
+        raise HTTPException(status_code=400, detail="Invalid texts")
+    job = progress.start(job_id)
+
+    def report(stage: str, value: float) -> None:
+        if job:
+            job.check()
+            job.phase, job.done, job.total = stage, value, 1.0
+
+    try:
+        async with _recognize_lock:
+            embeddings = await asyncio.to_thread(recognize.embed_text, [t.strip() for t in parsed], report)
+        return {"model": recognize.MODEL_ID, "dim": recognize.DIM, "embeddings": embeddings}
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Search cancelled."}) from exc
+    except OSError as exc:
+        print(f"[search] failed: {type(exc).__name__}")
+        raise HTTPException(
+            status_code=502,
+            detail={"code": "model_download", "message": "The search model couldn't be loaded. Check your connection and try again."},
+        ) from exc
+    finally:
+        progress.finish(job_id)
+
+
+@app.post("/api/gameplay/track")
+async def api_gameplay_track(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    file: Optional[UploadFile] = File(None),
+    start: float = Form(..., ge=0),
+    end: float = Form(..., gt=0),
+    at: float = Form(..., ge=0),
+    box: str = Form(..., max_length=200),
+    job_id: Optional[str] = Form(None),
+) -> dict:
+    """Desktop engine only: follows the subject in `box` (JSON [x, y, w, h],
+    fractions of the frame) at source second `at` through start..end (at
+    most track.MAX_SECONDS) of a video on this machine (app/pipeline/
+    track.py) - the Studio's reframing and the editor's motion tracking.
+    A video the editor holds in memory comes by `key` (409 "need_file" asks
+    for it once). Per sample: time, center, and whether it was tracked."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    try:
+        b = [float(v) for v in json.loads(box)]
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid box") from exc
+    if len(b) != 4 or not all(math.isfinite(v) for v in b) or b[2] <= 0 or b[3] <= 0 or b[0] < 0 or b[1] < 0 or b[0] + b[2] > 1.001 or b[1] + b[3] > 1.001:
+        raise HTTPException(status_code=400, detail="Invalid box")
+    if not (math.isfinite(start) and math.isfinite(end)) or end <= start:
+        raise HTTPException(status_code=400, detail="Invalid range")
+    src = await _engine_video(path, key, file)
+    try:
+        info = await asyncio.to_thread(editor_pipeline.probe_media, src)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="This file has no video.") from exc
+    job = progress.start(job_id)
+
+    def report(stage: str, value: float) -> None:
+        if job:
+            job.check()
+            job.phase, job.done, job.total = stage, value, 1.0
+
+    try:
+        return await asyncio.to_thread(track.track, src, info.width, info.height, start, end, at, b, report)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Tracking cancelled."}) from exc
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail=str(exc)) from exc
+    finally:
+        progress.finish(job_id)
+
+
+@app.post("/api/gameplay/thumbnails")
+async def api_gameplay_thumbnails(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    times: str = Form(..., max_length=4000),
+    width: int = Form(gameplay.THUMB_WIDTH, ge=64, le=768),
+) -> dict:
+    """Desktop engine only: small JPEG frames (data URLs, null where none
+    could be read) of a video on this machine (`path`, or one analyzed under
+    `key`) at up to gameplay.MAX_THUMBS source times (JSON list), in the
+    same order."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    try:
+        parsed = [float(t) for t in json.loads(times)]
+    except (ValueError, TypeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid times") from exc
+    if not parsed or len(parsed) > gameplay.MAX_THUMBS or not all(math.isfinite(t) and t >= 0 for t in parsed):
+        raise HTTPException(status_code=400, detail="Invalid times")
+    src = await _engine_video(path, key, None)
+    return {"thumbs": await asyncio.to_thread(gameplay.thumbnails, src, parsed, width)}
+
+
 @app.post("/api/matte/render")
 async def api_matte_render(
     path: Optional[str] = Form(None),
@@ -1003,6 +1359,48 @@ async def api_matte_render(
         progress.finish(job_id)
     w, h = matte.matte_size(info.width, info.height)
     return {"path": str(out), "width": w, "height": h, "fps": info.fps}
+
+
+@app.post("/api/proxy/make")
+async def api_proxy_make(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    file: Optional[UploadFile] = File(None),
+    job_id: Optional[str] = Form(None),
+) -> dict:
+    """Desktop engine only: a preview proxy of a big video (app/pipeline/
+    proxy.py) - 720p, quick to seek - made first if it isn't cached. The
+    video is on disk (`path`) or held by the editor (`key`, then `file`, as
+    for /api/matte/render). Answers the proxy's path, or `needed: false`
+    for a video small enough to play as it is. Progress (seconds encoded
+    out of `total`) and cancel under `job_id`, phase "proxy"."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    src = await _engine_video(path, key, file)
+    try:
+        info = await asyncio.to_thread(editor_pipeline.probe_media, src)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="This file has no video.") from exc
+    if not proxy.needs_proxy(info.width, info.height):
+        return {"needed": False}
+    job = progress.start(job_id)
+    if job:
+        job.phase, job.total = "proxy", max(0.1, info.duration)
+
+    def report(seconds: float) -> None:
+        if job:
+            job.done = seconds
+
+    try:
+        out = await proxy.make_proxy(src, info.fps, report if job else None, job.cancel if job else None)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Making the preview copy was cancelled."}) from exc
+    except RuntimeError as exc:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail={"code": "proxy_failed", "message": "Couldn't make a preview copy of this video."}) from exc
+    finally:
+        progress.finish(job_id)
+    return {"needed": True, "path": str(out)}
 
 
 MATTE_FRAME_MAX_PIXELS = 512 * 512
@@ -1350,6 +1748,18 @@ class _EditorKeyframe(BaseModel):
     ease: str = "smooth"
 
 
+class _EditorClipMatte(BaseModel):
+    """Background removal on a main-track clip (src/lib/editor/matte.ts):
+    `path` is its matted file, made by /api/matte/render (only files in the
+    matte cache are accepted)."""
+
+    mode: Literal["remove", "blur"]
+    path: str = Field(max_length=1024)
+    edge: float = Field(0, ge=-100, le=100)
+    soft: float = Field(25, ge=0, le=100)
+    blur: float = Field(50, ge=0, le=100)
+
+
 class _EditorClip(BaseModel):
     source: int = Field(ge=0, lt=EDITOR_MAX_SOURCES)
     start: float = Field(ge=0)
@@ -1374,6 +1784,10 @@ class _EditorClip(BaseModel):
     # Shape mask: index into `overlays` of its grayscale PNG.
     mask: Optional[int] = Field(None, ge=0, lt=EDITOR_MAX_STICKERS)
     stabilize: float = Field(0, ge=0, le=100)
+    # Video noise reduction and skin smoothing strengths (0 = off).
+    denoise: float = Field(0, ge=0, le=100)
+    smoothSkin: float = Field(0, ge=0, le=100)
+    smoothSlow: bool = False
     # Its own sound (src/lib/editor/clipSound.ts): fades in clip seconds, and
     # a volume curve as [clip second, gain 0..2], sorted.
     fadeIn: float = Field(0, ge=0, le=10)
@@ -1382,6 +1796,7 @@ class _EditorClip(BaseModel):
     # Its look's strength over time (src/lib/editor/strength.ts):
     # [clip second, 0..1], sorted.
     lookMix: list[list[float]] = Field(default_factory=list, max_length=40)
+    matte: Optional[_EditorClipMatte] = None
 
 
 class _EditorPointerCursor(BaseModel):
@@ -1563,11 +1978,13 @@ def _plan_matte(m: _EditorMatte, overlay_images, source_paths, source_infos) -> 
 
 class _EditorSprite(BaseModel):
     """Animated text: the image is a cols x rows grid of states, state k
-    shown from times[k] (timeline seconds; src/lib/editor/textAnim.ts)."""
+    shown from times[k] (timeline seconds; src/lib/editor/textAnim.ts), or
+    state cells[k] when given (looping animations reuse a few states)."""
 
     cols: int = Field(ge=1, le=64)
     rows: int = Field(ge=1, le=64)
-    times: list[float] = Field(min_length=1, max_length=EDITOR_MAX_SPRITE_STATES)
+    times: list[float] = Field(min_length=1, max_length=EDITOR_MAX_SPRITE_TIMES)
+    cells: Optional[list[int]] = Field(None, max_length=EDITOR_MAX_SPRITE_TIMES)
 
 
 class _EditorLayerFrame(BaseModel):
@@ -1596,6 +2013,7 @@ class _EditorOverlay(BaseModel):
     opacity: float = Field(1, ge=0, le=1)
     animIn: str = "none"
     animOut: str = "none"
+    loop: str = "none"
     blend: str = "normal"
     key: Optional[_EditorKey] = None  # video layers; images come keyed
     keyframes: list[_EditorKeyframe] = Field(default_factory=list, max_length=EDITOR_MAX_KEYFRAMES)
@@ -1666,6 +2084,8 @@ class _EditorEffect(BaseModel):
     # Strength over time (src/lib/editor/strength.ts): [timeline second, 0..1], sorted.
     mix: list[list[float]] = Field(default_factory=list, max_length=40)
     intensity: float = Field(50, ge=0, le=100)
+    # Adjustment layer ("adjust"): its look.
+    look: Optional[_EditorLook] = None
 
 
 class _EditorBackground(BaseModel):
@@ -1921,7 +2341,7 @@ async def api_video_export(
             raise HTTPException(status_code=400, detail="Invalid layer")
         if (o.image is not None and o.image >= len(overlays)) or (o.video is not None and o.video >= len(source_items)):
             raise HTTPException(status_code=400, detail="Layer refers to a missing file")
-        if o.animIn not in editor_pipeline.ANIMS_IN or o.animOut not in editor_pipeline.ANIMS_OUT:
+        if o.animIn not in editor_pipeline.ANIMS_IN or o.animOut not in editor_pipeline.ANIMS_OUT or (o.loop != "none" and o.loop not in editor_pipeline.LOOPS):
             raise HTTPException(status_code=400, detail="Unknown animation")
         if o.blend not in editor_pipeline.BLEND_MODES:
             raise HTTPException(status_code=400, detail="Unknown blend mode")
@@ -1946,7 +2366,8 @@ async def api_video_export(
         sp = o.sprite
         if sp and (
             o.image is None
-            or len(sp.times) > sp.cols * sp.rows
+            or (sp.cells is None and len(sp.times) > min(sp.cols * sp.rows, EDITOR_MAX_SPRITE_STATES))
+            or (sp.cells is not None and (len(sp.cells) != len(sp.times) or any(c < 0 or c >= min(sp.cols * sp.rows, EDITOR_MAX_SPRITE_STATES) for c in sp.cells)))
             or not _finite(sp.times, len(sp.times))
             or any(b < a for a, b in zip(sp.times, sp.times[1:]))
         ):
@@ -1967,6 +2388,13 @@ async def api_video_export(
     for e in spec.effects:
         if e.type not in editor_pipeline.EFFECTS:
             raise HTTPException(status_code=400, detail="Unknown effect")
+        if e.look is not None:
+            if e.look.filter not in editor_pipeline.FILTER_IDS:
+                raise HTTPException(status_code=400, detail="Unknown filter")
+            if e.look.curve and any(not (2 <= len(t) <= 256) or not all(math.isfinite(v) and 0 <= v <= 1 for v in t) for t in e.look.curve):
+                raise HTTPException(status_code=400, detail="Invalid curves")
+            if e.look.lut and (len(e.look.lut.data) != e.look.lut.size**3 * 3 or not all(math.isfinite(v) and 0 <= v <= 1 for v in e.look.lut.data)):
+                raise HTTPException(status_code=400, detail="Invalid LUT")
     if spec.format not in editor_pipeline.OUTPUT_FORMATS or spec.quality not in editor_pipeline.QUALITY_CRF:
         raise HTTPException(status_code=400, detail="Unknown export format")
     canvas = spec.canvas
@@ -2120,10 +2548,18 @@ async def api_video_export(
                         ramp=list(c.ramp),
                         mask_path=overlay_images[c.mask][0] if c.mask is not None else None,
                         stabilize=c.stabilize if c.freeze is None else 0.0,
+                        denoise=c.denoise,
+                        smooth_skin=c.smoothSkin,
+                        smooth_slow=c.smoothSlow and c.freeze is None,
                         fade_in=c.fadeIn,
                         fade_out=c.fadeOut,
                         gain_points=[(p[0], min(2.0, max(0.0, p[1]))) for p in c.gain if len(p) == 2],
                         look_mix=[(p[0], min(1.0, max(0.0, p[1]))) for p in c.lookMix if len(p) == 2],
+                        matte=(
+                            editor_pipeline.PlanMatte(path=_matte_file(c.matte.path), mode=c.matte.mode, edge=c.matte.edge, soft=c.matte.soft, blur=c.matte.blur)
+                            if c.matte
+                            else None
+                        ),
                     )
                 )
 
@@ -2196,7 +2632,7 @@ async def api_video_export(
                     editor_pipeline.PlanOverlay(
                         image_path=path, image_width=iw, image_height=ih, start=start, end=end,
                         x=o.x, y=o.y, width=o.width, rotation=o.rotation, opacity=o.opacity,
-                        anim_in=o.animIn, anim_out=o.animOut,
+                        anim_in=o.animIn, anim_out=o.animOut, loop=o.loop,
                         video=o.video is not None, offset=o.offset, blend=o.blend,
                         key_color=o.key.color if o.key and o.video is not None else None,
                         key_similarity=o.key.similarity if o.key else 0.0,
@@ -2205,6 +2641,7 @@ async def api_video_export(
                         sprite_cols=o.sprite.cols if o.sprite else 1,
                         sprite_rows=o.sprite.rows if o.sprite else 1,
                         sprite_times=list(o.sprite.times) if o.sprite else [],
+                        sprite_cells=list(o.sprite.cells) if o.sprite and o.sprite.cells is not None else [],
                         mask_path=overlay_images[o.mask][0] if o.mask is not None else None,
                         matte=_plan_matte(o.matte, overlay_images, source_paths, source_infos) if o.matte and o.video is not None else None,
                         crop=(o.crop.x, o.crop.y, o.crop.w, o.crop.h) if o.crop else None,
@@ -2233,7 +2670,24 @@ async def api_video_export(
                 if end - start >= 0.05:
                     plan.effects.append(
                         editor_pipeline.PlanEffect(
-                            type=e.type, start=start, end=end, intensity=e.intensity, mix=[(p[0], min(1.0, max(0.0, p[1]))) for p in e.mix if len(p) == 2]
+                            type=e.type,
+                            start=start,
+                            end=end,
+                            intensity=e.intensity,
+                            mix=[(p[0], min(1.0, max(0.0, p[1]))) for p in e.mix if len(p) == 2],
+                            **(
+                                {
+                                    "filter": e.look.filter,
+                                    "look_intensity": e.look.intensity,
+                                    "adjust": e.look.adjust.model_dump(),
+                                    "curve": e.look.curve or [],
+                                    "lut_size": e.look.lut.size if e.look.lut else 0,
+                                    "lut_data": e.look.lut.data if e.look.lut else [],
+                                    "lut_intensity": e.look.lut.intensity if e.look.lut else 0.0,
+                                }
+                                if e.look is not None
+                                else {}
+                            ),
                         )
                     )
             for a in spec.audio:

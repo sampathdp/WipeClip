@@ -7,7 +7,7 @@ import { canvasSize, layout, videoBox } from "./timeline";
 import { layerMaskBlob, shapeMaskBlob } from "./shapeMask";
 import { FRAME_PAD, frameActive, frameBlobs } from "./layerFrame";
 import { isCropped, layerAspect } from "./layerGeometry";
-import { curveTables, curvesActive } from "./curves";
+import { lookTables } from "./wheels";
 import { EXPORT_LUT_SIZE, loadLut, resampleLut } from "./lut";
 import { sourceFile } from "./sourceFile";
 import { cameraPayload, pointerRows } from "./focusExport";
@@ -15,18 +15,18 @@ import { maskRows } from "./masks";
 import { RING_SPRITE_R, pointerSprites } from "./pointerDraw";
 import type { Clip, MediaSource, Overlay, Project } from "./types";
 import { sourceInput } from "./sourceFile";
-import { clipKeyTimeToLocal } from "./keyframes";
+import { clipKeyTimeToLocal, expandCustomEases } from "./keyframes";
 import { clipSoundWire } from "./clipSound";
 import { clipLookWire, effectMixWire } from "./strength";
 import { activeRamp, rampSegments } from "./speed";
-import { ensureMatte, fullMatte, matteUnsupported } from "./matte";
+import { clipMatteUnsupported, ensureMatte, fullMatte, matteUnsupported } from "./matte";
 import { IS_DESKTOP } from "../platform/env";
 import { cleanGain, clipMixVolume, masterGainDb, partFades, playedSourceId, smoothCutsOn } from "./mix";
 
 /** What file the export makes: an MP4 (at a quality and, optionally, a
  * frame rate), an animated GIF, or the sound alone (M4A). */
 export interface ExportOutput {
-  format: "mp4" | "gif" | "audio";
+  format: "mp4" | "gif" | "audio" | "webm" | "hevc" | "prores";
   quality: "standard" | "high" | "max";
   /** Frames per second; null = the original's. */
   fps: number | null;
@@ -34,7 +34,9 @@ export interface ExportOutput {
 
 export const DEFAULT_OUTPUT: ExportOutput = { format: "mp4", quality: "standard", fps: null };
 
-export const OUTPUT_EXT: Record<ExportOutput["format"], string> = { mp4: "mp4", gif: "gif", audio: "m4a" };
+export const OUTPUT_EXT: Record<ExportOutput["format"], string> = { mp4: "mp4", gif: "gif", audio: "m4a", webm: "webm", hevc: "mp4", prores: "mov" };
+/** Formats with a picture at a chosen quality (the others: GIF, audio). */
+export const VIDEO_OUTPUTS: ReadonlySet<ExportOutput["format"]> = new Set(["mp4", "webm", "hevc", "prores"]);
 
 /** Serializes the project into the backend's export payload (see
  * api_video_export in backend/app/main.py):
@@ -99,6 +101,7 @@ export async function exportProject(
         opacity: o.opacity,
         animIn: o.animIn,
         animOut: o.animOut,
+        ...(o.loop && o.loop !== "none" ? { loop: o.loop } : {}),
         ...blendKey(o),
         ...(o.key ? { key: o.key } : {}),
         ...(await mattePayload(o, sources, imageBlobs, addSourceRef)),
@@ -134,12 +137,20 @@ export async function exportProject(
       opacity: o.opacity,
       animIn: o.animIn,
       animOut: o.animOut,
+      ...(o.loop && o.loop !== "none" ? { loop: o.loop } : {}),
       // Keyed images arrive already keyed (rasters.ts), so only the blend goes.
       ...blendKey(o),
       ...planHints(o),
       // Animated text: the PNG is a grid of states (textAnim.ts).
       ...(raster.sprite
-        ? { sprite: { cols: raster.sprite.cols, rows: raster.sprite.rows, times: raster.sprite.times.map((t) => round(o.start + t)) } }
+        ? {
+            sprite: {
+              cols: raster.sprite.cols,
+              rows: raster.sprite.rows,
+              times: raster.sprite.times.map((t) => round(o.start + t)),
+              ...(raster.sprite.cells ? { cells: raster.sprite.cells } : {}),
+            },
+          }
         : {}),
       ...overlayKeyframes(o),
     });
@@ -202,6 +213,8 @@ export async function exportProject(
 
   const lay = layout(project, original.fps);
   const camera = cameraPayload(project, lay, sources, canvas);
+  // Background removal on main clips: their matted files (made now if not yet).
+  const clipMattes = await Promise.all(project.clips.map((c, i) => clipMattePayload(c, sources, !!camera[i])));
   const rows = pointerRows(project, lay, sources, canvas);
   // Privacy masks: the rectangles the preview draws, per frame where they move.
   const masks = (project.masks ?? [])
@@ -257,7 +270,7 @@ export async function exportProject(
         intensity: c.look.intensity,
         adjust: c.look.adjust,
         // Curves as sampled tables, the LUT as its data (look.py bakes both).
-        ...(curvesActive(c.look.curves) ? { curve: curveTables(c.look.curves) } : {}),
+        ...(lookTables(c.look) ? { curve: lookTables(c.look) } : {}),
         ...(c.look.lut && luts.has(c.look.lut.sourceId) && c.look.lut.intensity > 0
           ? { lut: { ...luts.get(c.look.lut.sourceId)!, intensity: c.look.lut.intensity } }
           : {}),
@@ -266,12 +279,16 @@ export async function exportProject(
       ...clipKeyframes(c),
       ...(clipMasks[i] !== undefined ? { mask: clipMasks[i], maskStyle: { shape: c.mask!.shape, invert: c.mask!.invert } } : {}),
       ...(c.stabilize && c.freeze === null ? { stabilize: c.stabilize } : {}),
+      ...(c.denoise ? { denoise: c.denoise } : {}),
+      ...(c.smoothSlow && c.freeze === null && (c.speed < 1 || (activeRamp(c) ?? []).some((v) => v < 1)) ? { smoothSlow: true } : {}),
+      ...(c.smoothSkin ? { smoothSkin: c.smoothSkin } : {}),
       // Speed curve as its constant-speed pieces (speed.ts).
       ...(activeRamp(c) ? { ramp: rampSegments(activeRamp(c)!) } : {}),
       // Its own sound's fades and volume curve (clipSound.ts).
       ...(lay.clips[i] ? clipSoundWire(lay.clips[i]) : {}),
       // Its look's strength over time (strength.ts).
       ...(lay.clips[i] && clipLookWire(lay.clips[i]) ? { lookMix: clipLookWire(lay.clips[i]) } : {}),
+      ...clipMattes[i],
     })),
     overlays: overlayPayload,
     audio: audioPayload,
@@ -281,6 +298,16 @@ export async function exportProject(
       end: round(e.end),
       intensity: e.intensity,
       ...(effectMixWire(e) ? { mix: effectMixWire(e) } : {}),
+      ...(e.type === "adjust" && e.look
+        ? {
+            look: {
+              filter: e.look.filter,
+              intensity: e.look.intensity,
+              adjust: e.look.adjust,
+              ...(lookTables(e.look) ? { curve: lookTables(e.look) } : {}),
+            },
+          }
+        : {}),
     })),
     ...(pointer ? { pointer } : {}),
     ...(masks.length ? { masks } : {}),
@@ -329,20 +356,32 @@ async function mattePayload(o: Overlay & { kind: "video" }, sources: Record<stri
   };
 }
 
+/** Background removal on a main clip (matte.ts): its matted file and the
+ * mask settings. Clips it can't run on (the website, focus-zoomed clips)
+ * export their original picture, as the preview shows them. */
+async function clipMattePayload(c: Clip, sources: Record<string, MediaSource>, zoomed: boolean) {
+  const src = sources[c.sourceId];
+  if (!c.matte || clipMatteUnsupported(c, src, IS_DESKTOP, zoomed)) return {};
+  const m = fullMatte(c.matte);
+  if (m.mode !== "remove" && m.mode !== "blur") return {};
+  const { path } = await ensureMatte(src, m.detail);
+  return { matte: { mode: m.mode, path, edge: m.edge, soft: m.soft, blur: m.blur } };
+}
+
 /** Layer keyframes in timeline seconds. */
 function overlayKeyframes(o: Overlay) {
   if (!o.keyframes?.length) return {};
-  return { keyframes: o.keyframes.map((k) => ({ ...k, t: round(o.start + k.t) })) };
+  return { keyframes: expandCustomEases(o.keyframes).map((k) => ({ ...k, t: round(o.start + k.t) })) };
 }
 
-const MIRROR_EASE = { linear: "linear", smooth: "smooth", in: "out", out: "in" } as const;
+const MIRROR_EASE = { linear: "linear", smooth: "smooth", in: "out", out: "in", custom: "linear" } as const;
 
 /** Clip keyframes in clip-local seconds (the export's clip time). A
  * reversed clip plays them backwards: the curve between two keyframes then
  * runs from the later one, mirrored. */
 function clipKeyframes(c: Clip) {
   if (!c.keyframes?.length) return {};
-  let kfs = c.keyframes.map((k) => ({ t: round(clipKeyTimeToLocal(c, k.t)), x: k.x, y: k.y, scale: k.scale, rotation: k.rotation, ease: k.ease }));
+  let kfs = expandCustomEases(c.keyframes).map((k) => ({ t: round(clipKeyTimeToLocal(c, k.t)), x: k.x, y: k.y, scale: k.scale, rotation: k.rotation, ease: k.ease }));
   if (c.reverse && c.freeze === null) {
     kfs = kfs.reverse().map((k, i, all) => ({ ...k, ease: i + 1 < all.length ? MIRROR_EASE[all[i + 1].ease] : k.ease }));
   }

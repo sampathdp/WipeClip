@@ -94,7 +94,7 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
               </div>
             ) : (
               <a
-                href="#new"
+                href="#editor"
                 className="group mb-7 inline-flex -rotate-1 items-center gap-2 rounded-full border border-rose-500/30 bg-surface-2/90 py-1 pl-1 pr-4 text-xs font-semibold text-foreground shadow-[0_0_25px_rgba(244,63,94,0.25)] backdrop-blur-xl transition-transform hover:rotate-0 hover:scale-[1.03]"
               >
                 <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-white">

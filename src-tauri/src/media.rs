@@ -131,6 +131,61 @@ pub async fn media_choose(app: tauri::AppHandle, state: State<'_, MediaState>, l
     describe(&path).map(Some)
 }
 
+/// Folders looked into below the chosen one (an account data export keeps
+/// videos a few levels down), and the most videos taken from one folder.
+const FOLDER_DEPTH: usize = 5;
+const FOLDER_MAX: usize = 200;
+
+/// Video files in `dir` and its subfolders (up to `depth` levels), sorted
+/// by path, at most `max`. Hidden entries and links are skipped, so a link
+/// can't lead outside the folder or round in a loop.
+pub(crate) fn videos_in(dir: &Path, depth: usize, max: usize) -> Vec<PathBuf> {
+    let mut found = Vec::new();
+    let mut stack = vec![(dir.to_path_buf(), 0usize)];
+    while let Some((d, level)) = stack.pop() {
+        let Ok(entries) = fs::read_dir(&d) else { continue };
+        for e in entries.flatten() {
+            let name = e.file_name();
+            if name.to_string_lossy().starts_with('.') {
+                continue;
+            }
+            let Ok(kind) = e.file_type() else { continue };
+            let p = e.path();
+            if kind.is_symlink() {
+                continue;
+            } else if kind.is_dir() {
+                if level < depth {
+                    stack.push((p, level + 1));
+                }
+            } else if kind.is_file() && has_ext(&p, &VIDEO_EXTS) {
+                found.push(p);
+            }
+        }
+    }
+    found.sort();
+    found.truncate(max);
+    found
+}
+
+/// The OS folder dialog: every video in the chosen folder and below (an
+/// account's data export, a capture folder), approved like picked files.
+/// Empty if cancelled or there are none.
+#[tauri::command]
+pub async fn media_choose_folder(app: tauri::AppHandle, state: State<'_, MediaState>) -> Result<Vec<MediaFile>, String> {
+    let picked = app.dialog().file().set_title("Add a folder of videos").blocking_pick_folder();
+    let Some(picked) = picked else { return Ok(vec![]) };
+    let dir = picked.into_path().map_err(|e| e.to_string())?;
+    let mut out = Vec::new();
+    for p in videos_in(&dir, FOLDER_DEPTH, FOLDER_MAX) {
+        approve(&app, &state, &p)?;
+        if let Ok(f) = describe(&p) {
+            out.push(f);
+        }
+    }
+    log::info!("media folder: {} videos", out.len());
+    Ok(out)
+}
+
 /// Makes these paths playable, for opening a project or a recording. A
 /// path is ok when it exists and was approved before, or is media in a
 /// recording folder this session knows (then it's approved now).
@@ -161,11 +216,37 @@ pub fn media_open(
 /// matte.py), in the app's local data folder (engine.rs passes it on).
 pub(crate) const MATTE_DIR: &str = "matte-cache";
 
-/// Whether `path` is a matted video the engine made: an .mp4 directly in
-/// the matte cache, compared after resolving both sides.
-fn in_matte_dir(dir: &Path, path: &Path) -> bool {
+/// Videos the engine downloaded from a link the user gave
+/// (backend/app/pipeline/fetch.py), in the app's local data folder.
+pub(crate) const DOWNLOADS_DIR: &str = "downloaded-videos";
+
+/// Whether `path` is a file with one of `exts` directly in `dir`, compared
+/// after resolving both sides (so `..`, links or another spelling can't
+/// reach outside it).
+fn in_dir(dir: &Path, path: &Path, exts: &[&str]) -> bool {
     let (Ok(dir), Ok(file)) = (fs::canonicalize(dir), fs::canonicalize(path)) else { return false };
-    file.parent() == Some(dir.as_path()) && has_ext(&file, &["mp4"]) && file.is_file()
+    file.parent() == Some(dir.as_path()) && has_ext(&file, exts) && file.is_file()
+}
+
+/// Whether `path` is a matted video the engine made: an .mp4 directly in
+/// the matte cache.
+fn in_matte_dir(dir: &Path, path: &Path) -> bool {
+    in_dir(dir, path, &["mp4"])
+}
+
+/// Lets the editor play a video the engine downloaded from a link. Only
+/// files in the downloads folder are allowed; they are remembered like a
+/// picked video, since projects keep using them.
+#[tauri::command]
+pub fn download_open(app: tauri::AppHandle, state: State<'_, MediaState>, path: String) -> Result<MediaFile, String> {
+    let dir = app.path().app_local_data_dir().map_err(|e| e.to_string())?.join(DOWNLOADS_DIR);
+    let path = PathBuf::from(path);
+    if !in_dir(&dir, &path, &VIDEO_EXTS) {
+        return Err("That file isn't a downloaded video.".into());
+    }
+    approve(&app, &state, &path)?;
+    log::info!("media downloaded: {}", log_name(&path));
+    describe(&path)
 }
 
 /// Lets the editor play a matted webcam video (webcam background removal).
@@ -191,6 +272,41 @@ mod tests {
         assert!(!has_ext(Path::new("C:/a/clip.exe"), &VIDEO_EXTS));
         assert!(!has_ext(Path::new("C:/a/clip"), &VIDEO_EXTS));
         assert!(has_ext(Path::new("C:/rec/mic.m4a"), &RECORDING_EXTS));
+    }
+
+    #[test]
+    fn folder_videos_below_the_folder_only() {
+        let root = std::env::temp_dir().join(format!("wipeclip-folder-test-{}", std::process::id()));
+        let dir = root.join("Export");
+        fs::create_dir_all(dir.join("Account/videos/deep/deeper")).unwrap();
+        fs::create_dir_all(dir.join(".hidden")).unwrap();
+        for f in ["Account/videos/b.mp4", "Account/videos/a.MOV", "Account/videos/notes.html", "Account/videos/deep/deeper/c.webm", ".hidden/d.mp4", "top.mkv"] {
+            fs::write(dir.join(f), b"x").unwrap();
+        }
+        let names: Vec<String> = videos_in(&dir, 5, 200).iter().map(|p| p.strip_prefix(&dir).unwrap().to_string_lossy().replace('\\', "/")).collect();
+        assert_eq!(names, vec!["Account/videos/a.MOV", "Account/videos/b.mp4", "Account/videos/deep/deeper/c.webm", "top.mkv"]);
+        // Not deeper than asked, and no more than asked.
+        assert_eq!(videos_in(&dir, 2, 200).len(), 3);
+        assert_eq!(videos_in(&dir, 5, 2).len(), 2);
+        let _ = fs::remove_dir_all(&root);
+    }
+
+    #[test]
+    fn downloads_only_videos_directly_in_the_folder() {
+        let root = std::env::temp_dir().join(format!("wipeclip-dl-test-{}", std::process::id()));
+        let dir = root.join(DOWNLOADS_DIR);
+        fs::create_dir_all(dir.join("sub")).unwrap();
+        for f in ["a.mp4", "b.mkv", "c.exe", "sub/d.mp4"] {
+            fs::write(dir.join(f), b"x").unwrap();
+        }
+        fs::write(root.join("outside.mp4"), b"x").unwrap();
+        assert!(in_dir(&dir, &dir.join("a.mp4"), &VIDEO_EXTS));
+        assert!(in_dir(&dir, &dir.join("b.mkv"), &VIDEO_EXTS));
+        assert!(!in_dir(&dir, &dir.join("c.exe"), &VIDEO_EXTS));
+        assert!(!in_dir(&dir, &dir.join("sub/d.mp4"), &VIDEO_EXTS));
+        assert!(!in_dir(&dir, &dir.join("../outside.mp4"), &VIDEO_EXTS));
+        assert!(!in_dir(&dir, &dir.join("missing.mp4"), &VIDEO_EXTS));
+        let _ = fs::remove_dir_all(&root);
     }
 
     #[test]

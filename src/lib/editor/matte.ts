@@ -164,6 +164,25 @@ export function ensureMatte(src: MediaSource, detail: WebcamMatte["detail"] = "f
   return p;
 }
 
+/** A job's state now, outside React (the preview's frame loop). */
+export function matteJobNow(key: string | null): MatteJob | null {
+  return key ? (jobs.get(key) ?? null) : null;
+}
+
+/** Modes a main-track clip can use: what's behind it is the canvas, so a
+ * new picture behind the person is the canvas background (image, color,
+ * gradient or blur) rather than the clip's own. */
+export const CLIP_MATTE_MODES = ["remove", "blur"] as const satisfies readonly WebcamMatte["mode"][];
+
+/** Why a main-track clip's background can't be removed, or null. */
+export function clipMatteUnsupported(clip: { freeze: number | null }, src: MediaSource | undefined, desktop: boolean, zoomed: boolean): string | null {
+  const why = matteUnsupported(src, desktop);
+  if (why) return why.replace("This layer's video", "This clip's video");
+  if (!src || src.kind === "image" || !src.duration) return "Background removal works on videos.";
+  if (zoomed) return "This clip has focus zooms. Remove them (Smart > Focus) to remove its background.";
+  return null;
+}
+
 /** A job's state by matteJobKey (null key: none). */
 export function useMatteJob(key: string | null): MatteJob | null {
   return useSyncExternalStore(
@@ -233,12 +252,13 @@ export function drawMatteFrame(
   video: HTMLVideoElement,
   canvas: HTMLCanvasElement,
   m: WebcamMatte,
-  bg: { el: CanvasImageSource; width: number; height: number } | null
+  bg: { el: CanvasImageSource; width: number; height: number } | null,
+  maxWidth = PREVIEW_MAX_WIDTH
 ): boolean {
   if (video.readyState < 2 || !video.videoWidth) return false;
   const vw = video.videoWidth;
   const vh = Math.floor(video.videoHeight / 2);
-  const w = Math.min(PREVIEW_MAX_WIDTH, vw);
+  const w = Math.min(maxWidth, vw);
   const h = Math.max(1, Math.round((vh * w) / vw));
   let s = scratch.get(canvas);
   if (!s) {

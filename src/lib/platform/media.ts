@@ -29,6 +29,25 @@ async function core() {
   return import("@tauri-apps/api/core");
 }
 
+/** The OS folder dialog: every video in the chosen folder and its
+ * subfolders (at most 200), each approved like a picked video; [] if
+ * cancelled or none. */
+export async function chooseVideoFolder(): Promise<DiskMedia[]> {
+  if (!IS_DESKTOP) return [];
+  const { invoke } = await core();
+  const files = await invoke<{ path: string; name: string; size: number }[]>("media_choose_folder");
+  return files.map((f) => ({ ...f, type: mediaTypeFor(f.name) }));
+}
+
+/** A video the local engine downloaded from a link (toolsApi
+ * engineDownloadVideo), made playable and remembered like a picked one;
+ * only files in the engine's downloads folder are accepted. */
+export async function openDownloadedVideo(path: string): Promise<DiskMedia> {
+  const { invoke } = await core();
+  const f = await invoke<{ path: string; name: string; size: number }>("download_open", { path });
+  return { ...f, type: mediaTypeFor(f.name) };
+}
+
 /** The OS open dialog for a video to edit in place; null if cancelled or
  * not the desktop app. `locate`: name of a missing video being found again. */
 export async function chooseVideoOnDisk(locate?: string): Promise<DiskMedia | null> {

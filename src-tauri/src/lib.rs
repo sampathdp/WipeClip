@@ -379,6 +379,8 @@ pub fn run() {
             opened::opened_file_read,
             media::media_choose,
             media::media_open,
+            media::download_open,
+            media::media_choose_folder,
             media::matte_open,
             notify::notify_if_away,
             shortcuts::recorder_shortcuts,

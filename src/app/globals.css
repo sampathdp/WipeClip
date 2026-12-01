@@ -527,3 +527,135 @@ body {
     animation: none;
   }
 }
+
+/* Editor side panels: every plain checkbox is drawn as a small switch, and
+   range sliders get a slim track, so all panels share one control style. */
+.panel-body input[type="checkbox"]:not(.sr-only) {
+  appearance: none;
+  position: relative;
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1rem;
+  border-radius: 9999px;
+  background: var(--surface-3);
+  box-shadow: inset 0 0 0 1px var(--border);
+  cursor: pointer;
+  transition: background-color 0.15s;
+}
+.panel-body input[type="checkbox"]:not(.sr-only)::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 0.75rem;
+  height: 0.75rem;
+  border-radius: 9999px;
+  background: #fff;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.3);
+  transition: transform 0.15s;
+}
+.panel-body input[type="checkbox"]:not(.sr-only):checked {
+  background: var(--accent);
+  box-shadow: none;
+}
+.panel-body input[type="checkbox"]:not(.sr-only):checked::after {
+  transform: translateX(0.75rem);
+}
+.panel-body input[type="checkbox"]:not(.sr-only):focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 2px;
+}
+.panel-body input[type="checkbox"]:not(.sr-only):disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+/* Editor launch (src/components/EditorLaunch.tsx): Clappy walks the mock
+   timeline and back, the playhead runs, sliders drift. */
+.el-walker {
+  animation: el-walk 18s ease-in-out infinite;
+}
+.el-face {
+  animation: el-face 18s steps(1) infinite;
+}
+.el-playhead {
+  animation: el-play 9s linear infinite;
+}
+.el-knob {
+  animation: el-knob 6s ease-in-out infinite alternate;
+}
+.el-caption {
+  animation: el-caption 4.5s ease-in-out infinite;
+}
+@keyframes el-walk {
+  0%,
+  6% {
+    left: 3%;
+  }
+  44%,
+  56% {
+    left: calc(97% - 78px);
+  }
+  94%,
+  100% {
+    left: 3%;
+  }
+}
+@keyframes el-face {
+  0% {
+    transform: scaleX(1);
+  }
+  50% {
+    transform: scaleX(-1);
+  }
+}
+@keyframes el-play {
+  from {
+    left: 1%;
+  }
+  to {
+    left: 99%;
+  }
+}
+@keyframes el-knob {
+  from {
+    transform: translateX(-14px);
+  }
+  to {
+    transform: translateX(14px);
+  }
+}
+@keyframes el-caption {
+  0%,
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  45% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  50% {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  55% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .el-walker,
+  .el-face,
+  .el-playhead,
+  .el-knob,
+  .el-caption {
+    animation: none;
+  }
+  .el-walker {
+    left: 3%;
+  }
+  .el-playhead {
+    left: 40%;
+  }
+}

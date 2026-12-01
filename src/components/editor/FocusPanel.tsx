@@ -5,7 +5,7 @@ import { DEFAULT_SESSION, FOCUS_PRESETS, FOCUS_PROFILES, focusSettings, type Foc
 import { formatTime } from "@/lib/editor/timeline";
 import { MAX_INTENSITY, MIN_INTENSITY } from "@/lib/editor/focusPrefs";
 import { DEFAULT_POINTER, type CameraZoom, type FocusPrefs, type PointerStyle, type ZoomEase } from "@/lib/editor/types";
-import { ActionButton, PanelShell } from "./Inspector";
+import { ActionButton, Hint, PanelShell } from "./Inspector";
 import { SliderField, type Gesture } from "./Panels";
 import { TrashIcon } from "./icons";
 
@@ -15,7 +15,7 @@ export interface AnalysisState {
 }
 
 function Title({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-4 text-[11px] font-semibold uppercase tracking-wider text-muted first:mt-0">{children}</p>;
+  return <p className="mb-2.5 mt-4 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted/80 after:h-px after:flex-1 after:bg-border first:mt-0">{children}</p>;
 }
 
 function Check({ label, checked, onChange, disabled, hint }: { label: string; checked: boolean; onChange: (v: boolean) => void; disabled?: boolean; hint?: string }) {
@@ -131,15 +131,15 @@ export function FocusPanel({
   return (
     <PanelShell title="Focus and pointer" onClose={onClose}>
       {!available ? (
-        <p className="rounded-xl border border-border bg-surface-2/60 p-3 text-xs text-muted">{unavailableReason}</p>
+        <Hint className="rounded-lg bg-surface-2/50 p-2.5">{unavailableReason}</Hint>
       ) : (
         <>
           <Title>Automatic zoom</Title>
-          <p className="mb-3 text-xs text-muted">
+          <Hint className="mb-3">
             Suggests zooms from the {clickCount} recorded click{clickCount === 1 ? "" : "s"}, where the pointer settled, scrolling and markers. Not every click
             zooms. Suggestions are ordinary zooms you can change or delete; re-analyzing replaces only the ones you haven&apos;t edited.
-          </p>
-          <p className="mb-1 text-[11px] font-medium text-muted">Recording type</p>
+          </Hint>
+          <Hint className="mb-1 font-medium">Recording type</Hint>
           <div className="mb-1 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Recording type">
             {(Object.keys(FOCUS_PROFILES) as FocusProfile[]).map((p) => (
               <button
@@ -152,14 +152,14 @@ export function FocusPanel({
                   setProfile(p);
                   setSettings(focusSettings(preset, p));
                 }}
-                className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${profile === p ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
+                className={`rounded-lg border px-2 py-1.5 text-xs font-semibold ${profile === p ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
               >
                 {FOCUS_PROFILES[p].label}
               </button>
             ))}
           </div>
-          <p className="mb-3 text-[11px] text-muted">{FOCUS_PROFILES[profile].hint}.</p>
-          <p className="mb-1 text-[11px] font-medium text-muted">Strength</p>
+          <Hint className="mb-3">{FOCUS_PROFILES[profile].hint}.</Hint>
+          <Hint className="mb-1 font-medium">Strength</Hint>
           <div className="mb-3 grid grid-cols-3 gap-1.5" role="radiogroup" aria-label="Zoom preset">
             {(Object.keys(FOCUS_PRESETS) as FocusPreset[]).map((p) => (
               <button
@@ -171,7 +171,7 @@ export function FocusPanel({
                   setPreset(p);
                   setSettings(focusSettings(p, profile));
                 }}
-                className={`rounded-lg border px-2 py-1.5 text-xs font-semibold capitalize ${preset === p ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
+                className={`rounded-lg border px-2 py-1.5 text-xs font-semibold capitalize ${preset === p ? "border-accent/60 bg-accent/10 text-foreground" : "border-border text-muted hover:text-foreground"}`}
               >
                 {p}
               </button>
@@ -181,7 +181,7 @@ export function FocusPanel({
             {custom ? "Hide settings" : "Customize"}
           </button>
           {custom && (
-            <div className="mb-3 space-y-3 rounded-xl border border-border p-3">
+            <div className="mb-3 space-y-3 rounded-lg bg-surface-2/50 p-2.5">
               <SliderField label="Zoom" value={settings.zoom} min={1.2} max={3} step={0.05} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => set({ zoom: v, maxZoom: Math.max(v, settings.maxZoom) })} gesture={noGesture} />
               <SliderField label="Shortest zoom" value={settings.minDuration} min={1} max={5} step={0.1} format={(v) => `${v.toFixed(1)} s`} onChange={(v) => set({ minDuration: v, maxDuration: Math.max(v + 1, settings.maxDuration) })} gesture={noGesture} />
               <SliderField label="Longest zoom" value={settings.maxDuration} min={3} max={20} step={0.5} format={(v) => `${v.toFixed(1)} s`} onChange={(v) => set({ maxDuration: Math.max(v, settings.minDuration + 1) })} gesture={noGesture} />
@@ -218,10 +218,10 @@ export function FocusPanel({
                 onChange={(v) => set({ cooldown: v, sessionGap: Math.min(v, settings.sessionGap ?? DEFAULT_SESSION.sessionGap) })}
                 gesture={noGesture}
               />
-              <p className="-mt-2 text-[11px] text-muted">
+              <Hint className="-mt-2">
                 Actions a short pause apart stay in one zoom (the camera pans between areas instead of zooming out and back in). A shorter rest than the minimum
                 keeps only the more important zoom.
-              </p>
+              </Hint>
               <Check label="Use scrolling" checked={settings.includeScroll} onChange={(v) => set({ includeScroll: v })} />
               <Check label="Always zoom at markers" checked={settings.useMarkers} onChange={(v) => set({ useMarkers: v })} />
               <Check label="Zoom in on typing" checked={settings.includeTyping} onChange={(v) => set({ includeTyping: v })} />
@@ -272,7 +272,7 @@ export function FocusPanel({
             >
               {comparing ? "Showing original - click to show zooms" : "Compare with original"}
             </button>
-            <p className="-mt-2 text-[11px] text-muted">Preview only: the recording without zooms, to check what they add. Not saved; the export is unchanged.</p>
+            <Hint className="-mt-2">Preview only: the recording without zooms, to check what they add. Not saved; the export is unchanged.</Hint>
             <Check
               label="Original view"
               checked={focus.bypass}
@@ -289,7 +289,7 @@ export function FocusPanel({
               onChange={(v) => onFocusChange({ intensity: v })}
               gesture={gesture}
             />
-            <p className="text-[11px] text-muted">Scales every zoom at once without changing them; 100% shows each zoom as set.</p>
+            <Hint>Scales every zoom at once without changing them; 100% shows each zoom as set.</Hint>
           </div>
         </>
       )}
@@ -297,7 +297,7 @@ export function FocusPanel({
       {available && (
         <>
           <Title>Leave out</Title>
-          <p className="mb-2 text-xs text-muted">Parts of the recording where no zooms are suggested, and clicks to ignore (no ring, no zoom).</p>
+          <Hint className="mb-2">Parts of the recording where no zooms are suggested, and clicks to ignore (no ring, no zoom).</Hint>
           <div className="flex flex-wrap gap-2">
             <ActionButton onClick={onExcludeAtPlayhead} title="No zoom suggestions for the 10 seconds from the playhead">
               No zooms for 10 s from playhead
@@ -334,7 +334,7 @@ export function FocusPanel({
                 ))}
             </ul>
           )}
-          <p className="mt-2 text-[11px] text-muted">Your own zooms are never removed. Analyze again to apply these to new suggestions.</p>
+          <Hint className="mt-2">Your own zooms are never removed. Analyze again to apply these to new suggestions.</Hint>
         </>
       )}
 
@@ -417,7 +417,7 @@ export function FocusPanel({
                 )}
                 <Color label="Cursor color" value={style.cursorColor} onChange={(v) => setStyle({ cursorColor: v })} />
                 <SliderField label="Smoothing" value={style.smoothing} min={0} max={1} step={0.05} format={(v) => (v === 0 ? "Off" : `${Math.round(v * 100)}%`)} onChange={(v) => setStyle({ smoothing: v })} gesture={gesture} />
-                <p className="text-[11px] text-muted">Clicks always stay exactly where they happened.</p>
+                <Hint>Clicks always stay exactly where they happened.</Hint>
               </>
             )}
             {((pointer?.cursor && cursorAllowed) || pointer?.clicks) && (
@@ -464,10 +464,10 @@ export function ZoomPanel({
   return (
     <PanelShell title="Zoom" onClose={onClose}>
       <div className="space-y-3">
-        <p className="text-xs text-muted">
+        <Hint>
           {timelineStart !== null ? `At ${formatTime(timelineStart, true)}` : "Not on the timeline (its part of the recording was trimmed away)"}
           {zoom.reason ? ` · ${zoom.auto ? "Suggested" : "Based on"}: ${zoom.reason}` : ""}
-        </p>
+        </Hint>
         <Check label="Enabled" checked={zoom.enabled} onChange={(v) => onChange({ enabled: v })} />
         <SliderField label="Strength" value={zoom.zoom} min={1.1} max={3.5} step={0.05} format={(v) => `${v.toFixed(2)}×`} onChange={(v) => onChange({ zoom: v })} gesture={gesture} />
         <SliderField
@@ -486,9 +486,9 @@ export function ZoomPanel({
         <SliderField label="Focus left/right" value={zoom.x} min={0} max={1} step={0.005} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => onChange({ x: v })} gesture={gesture} />
         <SliderField label="Focus up/down" value={zoom.y} min={0} max={1} step={0.005} format={(v) => `${Math.round(v * 100)}%`} onChange={(v) => onChange({ y: v })} gesture={gesture} />
         {zoom.path?.length ? (
-          <p className="text-[11px] text-muted">
+          <Hint>
             Follows the action: pans {zoom.path.length} time{zoom.path.length === 1 ? "" : "s"} while zoomed in. Moving the focus by hand stops following.
-          </p>
+          </Hint>
         ) : null}
         <div className="flex flex-wrap gap-2 pt-1">
           <ActionButton onClick={onCenterOnPointer} disabled={!canCenterOnPointer} title="Focus where the pointer is at the playhead">

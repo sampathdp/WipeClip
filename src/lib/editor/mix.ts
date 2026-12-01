@@ -160,7 +160,7 @@ export function withCleanup(
   a: AudioClip,
   sourceId: string | null,
   strength: number,
-  opts: { repairGain?: number; gain?: number; wind?: boolean; mouth?: boolean; echo?: number; isolate?: boolean } = {}
+  opts: { repairGain?: number; gain?: number; wind?: boolean; mouth?: boolean; echo?: number; isolate?: boolean; removeVoice?: boolean } = {}
 ): AudioClip {
   if (!sourceId) {
     const { clean: _drop, ...rest } = a;
@@ -178,6 +178,7 @@ export function withCleanup(
       ...(opts.mouth ? { mouth: true } : {}),
       ...(opts.echo ? { echo: opts.echo } : {}),
       ...(opts.isolate ? { isolated: true } : {}),
+      ...(opts.removeVoice ? { voiceRemoved: true } : {}),
     },
   };
 }

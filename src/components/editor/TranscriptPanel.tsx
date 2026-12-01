@@ -7,7 +7,7 @@ import type { Transcript } from "@/lib/editor/types";
 import { DUB_TO, dubLanguageLabel } from "@/lib/editor/dub";
 import type { DubModels, DubVoice } from "@/lib/toolsApi";
 import { fillerIndices } from "@/lib/editor/wordEdit";
-import { ActionButton, PanelShell } from "./Inspector";
+import { ActionButton, Hint, PanelShell } from "./Inspector";
 import { SpeechGpuChoice, SpeechModelNotice } from "./Panels";
 
 /** Editing by text: the timeline's speech as words. Click a word to jump
@@ -107,12 +107,12 @@ export default function TranscriptPanel({
               : "Transcribe the video's speech, then delete words to cut them out of the video - pauses, retakes and filler words included."}
           </p>
           {transcribeButton(transcript ? "Transcribe again" : "Transcribe")}
-          <p className="text-[11px] text-muted">Runs on this device with the same speech model as auto captions; your audio and transcript are not uploaded.</p>
+          <Hint>Runs on this device with the same speech model as auto captions; your audio and transcript are not uploaded.</Hint>
         </div>
       ) : (
         <div className="space-y-3">
-          <p className="text-[11px] text-muted">Click a word to jump to it. Shift+click another to select the words between, then delete them to cut that part out.</p>
-          <div className="max-h-[45vh] overflow-y-auto rounded-xl border border-border bg-surface/60 p-3 text-sm leading-7 text-foreground" role="listbox" aria-label="Transcript words" aria-multiselectable>
+          <Hint>Click a word to jump to it. Shift+click another to select the words between, then delete them to cut that part out.</Hint>
+          <div className="max-h-[45vh] overflow-y-auto rounded-lg bg-surface-2/50 p-2.5 text-sm leading-7 text-foreground" role="listbox" aria-label="Transcript words" aria-multiselectable>
             {words.length === 0 && <span className="text-muted">No speech was found.</span>}
             {words.map((w, i) => {
               const isSel = lo !== null && hi !== null && i >= lo && i <= hi;
@@ -147,9 +147,9 @@ export default function TranscriptPanel({
               {fillers.length ? `Remove ${fillers.length} filler word${fillers.length === 1 ? "" : "s"}` : "No filler words"}
             </ActionButton>
           </div>
-          <p className="text-[11px] text-muted">
+          <Hint>
             Each cut is one undo step.{hasCaptions ? " Captions are rebuilt from the transcript after a cut, so edits made to caption text are replaced." : ""}
-          </p>
+          </Hint>
           {transcribeButton("Transcribe again")}
           {dub && words.length > 0 && <DubSection dub={dub} busy={busy} consent={dubConsent} onConsent={() => setDubConsent(true)} />}
         </div>
@@ -178,11 +178,11 @@ function DubSection({
   return (
     <div className="space-y-2 border-t border-border pt-3">
       <p className="text-sm font-semibold text-foreground">Translate voice</p>
-      <p className="text-[11px] text-muted">
+      <Hint>
         The speech is said again in another language in the speaker&apos;s own voice, over the video&apos;s own music and sounds. It lands as two new audio
         tracks and the original speech is muted; undo to go back. Everything happens on this computer, the translation included: nothing is uploaded.
         Use it only with voices you have the right to use.
-      </p>
+      </Hint>
       <label className="flex items-center gap-2 text-xs text-muted">
         <span className="font-medium text-foreground">Into</span>
         <select
@@ -202,7 +202,7 @@ function DubSection({
       {dub.busy ? (
         <ActionButton onClick={dub.onCancel}>Cancel translation</ActionButton>
       ) : needsModels && !consent ? (
-        <div className="space-y-2 rounded-xl border border-border bg-surface-2/60 p-3 text-xs text-muted">
+        <div className="space-y-2 rounded-lg bg-surface-2/50 p-2.5 text-xs text-muted">
           <p className="font-semibold text-foreground">Translation and voice models needed (one time)</p>
           <p>
             About {models?.sizeMb} MB, downloaded once and kept on this computer. {DUB_COST[dub.voice ?? "accurate"]}

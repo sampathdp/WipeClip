@@ -389,7 +389,7 @@ const nl: Dict = {
   },
 
   hero: {
-    badge: "Nieuw: nasynchronisatie en ondertitels in het Frans, Duits, Spaans en Italiaans",
+    badge: "Nieuw: een vernieuwde editor met een ingebouwde assistent",
     h1: ["De desktop-", "video-editor ", "voor makers"],
     intro:
       "Knip, kort in en orden clips, voeg overgangen, tekst, stickers, filters en muziek toe en exporteer liggend, staand of vierkant. Gratis voor Windows en Mac, met ingebouwde schermrecorder. Automatische ondertitels en beeld-in-beeld inbegrepen.",
@@ -398,6 +398,30 @@ const nl: Dict = {
     trust: ["Altijd gratis abonnement", "Geen account nodig om te starten", "Windows & Mac"],
     marquee: ["MP4", "MOV", "WEBM", "KNIPPEN · INKORTEN · OVERGANGEN", "AUTOMATISCHE ONDERTITELS", "BEELD-IN-BEELD", "TEKST · STICKERS · MUZIEK", "FILTERS", "LIGGEND · STAAND · VIERKANT"],
     videoLabel: "Voorbeeld van de video-editor",
+  },
+
+  editorLaunch: {
+    badge: "Nieuw",
+    kicker: "Versie 1.2 · de editor, vernieuwd",
+    title: "Een rustigere editor, ",
+    titleHighlight: "met een helper erin",
+    intro: "Elk hulpmiddel zit nu op één klik, elk paneel klapt in overzichtelijke secties en hulp verschijnt wanneer je erom vraagt in plaats van in de weg te zitten. Maak kennis met Clappy, de assistent die langs je tijdlijn wandelt: klik op hem en vraag een bewerking in je eigen woorden.",
+    // Shown in the small editor's preview.
+    mockCaption: "Jouw ondertitel hier",
+    features: [
+      { icon: "🧭", title: "Elk hulpmiddel op één klik", text: "Een zijbalk met alle hulpmiddelen in secties, panelen die inklappen en schuifregelaars op één regel. Klik op een gewijzigde waarde om die terug te zetten." },
+      { icon: "🎬", title: "Clappy, je assistent", text: "Vraag bewerkingen in je eigen woorden: pauzes knippen, ondertitels toevoegen, de look veranderen. Elk verzoek is in één stap ongedaan te maken, en hij leert hoe jij het wilt." },
+      { icon: "🎙", title: "Voice-overscripts", text: "Schrijf een script regel voor regel en hoor het met een stem uit je project. Elke regel wordt een eigen clip op de tijdlijn, gemaakt op je computer." },
+      { icon: "✨", title: "Sjablonen", text: "Een complete stijl in één klik: look, overgangen, titel, einde en effecten. Alles blijft bewerkbaar." },
+      { icon: "🎥", title: "Multicam", text: "Meerdere camera's van hetzelfde moment, gesynchroniseerd op het geluid. Wissel zelf tussen ze, of laat de editor volgen wie er praat." },
+      { icon: "🎵", title: "Muziek op maat", text: "Achtergrondmuziek, gemaakt op je computer, precies zo lang als je video, met gemarkeerde beats zodat je knippen op de maat vallen." },
+      { icon: "🎮", title: "Gaming-hooglichtenstudio", text: "Laad je gameplay-opnames en krijg de beste momenten als clips, klaar om te exporteren in liggend, staand of vierkant." },
+      { icon: "🔎", title: "Zoeken in je video", text: "Beschrijf wat je zoekt en spring er meteen naartoe. Het zoeken gebeurt op je computer." },
+      { icon: "🖼", title: "Gratis stockfoto's en -video's", text: "Zoek gratis foto's en clips direct in Elementen, elk met vermelding van de maker." },
+    ],
+    download: "Gratis downloaden",
+    changelog: "Bekijk wat er nieuw is",
+    footnote: "Sommige hulpmiddelen, zoals voice-overscripts en zoeken, werken in de desktop-app. Voor de assistent log je in.",
   },
 
   languageLaunch: {

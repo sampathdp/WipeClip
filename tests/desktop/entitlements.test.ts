@@ -33,7 +33,7 @@ test("everyday editing is free", () => {
 
 test("pro tools are found in the export payload", () => {
   const p = base({
-    clips: [clip({ ramp: [1, 2], stabilize: 50, look: { filter: "original", lut: { intensity: 80 }, curve: [[0, 1]] }, maskStyle: { shape: "linear", invert: false } })],
+    clips: [clip({ ramp: [1, 2], stabilize: 50, denoise: 40, smoothSlow: true, look: { filter: "original", lut: { intensity: 80 }, curve: [[0, 1]] }, maskStyle: { shape: "linear", invert: false } })],
     overlays: [{ blend: "screen" }, { key: { color: "#00ff00" } }, { keyed: true }, { textAnim: "karaoke" }, { customFont: true }, { matte: { mode: "image" } }],
     audio: [{ duck: { amount: 0.5, regions: [] } }, { voice: "robot" }],
     format: "gif",
@@ -42,7 +42,9 @@ test("pro tools are found in the export payload", () => {
     fpsChosen: true,
   });
   const used = premiumFeaturesUsed(p);
-  for (const name of Object.values(PREMIUM).filter((n) => n !== PREMIUM.audioOnly)) assert.ok(used.includes(name), `missing ${name}`);
+  // One format per export: audio-only and the delivery formats are checked below.
+  for (const name of Object.values(PREMIUM).filter((n) => n !== PREMIUM.audioOnly && n !== PREMIUM.formats)) assert.ok(used.includes(name), `missing ${name}`);
+  for (const format of ["webm", "hevc", "prores"]) assert.ok(premiumFeaturesUsed(base({ format })).includes(PREMIUM.formats), format);
 });
 
 test("pro tools are found in the editor's own project", () => {

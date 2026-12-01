@@ -1,6 +1,6 @@
 import { Fragment } from "react";
 import { gradeOf, matrixValues, transferTable } from "@/lib/editor/look";
-import { curveTables, curvesActive } from "@/lib/editor/curves";
+import { lookTables } from "@/lib/editor/wheels";
 import type { Look } from "@/lib/editor/types";
 
 /** SVG version of look.ts's grade: transfer -> matrix -> transfer -> matrix,
@@ -9,7 +9,7 @@ import type { Look } from "@/lib/editor/types";
 export default function GradeFilter({ id, look }: { id: string; look: Look }) {
   const g = gradeOf(look);
   const a = g.sharpness * 0.6;
-  const curves = curvesActive(look.curves) ? curveTables(look.curves) : null;
+  const curves = lookTables(look);
   return (
     <filter id={id} colorInterpolationFilters="sRGB">
       {g.stages.map((st, i) => (

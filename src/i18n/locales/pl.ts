@@ -389,7 +389,7 @@ const pl: Dict = {
   },
 
   hero: {
-    badge: "Nowość: dubbing i napisy po francusku, niemiecku, hiszpańsku i włosku",
+    badge: "Nowość: odświeżony edytor z wbudowanym asystentem",
     h1: ["Edytor wideo ", "na komputer ", "dla twórców"],
     intro:
       "Przycinaj, tnij i układaj klipy, dodawaj przejścia, tekst, naklejki, filtry i muzykę, a potem eksportuj w poziomie, pionie lub kwadracie. Za darmo na Windows i Mac, z wbudowanym rejestratorem ekranu. Automatyczne napisy i obraz w obrazie w zestawie.",
@@ -398,6 +398,30 @@ const pl: Dict = {
     trust: ["Plan darmowy na zawsze", "Bez konta na start", "Windows i Mac"],
     marquee: ["MP4", "MOV", "WEBM", "PRZYCINANIE · CIĘCIE · PRZEJŚCIA", "AUTOMATYCZNE NAPISY", "OBRAZ W OBRAZIE", "TEKST · NAKLEJKI · MUZYKA", "FILTRY", "POZIOMO · PIONOWO · KWADRAT"],
     videoLabel: "Podgląd edytora wideo",
+  },
+
+  editorLaunch: {
+    badge: "Nowość",
+    kicker: "Wersja 1.2 · edytor na nowo",
+    title: "Spokojniejszy edytor, ",
+    titleHighlight: "z pomocnikiem w środku",
+    intro: "Każde narzędzie jest teraz o jedno kliknięcie, każdy panel składa się w przejrzyste sekcje, a pomoc pojawia się, gdy o nią poprosisz, zamiast przeszkadzać. Poznaj Clappy'ego, asystenta, który spaceruje po Twojej osi czasu: kliknij go i poproś o zmianę własnymi słowami.",
+    // Shown in the small editor's preview.
+    mockCaption: "Twój napis tutaj",
+    features: [
+      { icon: "🧭", title: "Każde narzędzie o jedno kliknięcie", text: "Pasek boczny ze wszystkimi narzędziami w sekcjach, panele, które się zwijają, i suwaki w jednej linii. Kliknij zmienioną wartość, aby ją przywrócić." },
+      { icon: "🎬", title: "Clappy, Twój asystent", text: "Proś o zmiany własnymi słowami: wytnij pauzy, dodaj napisy, zmień wygląd. Każdą prośbę cofasz jednym krokiem, a asystent uczy się, jak lubisz edytować." },
+      { icon: "🎙", title: "Skrypty lektora", text: "Napisz skrypt linijka po linijce i posłuchaj go głosem z projektu. Każda linijka staje się osobnym klipem na osi czasu, tworzonym na Twoim komputerze." },
+      { icon: "✨", title: "Szablony", text: "Gotowy styl jednym kliknięciem: wygląd, przejścia, tytuł, zakończenie i efekty. Wszystko da się dalej edytować." },
+      { icon: "🎥", title: "Multikamera", text: "Kilka kamer z tej samej chwili, zsynchronizowanych po dźwięku. Przełączaj między nimi sam albo pozwól edytorowi podążać za osobą, która mówi." },
+      { icon: "🎵", title: "Muzyka na miarę", text: "Muzyka w tle tworzona na Twoim komputerze, dokładnie tak długa jak film, z zaznaczonymi uderzeniami, by cięcia trafiały w rytm." },
+      { icon: "🎮", title: "Studio najlepszych momentów z gier", text: "Wczytaj nagrania z rozgrywki i dostań ich najlepsze momenty jako klipy, gotowe do eksportu w poziomie, pionie lub kwadracie." },
+      { icon: "🔎", title: "Szukaj w filmie", text: "Opisz, czego szukasz, i przejdź od razu w to miejsce. Wyszukiwanie działa na Twoim komputerze." },
+      { icon: "🖼", title: "Darmowe zdjęcia i filmy stockowe", text: "Szukaj darmowych zdjęć i klipów prosto w Elementach, każde z podpisem autora." },
+    ],
+    download: "Pobierz za darmo",
+    changelog: "Zobacz nowości",
+    footnote: "Niektóre narzędzia, jak skrypty lektora i wyszukiwanie, działają w aplikacji na komputer. Asystent prosi o zalogowanie.",
   },
 
   languageLaunch: {

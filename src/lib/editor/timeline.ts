@@ -10,6 +10,7 @@ import type {
   Overlay,
   Project,
   TransitionType,
+  LoopAnim,
 } from "./types";
 import { clipTimelineLength, localToSource, rampPart } from "./speed.ts";
 
@@ -89,6 +90,7 @@ export const ANIM_OUT_LABELS: Record<AnimOut, string> = {
 };
 
 export const EFFECT_LABELS: Record<EffectType, string> = {
+  adjust: "Adjustment layer",
   blur: "Blur",
   motionblur: "Motion Blur",
   glitch: "Glitch",
@@ -250,7 +252,27 @@ export function backOut(p: number): number {
 /** Overlay animation at timeline time `t` - mirrors _overlay_filters() in
  * backend/app/pipeline/editor.py term for term.
  */
-export function overlayFrame(o: Pick<Overlay, "start" | "end" | "animIn" | "animOut" | "opacity">, t: number): OverlayFrame | null {
+/** Repeating motions: period (s) and size. Must match LOOPS in
+ * backend/app/pipeline/editor.py. Scale is a fraction, rotation degrees,
+ * float a fraction of the canvas height. */
+export const LOOPS: Record<Exclude<LoopAnim, "none">, { label: string; period: number; amount: number }> = {
+  pulse: { label: "Pulse", period: 1, amount: 0.08 },
+  heartbeat: { label: "Heartbeat", period: 0.9, amount: 0.12 },
+  float: { label: "Float", period: 2, amount: 0.012 },
+  wiggle: { label: "Wiggle", period: 0.5, amount: 7 },
+  swing: { label: "Swing", period: 1.6, amount: 15 },
+  spin: { label: "Spin", period: 3, amount: 360 },
+};
+
+/** The heartbeat's scale bump, 0..1: two quick beats, then rest. Same
+ * curve as _heartbeat in editor.py. */
+export function heartbeat(phase: number): number {
+  const p = phase - Math.floor(phase);
+  const beat = (c: number) => Math.max(0, 1 - Math.abs(p - c) / 0.08);
+  return Math.max(beat(0.1), 0.6 * beat(0.32));
+}
+
+export function overlayFrame(o: Pick<Overlay, "start" | "end" | "animIn" | "animOut" | "opacity" | "loop">, t: number): OverlayFrame | null {
   if (t < o.start || t >= o.end) return null;
   const anim = Math.min(ANIM_SECONDS, (o.end - o.start) / 2);
   const clamp = (v: number) => Math.min(1, Math.max(0, v));
@@ -279,6 +301,16 @@ export function overlayFrame(o: Pick<Overlay, "start" | "end" | "animIn" | "anim
   if (o.animOut === "slideright") dx += D * pout;
   if (o.animOut === "slideup") dy -= D * pout;
   if (o.animOut === "slidedown") dy += D * pout;
+  if (o.loop && o.loop !== "none" && LOOPS[o.loop]) {
+    const { period, amount } = LOOPS[o.loop];
+    const e = t - o.start;
+    const wave = Math.sin((2 * Math.PI * e) / period);
+    if (o.loop === "pulse") scale *= 1 + amount * wave;
+    else if (o.loop === "heartbeat") scale *= 1 + amount * heartbeat(e / period);
+    else if (o.loop === "float") dy -= amount * wave;
+    else if (o.loop === "spin") rotate += (amount * e) / period;
+    else rotate += amount * wave;
+  }
   return { opacity, scale, dx, dy, rotate };
 }
 

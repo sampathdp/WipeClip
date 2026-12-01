@@ -27,10 +27,45 @@ export const EASE_LABELS: Record<KeyframeEase, string> = {
   smooth: "Ease in & out",
   in: "Ease in",
   out: "Ease out",
+  custom: "Custom curve",
 };
 
-export function ease(kind: KeyframeEase, u: number): number {
+/** The curve a new custom ease starts from (ease in & out). */
+export const DEFAULT_BEZIER: [number, number, number, number] = [0.42, 0, 0.58, 1];
+
+/** CSS cubic-bezier(x1, y1, x2, y2) at `u` (0..1): the curve's y where its
+ * x is `u` (Newton's method, bisection when it stalls). */
+export function cubicBezier([x1, y1, x2, y2]: [number, number, number, number], u: number): number {
+  if (u <= 0) return 0;
+  if (u >= 1) return 1;
+  const bx = (s: number) => 3 * x1 * s * (1 - s) ** 2 + 3 * x2 * s * s * (1 - s) + s ** 3;
+  const by = (s: number) => 3 * y1 * s * (1 - s) ** 2 + 3 * y2 * s * s * (1 - s) + s ** 3;
+  const dx = (s: number) => 3 * x1 * (1 - s) ** 2 + 6 * (x2 - x1) * s * (1 - s) + 3 * (1 - x2) * s * s;
+  let s = u;
+  for (let i = 0; i < 8; i++) {
+    const err = bx(s) - u;
+    if (Math.abs(err) < 1e-6) return by(s);
+    const d = dx(s);
+    if (Math.abs(d) < 1e-6) break;
+    s = Math.max(0, Math.min(1, s - err / d));
+  }
+  let lo = 0;
+  let hi = 1;
+  s = u;
+  for (let i = 0; i < 40; i++) {
+    const x = bx(s);
+    if (Math.abs(x - u) < 1e-7) break;
+    if (x < u) lo = s;
+    else hi = s;
+    s = (lo + hi) / 2;
+  }
+  return by(s);
+}
+
+export function ease(kind: KeyframeEase, u: number, bezier?: [number, number, number, number]): number {
   switch (kind) {
+    case "custom":
+      return cubicBezier(bezier ?? DEFAULT_BEZIER, u);
     case "smooth":
       return u * u * (3 - 2 * u);
     case "in":
@@ -50,7 +85,7 @@ export function sampleKeyframes(kfs: Keyframe[], t: number): KeyValues {
     const b = kfs[i];
     if (t < b.t) {
       const a = kfs[i - 1];
-      const e = ease(a.ease, (t - a.t) / Math.max(1e-6, b.t - a.t));
+      const e = ease(a.ease, (t - a.t) / Math.max(1e-6, b.t - a.t), a.bezier);
       const lerp = (p: number, q: number) => p + (q - p) * e;
       return { x: lerp(a.x, b.x), y: lerp(a.y, b.y), scale: lerp(a.scale, b.scale), rotation: lerp(a.rotation, b.rotation), opacity: lerp(a.opacity, b.opacity) };
     }
@@ -174,4 +209,31 @@ export function moveKeyframe(kfs: Keyframe[], index: number, t: number): Keyfram
 
 export function removeKeyframe(kfs: Keyframe[], index: number): Keyframe[] {
   return kfs.filter((_, i) => i !== index);
+}
+
+/** Steps a custom curve is drawn with in the export (linear between). */
+export const CUSTOM_EASE_STEPS = 12;
+
+/** Keyframes with every custom curve replaced by CUSTOM_EASE_STEPS linear
+ * pieces along it, so the export (which knows the named eases) draws the
+ * same motion as the preview. Other keyframes pass unchanged. */
+export function expandCustomEases(kfs: Keyframe[]): Keyframe[] {
+  if (!kfs.some((k) => k.ease === "custom")) return kfs;
+  const out: Keyframe[] = [];
+  kfs.forEach((a, i) => {
+    const b = kfs[i + 1];
+    if (a.ease !== "custom" || !b) {
+      out.push(a.ease === "custom" ? { ...a, ease: "linear", bezier: undefined } : a);
+      return;
+    }
+    for (let s = 0; s < CUSTOM_EASE_STEPS; s++) {
+      const t = a.t + ((b.t - a.t) * s) / CUSTOM_EASE_STEPS;
+      out.push({ t, ...sampleKeyframes([a, b], t), ease: "linear" });
+    }
+  });
+  return out.map((k) => {
+    const copy = { ...k };
+    delete copy.bezier;
+    return copy;
+  });
 }

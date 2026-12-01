@@ -15,6 +15,7 @@ separate voices from music or remove one-off sounds (clicks, a door).
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import math
 import os
 import re
@@ -279,16 +280,20 @@ async def clean_audio(
     echo: int = 0,
     isolate: bool = False,
     report: Optional[Report] = None,
+    remove_voice: bool = False,
 ) -> float:
     """Writes the cleaned copy; returns the gain to play it at (above 1 when
     it had to be scaled down to fit under full scale). `echo`: 0 off, 1-3
     reverb reduction strength (dereverb.py). `isolate`: keep only the voice
-    (the separator model, downloaded on first use). `report(stage, 0..1)`
+    (the separator model, downloaded on first use); `remove_voice`: the
+    opposite, everything but the voice (music, sound). `report(stage, 0..1)`
     gets the slow stages ("download", "separate", "echo") and may raise to
     cancel."""
     dur = max(0.05, end - start)
-    if repair or echo or isolate:
-        return await _clean_staged(in_path, out_path, start, dur, denoise, repair, wind, mouth, echo, isolate, report or (lambda s, v: None))
+    if repair or echo or isolate or remove_voice:
+        return await _clean_staged(
+            in_path, out_path, start, dur, denoise, repair, wind, mouth, echo, isolate, report or (lambda s, v: None), remove_voice
+        )
     floor = None
     if denoise > 0:
         floor = noise_floor_db(await asyncio.to_thread(_decode, in_path, start, min(dur, _ANALYZE_SECONDS)))
@@ -325,7 +330,24 @@ def _decode_to_raw(in_path: str, raw_path: str, start: float, dur: float, channe
             f.write(np.ascontiguousarray(c, np.float32).tobytes())
 
 
+# The last separation: splitting a track into voice and music asks for the
+# same audio twice (once per stem), so the second costs nothing.
+_last_voice: tuple[bytes, np.ndarray] | None = None
+
+
 def _isolate_voice(x: np.ndarray, report: Report) -> np.ndarray:
+    """The voice of `x` (n, channels) at _RATE (cached for the same samples)."""
+    global _last_voice
+    key = hashlib.blake2b(np.ascontiguousarray(x, np.float32).tobytes(), digest_size=16).digest()
+    if _last_voice is not None and _last_voice[0] == key:
+        report("separate", 1.0)
+        return _last_voice[1].copy()
+    voice = _separate_voice(x, report)
+    _last_voice = (key, voice.copy())
+    return voice
+
+
+def _separate_voice(x: np.ndarray, report: Report) -> np.ndarray:
     """The voice of `x` (n, channels) at _RATE: the separator (dub.py) at
     its 44.1 kHz in stereo, and back, the same length and timing."""
     from app.pipeline import dub, speech
@@ -341,7 +363,18 @@ def _isolate_voice(x: np.ndarray, report: Report) -> np.ndarray:
 
 
 async def _clean_staged(
-    in_path: str, out_path: str, start: float, dur: float, denoise: float, repair: bool, wind: bool, mouth: bool, echo: int, isolate: bool, report: Report
+    in_path: str,
+    out_path: str,
+    start: float,
+    dur: float,
+    denoise: float,
+    repair: bool,
+    wind: bool,
+    mouth: bool,
+    echo: int,
+    isolate: bool,
+    report: Report,
+    remove_voice: bool = False,
 ) -> float:
     """On the samples, in order: clipping repaired (on the original), the
     voice kept (the separator), the reverb reduced (WPE). Then the usual
@@ -353,18 +386,20 @@ async def _clean_staged(
     raw = out_path + ".f32"
 
     def prepare() -> float:
-        if (isolate or echo) and dur > MAX_HEAVY_SECONDS:
+        separate = isolate or remove_voice
+        if (separate or echo) and dur > MAX_HEAVY_SECONDS:
             raise TooLong(dur)
         if repair:
             repair_to_raw(in_path, raw, start, dur, channels)
         else:
             _decode_to_raw(in_path, raw, start, dur, channels)
-        if isolate or echo:
+        if separate or echo:
             x = np.fromfile(raw, np.float32).reshape(-1, channels)
             if len(x) == 0:
                 raise RuntimeError("no sound")
-            if isolate:
-                x = _isolate_voice(x, report)
+            if separate:
+                voice = _isolate_voice(x, report)
+                x = x - voice if remove_voice else voice
             if echo:
                 x = np.ascontiguousarray(x, np.float32)
                 for ch in range(channels):

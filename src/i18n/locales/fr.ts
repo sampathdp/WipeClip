@@ -389,7 +389,7 @@ const fr: Dict = {
   },
 
   hero: {
-    badge: "Nouveau : doublage et sous-titres en français, allemand, espagnol et italien",
+    badge: "Nouveau : un éditeur repensé, avec un assistant intégré",
     h1: ["L'éditeur vidéo ", "de bureau ", "pour créateurs"],
     intro:
       "Coupez et organisez vos clips, ajoutez transitions, texte, stickers, filtres et musique, puis exportez en paysage, vertical ou carré. Gratuit pour Windows et Mac, avec un enregistreur d'écran intégré. Sous-titres automatiques et image dans l'image inclus.",
@@ -398,6 +398,30 @@ const fr: Dict = {
     trust: ["Offre gratuite pour toujours", "Sans compte pour commencer", "Windows et Mac"],
     marquee: ["MP4", "MOV", "WEBM", "COUPER · DIVISER · TRANSITIONS", "SOUS-TITRES AUTO", "IMAGE DANS L'IMAGE", "TEXTE · STICKERS · MUSIQUE", "FILTRES", "PAYSAGE · VERTICAL · CARRÉ"],
     videoLabel: "Aperçu de l'éditeur vidéo",
+  },
+
+  editorLaunch: {
+    badge: "Nouveau",
+    kicker: "Version 1.2 · l'éditeur repensé",
+    title: "Un éditeur plus serein, ",
+    titleHighlight: "avec un assistant à bord",
+    intro: "Chaque outil est désormais à un clic, chaque panneau se range en sections claires, et l'aide apparaît quand vous la demandez au lieu de vous gêner. Voici Clappy, l'assistant qui se promène le long de votre timeline : cliquez dessus et demandez une modification avec vos propres mots.",
+    // Shown in the small editor's preview.
+    mockCaption: "Votre sous-titre ici",
+    features: [
+      { icon: "🧭", title: "Chaque outil à un clic", text: "Une barre latérale avec tous les outils rangés par section, des panneaux qui se replient et des curseurs sur une seule ligne. Cliquez sur une valeur modifiée pour la réinitialiser." },
+      { icon: "🎬", title: "Clappy, votre assistant", text: "Demandez des modifications avec vos mots : couper les silences, ajouter des sous-titres, changer le rendu. Chaque demande s'annule en une fois, et il apprend vos préférences." },
+      { icon: "🎙", title: "Scripts de voix off", text: "Écrivez un script ligne par ligne et écoutez-le avec une voix de votre projet. Chaque ligne devient un clip sur la timeline, créé sur votre ordinateur." },
+      { icon: "✨", title: "Modèles", text: "Un style complet en un clic : rendu, transitions, titre, fin et effets. Tout reste modifiable." },
+      { icon: "🎥", title: "Multicam", text: "Plusieurs caméras d'un même moment, synchronisées par le son. Passez de l'une à l'autre vous-même, ou laissez l'éditeur suivre la personne qui parle." },
+      { icon: "🎵", title: "Une musique sur mesure", text: "Une musique de fond créée sur votre ordinateur, exactement de la durée de votre vidéo, avec ses temps marqués pour couper en rythme." },
+      { icon: "🎮", title: "Studio de temps forts gaming", text: "Importez vos enregistrements de jeu et récupérez leurs meilleurs moments en clips, prêts à exporter en paysage, vertical ou carré." },
+      { icon: "🔎", title: "Rechercher dans la vidéo", text: "Décrivez ce que vous cherchez et allez-y directement. La recherche se fait sur votre ordinateur." },
+      { icon: "🖼", title: "Photos et vidéos libres", text: "Cherchez des photos et des clips gratuits directement dans Éléments, chacun crédité à son auteur." },
+    ],
+    download: "Télécharger gratuitement",
+    changelog: "Voir les nouveautés",
+    footnote: "Certains outils, comme les scripts de voix off et la recherche, fonctionnent dans l'application de bureau. L'assistant demande de vous connecter.",
   },
 
   languageLaunch: {

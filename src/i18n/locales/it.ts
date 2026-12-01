@@ -389,7 +389,7 @@ const it: Dict = {
   },
 
   hero: {
-    badge: "Novità: doppiaggio e sottotitoli in francese, tedesco, spagnolo e italiano",
+    badge: "Novità: un editor ridisegnato con un assistente integrato",
     h1: ["L'editor video ", "desktop ", "per i creator"],
     intro:
       "Taglia, accorcia e disponi i clip, aggiungi transizioni, testo, sticker, filtri e musica, poi esporta in orizzontale, verticale o quadrato. Gratis per Windows e Mac, con registratore dello schermo integrato. Sottotitoli automatici e picture-in-picture inclusi.",
@@ -398,6 +398,30 @@ const it: Dict = {
     trust: ["Piano gratuito per sempre", "Nessun account per iniziare", "Windows e Mac"],
     marquee: ["MP4", "MOV", "WEBM", "TAGLIA · DIVIDI · TRANSIZIONI", "SOTTOTITOLI AUTOMATICI", "PICTURE-IN-PICTURE", "TESTO · STICKER · MUSICA", "FILTRI", "ORIZZONTALE · VERTICALE · QUADRATO"],
     videoLabel: "Anteprima dell'editor video",
+  },
+
+  editorLaunch: {
+    badge: "Novità",
+    kicker: "Versione 1.2 · l'editor, ridisegnato",
+    title: "Un editor più sereno, ",
+    titleHighlight: "con un aiutante dentro",
+    intro: "Ogni strumento ora è a un clic, ogni pannello si ripiega in sezioni ordinate e l'aiuto compare quando lo chiedi invece di intralciarti. Ecco Clappy, l'assistente che passeggia lungo la tua timeline: fai clic su di lui e chiedi una modifica con parole tue.",
+    // Shown in the small editor's preview.
+    mockCaption: "Il tuo sottotitolo qui",
+    features: [
+      { icon: "🧭", title: "Ogni strumento a un clic", text: "Una barra laterale con tutti gli strumenti in sezioni ordinate, pannelli che si ripiegano e cursori su una sola riga. Fai clic su un valore modificato per ripristinarlo." },
+      { icon: "🎬", title: "Clappy, il tuo assistente", text: "Chiedi modifiche con parole tue: togliere le pause, aggiungere i sottotitoli, cambiare lo stile. Ogni richiesta si annulla in un passo e impara come ti piacciono le modifiche." },
+      { icon: "🎙", title: "Copioni per voce fuori campo", text: "Scrivi un copione riga per riga e ascoltalo con una voce del tuo progetto. Ogni riga diventa una clip nella timeline, creata sul tuo computer." },
+      { icon: "✨", title: "Modelli", text: "Uno stile completo in un clic: aspetto, transizioni, titolo, finale ed effetti. Tutto resta modificabile." },
+      { icon: "🎥", title: "Multicamera", text: "Più telecamere dello stesso momento, sincronizzate dal suono. Passa dall'una all'altra tu stesso, o lascia che l'editor segua chi sta parlando." },
+      { icon: "🎵", title: "Musica su misura", text: "Musica di sottofondo creata sul tuo computer, lunga esattamente quanto il video, con i battiti segnati per tagliare a tempo." },
+      { icon: "🎮", title: "Studio highlights gaming", text: "Importa le tue registrazioni di gioco e ottieni i momenti migliori come clip, pronti da esportare in orizzontale, verticale o quadrato." },
+      { icon: "🔎", title: "Cerca nel video", text: "Descrivi ciò che cerchi e vai subito lì. La ricerca avviene sul tuo computer." },
+      { icon: "🖼", title: "Foto e video stock gratuiti", text: "Cerca foto e clip gratuite direttamente in Elementi, ognuna con il credito del suo autore." },
+    ],
+    download: "Scarica gratis",
+    changelog: "Scopri le novità",
+    footnote: "Alcuni strumenti, come i copioni per voce fuori campo e la ricerca, funzionano nell'app desktop. L'assistente ti chiede di accedere.",
   },
 
   languageLaunch: {

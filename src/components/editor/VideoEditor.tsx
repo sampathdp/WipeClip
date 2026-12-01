@@ -1,7 +1,7 @@
 "use client";
 
 import { modKey, useShortcutKeys } from "@/lib/platform/keys";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { Fragment, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import AppVersion from "@/components/AppVersion";
 import AuthStatus from "@/components/AuthStatus";
@@ -19,6 +19,8 @@ import { clipLookStrength, clipStrengthTime, effectStrength, setStrength } from 
 import { addMarker, editPoints, moveMarker, nextPoint, rollCut, setRangePoint, type Range } from "@/lib/editor/timelineNav";
 import { rippleCut } from "@/lib/editor/ripple";
 import { highlightProject } from "@/lib/editor/highlights";
+import { composeReel } from "@/lib/editor/reel";
+import { studioProject, type StudioHandoff } from "@/lib/editor/studio";
 import { clipFades, editClipCurve } from "@/lib/editor/clipSound";
 import { deleteClosingGaps, trimClipAt, trimLayersAt, type TrimSide } from "@/lib/editor/trimEdit";
 import { allKeys, copyKeys, deleteKeys, duplicateKeys, existingKeys, keySelection, pasteCopy, selKey, shiftKeys, type LayerCopy } from "@/lib/editor/multiSelect";
@@ -79,6 +81,7 @@ import {
 } from "@/lib/editor/timeline";
 import {
   DEFAULT_CANVAS,
+  DEFAULT_LOOK,
   DEFAULT_POINTER,
   newClip,
   type CameraZoom,
@@ -88,6 +91,7 @@ import {
   type EffectClip,
   type LoudnessTarget,
   type MasterAudio,
+  type Multicam,
   type EffectType,
   type Look,
   type DiskMedia,
@@ -111,13 +115,25 @@ import {
   engineAudioModels,
   engineDubModels,
   engineMatte,
+  engineProxy,
   enginePeaks,
   ModelNeededError,
   probeVideo,
 } from "@/lib/toolsApi";
-import { ensureMatte, fullMatte, matteJobKey, matteUnsupported, setMatteEngine, useMatteJob } from "@/lib/editor/matte";
+import { clipMatteUnsupported, ensureMatte, fullMatte, matteInput, matteJobKey, matteUnsupported, setMatteEngine, useMatteJob } from "@/lib/editor/matte";
+import { speakScript } from "@/lib/editor/tts";
+import { applyTemplate } from "@/lib/editor/projectTemplates";
+import { TemplatesPanel } from "./TemplatesPanel";
+import { Scopes } from "./Scopes";
+import { dropLayerToMain, liftClipToLayer } from "@/lib/editor/tracks";
+import { MULTICAM_PREFIX, angleAt, audioOffset, setCut, syncEnvelope, withMulticamLayers } from "@/lib/editor/multicam";
+import { DEFAULT_SWITCH, levelEnvelope, speakerCuts, type CameraSound } from "@/lib/editor/speakerSwitch";
+import { decodeSourceAudio } from "@/lib/editor/sourceAudio";
+import { MulticamPanel } from "./MulticamPanel";
+import { FindPanel } from "./FindPanel";
 import {
   DUB_FROM,
+  DUB_TO,
   dubLanguageLabel,
   dubReportMessage,
   dubTargetFor,
@@ -134,10 +150,24 @@ import { sourceTimeOf, timelineTimeOf, zoomSpans } from "@/lib/editor/camera";
 import { MIN_ZOOM_LENGTH, dragZoom, mergeSuggestions, patchZoom, removeZoom, splitZoom as splitZoomAt } from "@/lib/editor/zoomEdits";
 import { analyzeFocus, type FocusSettings } from "@/lib/editor/focus";
 import { interactionTimeline, skipTarget } from "@/lib/editor/insights";
-import { eventsForSuggestions, excludeRange, focusPrefs, isClickIgnored, patchFocusPrefs, previewWithoutZooms, removeExclusion, setClickIgnored } from "@/lib/editor/focusPrefs";
+import {
+  appliedZooms,
+  eventsForSuggestions,
+  excludeRange,
+  focusPrefs,
+  isClickIgnored,
+  patchFocusPrefs,
+  previewWithoutZooms,
+  removeExclusion,
+  setClickIgnored,
+} from "@/lib/editor/focusPrefs";
 import { buildPointerTrack, nativeCursorSize, pointerAt, recordingEvents } from "@/lib/editor/pointer";
 import { FocusPanel, ZoomPanel, type AnalysisState } from "./FocusPanel";
 import MaskEditLayer from "./MaskEditLayer";
+import { useMotionTrack } from "./useMotionTrack";
+import { AssistantPanel } from "./AssistantPanel";
+import { useAssistant, type AssistantActions } from "./useAssistant";
+import { learnChoice } from "@/lib/assistant/memory";
 import { SHAPE_LABELS } from "@/lib/editor/shapes";
 import { MaskPanel, TutorialPanel } from "./TutorialPanel";
 import { useTutorialTools } from "./useTutorialTools";
@@ -177,19 +207,23 @@ import {
   transcribe,
   type CaptionsProgress,
 } from "@/lib/editor/captions";
-import { editCaption, mergeCaptions, replaceInCaptions } from "@/lib/editor/captionEdit";
+import { editCaption, mergeCaptions, replaceInCaptions, syncTranscript } from "@/lib/editor/captionEdit";
 import { TIER_LABELS, TIER_LIMITS, toTier, type Tier } from "@/lib/entitlements";
 import AiCleanupDialog from "./AiCleanupDialog";
 import ExportDialog from "./ExportDialog";
 import BatchExportDialog, { type BatchFormat, type BatchItem } from "./BatchExportDialog";
 import { ActionButton, ClipPanel, PanelShell, TransitionPanel, type ClipSection } from "./Inspector";
 import OverlayLayer from "./OverlayLayer";
+import { ElementsPanel } from "./ElementsPanel";
 import { ArrangeBar, LayersPanel, LayoutPanel, layerName, type ArrangeControls, type LayerEdit, type LayoutChoice } from "./LayerPanels";
 import { alignRects, distributeRects, equalSize, fitToCanvas, layerRect, sizePatch, type AlignOp, type LayerRect, type Move } from "@/lib/editor/layerGeometry";
 import { applyLayout, insetCells, layoutCandidates, relayoutSlots, releaseMain } from "@/lib/editor/layouts";
 import { overlayWidth } from "@/lib/editor/textRaster";
 import RecentProjects from "./RecentProjects";
 import TranscriptPanel from "./TranscriptPanel";
+import EditorBuddy from "./EditorBuddy";
+import ScriptPanel, { type ScriptProgress } from "./ScriptPanel";
+import { EMPTY_SCRIPT, lineClip, sayAt } from "@/lib/editor/script";
 import { cutWords, transcriptCurrent } from "@/lib/editor/wordEdit";
 import {
   AudioAddPanel,
@@ -199,7 +233,6 @@ import {
   EFFECT_ICONS,
   EffectPanel,
   EffectsAddPanel,
-  ElementsPanel,
   CaptionsPanel,
   type CaptionOptions,
   LookPanel,
@@ -225,6 +258,8 @@ import { activeRamp } from "@/lib/editor/speed";
 import { DEFAULT_DUCK_AMOUNT, speechRegions } from "@/lib/editor/ducking";
 import { BEAT_RATE, detectBeats } from "@/lib/editor/beats";
 import { renderSfx } from "@/lib/editor/sfx";
+import { cutToBeats, trackBeats, type BeatEvery } from "@/lib/editor/beatSync";
+import { MIN_MUSIC_SECONDS, MUSIC_STYLES, planSong, renderMusic, type MusicStyle } from "@/lib/editor/musicGen";
 import { parseCube } from "@/lib/editor/lut";
 import { asFontFile, customFontKey, registerFont } from "@/lib/editor/customFonts";
 import { EDITOR_FONT_CLASSES } from "./editorFonts";
@@ -242,8 +277,26 @@ import { addPoint, normalizePoints, visibleCurve } from "@/lib/editor/envelope";
 import { autoCleanupOptions, cleanupSummary, voiceTracks, type AutoCleanupResult, type CleanupOption } from "@/lib/editor/cleanupPlan";
 import CleanupDialog from "./CleanupDialog";
 import {
+  AdjustIcon,
   CanvasIcon,
+  CaptionsIcon,
+  CopyIcon,
+  DuplicateIcon,
+  EffectIcon,
   ElementsIcon,
+  HighlightIcon,
+  InfoIcon,
+  LayersIcon,
+  MulticamIcon,
+  PasteIcon,
+  SearchIcon,
+  SplitScreenIcon,
+  SpeechIcon,
+  TemplateIcon,
+  TransitionIcon,
+  TranscriptIcon,
+  TutorialIcon,
+  ZoomInIcon,
   ExportIcon,
   FilterIcon,
   FullscreenIcon,
@@ -263,6 +316,7 @@ import {
   UploadIcon,
   VolumeIcon,
   ChevronLeftIcon,
+  ChevronRightIcon,
 } from "./icons";
 
 const TOOL = "video_editor";
@@ -272,64 +326,189 @@ const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const EMPTY: Project = { clips: [], overlays: [], audio: [], effects: [], canvas: DEFAULT_CANVAS };
 const RATES = [0.5, 1, 1.5, 2];
 
-type Tool = "text" | "captions" | "transcript" | "elements" | "audio" | "effects" | "filters" | "adjust" | "transition" | "canvas" | "layout" | "layers" | "focus" | "tutorial" | "highlights";
-type GroupTab = { id: Tool; label: string; hint: string };
-/** The left rail: each button opens a group, whose tools show as tabs on
- * top of its panel. */
-const TOOL_GROUPS: { id: string; label: string; icon: (p: React.SVGProps<SVGSVGElement>) => React.ReactNode; tabs: GroupTab[] }[] = [
+type Tool =
+  | "text"
+  | "captions"
+  | "transcript"
+  | "elements"
+  | "audio"
+  | "effects"
+  | "filters"
+  | "adjust"
+  | "transition"
+  | "canvas"
+  | "layout"
+  | "layers"
+  | "focus"
+  | "tutorial"
+  | "highlights"
+  | "templates"
+  | "multicam"
+  | "find"
+  | "assistant"
+  | "script";
+type ToolIcon = (p: React.SVGProps<SVGSVGElement>) => React.ReactNode;
+type GroupTab = { id: Tool; label: string; hint: string; icon: ToolIcon };
+/** The left rail: every tool is its own button, one click away, sorted
+ * into labelled sections. */
+const TOOL_GROUPS: {
+  id: string;
+  label: string;
+  tint: string;
+  tabs: GroupTab[];
+}[] = [
   {
     id: "text",
     label: "Text",
-    icon: TextIcon,
+    tint: "text-sky-500 dark:text-sky-400",
     tabs: [
-      { id: "text", label: "Text", hint: "Add text (T)" },
-      { id: "captions", label: "Captions", hint: "Auto captions from speech" },
-      { id: "transcript", label: "Transcript", hint: "Edit by text: delete words to cut them out" },
+      { id: "text", label: "Text", hint: "Add text (T)", icon: TextIcon },
+      {
+        id: "captions",
+        label: "Captions",
+        hint: "Auto captions from speech",
+        icon: CaptionsIcon,
+      },
+      {
+        id: "transcript",
+        label: "Transcript",
+        hint: "Edit by text: delete words to cut them out",
+        icon: TranscriptIcon,
+      },
     ],
   },
-  { id: "audio", label: "Audio", icon: MusicIcon, tabs: [{ id: "audio", label: "Audio", hint: "Music, voiceover and mix" }] },
   {
-    id: "elements",
-    label: "Elements",
-    icon: ElementsIcon,
+    id: "media",
+    label: "Media",
+    tint: "text-emerald-500 dark:text-emerald-400",
     tabs: [
-      { id: "elements", label: "Add", hint: "Stickers, shapes, images and videos" },
-      { id: "layers", label: "Layers", hint: "Every layer: order, rename, duplicate, hide and lock" },
+      {
+        id: "audio",
+        label: "Audio",
+        hint: "Music, voiceover and mix",
+        icon: MusicIcon,
+      },
+      {
+        id: "script",
+        label: "Script",
+        hint: "Write a voiceover and have it read out, line by line",
+        icon: SpeechIcon,
+      },
+      {
+        id: "elements",
+        label: "Elements",
+        hint: "Stickers, shapes, images, video layers and split screen",
+        icon: ElementsIcon,
+      },
+      {
+        id: "layers",
+        label: "Layers",
+        hint: "Every layer: order, rename, duplicate, hide and lock",
+        icon: LayersIcon,
+      },
     ],
   },
   {
     id: "look",
     label: "Look",
-    icon: FilterIcon,
+    tint: "text-pink-500 dark:text-pink-400",
     tabs: [
-      { id: "filters", label: "Filters", hint: "Filters for the selected clip" },
-      { id: "adjust", label: "Adjust", hint: "Color and light for the selected clip" },
-      { id: "effects", label: "Effects", hint: "Timed effects" },
-      { id: "transition", label: "Transition", hint: "Transition between clips" },
+      {
+        id: "filters",
+        label: "Filters",
+        hint: "Filters for the selected clip",
+        icon: FilterIcon,
+      },
+      {
+        id: "adjust",
+        label: "Adjust",
+        hint: "Color and light for the selected clip",
+        icon: AdjustIcon,
+      },
+      {
+        id: "effects",
+        label: "Effects",
+        hint: "Timed effects",
+        icon: EffectIcon,
+      },
+      {
+        id: "transition",
+        label: "Transition",
+        hint: "Transition between clips",
+        icon: TransitionIcon,
+      },
     ],
   },
   {
     id: "canvas",
     label: "Canvas",
-    icon: CanvasIcon,
+    tint: "text-amber-500 dark:text-amber-400",
     tabs: [
-      { id: "canvas", label: "Canvas", hint: "Canvas size and background" },
-      { id: "layout", label: "Split screen", hint: "Several videos at once: side by side, grids, picture in picture" },
+      {
+        id: "canvas",
+        label: "Canvas",
+        hint: "Canvas size and background",
+        icon: CanvasIcon,
+      },
+      {
+        id: "layout",
+        label: "Split",
+        hint: "Several videos at once: side by side, grids, picture in picture",
+        icon: SplitScreenIcon,
+      },
+      {
+        id: "templates",
+        label: "Templates",
+        hint: "A finished style in one click: look, transitions, title, ending and effects",
+        icon: TemplateIcon,
+      },
+      {
+        id: "multicam",
+        label: "Multicam",
+        hint: "Several cameras of one moment, synced by sound: cut between them",
+        icon: MulticamIcon,
+      },
     ],
   },
   {
     id: "smart",
     label: "Smart",
-    icon: SparkleIcon,
+    tint: "text-violet-500 dark:text-violet-400",
     tabs: [
-      { id: "focus", label: "Focus", hint: "Automatic zoom, click highlights and cursor" },
-      { id: "highlights", label: "Highlights", hint: "Suggest moments worth their own clip" },
-      { id: "tutorial", label: "Tutorial", hint: "Pauses, chapters, shortcuts, privacy masks, retakes" },
+      {
+        id: "assistant",
+        label: "Assistant",
+        hint: "Ask for edits in your own words; it learns how you like them",
+        icon: SparkleIcon,
+      },
+      {
+        id: "focus",
+        label: "Focus",
+        hint: "Automatic zoom, click highlights and cursor",
+        icon: ZoomInIcon,
+      },
+      {
+        id: "highlights",
+        label: "Highlights",
+        hint: "Suggest moments worth their own clip",
+        icon: HighlightIcon,
+      },
+      {
+        id: "find",
+        label: "Find",
+        hint: "Search the video for what you describe, on this computer",
+        icon: SearchIcon,
+      },
+      {
+        id: "tutorial",
+        label: "Tutorial",
+        hint: "Pauses, chapters, shortcuts, privacy masks, retakes",
+        icon: TutorialIcon,
+      },
     ],
   },
 ];
 const DESKTOP = "(min-width: 1024px)"; // Tailwind lg
-const groupOf = (t: Tool | null) => (t ? TOOL_GROUPS.find((g) => g.tabs.some((x) => x.id === t)) : undefined);
 type Dialogs =
   | { kind: "cleanup"; clipId: string; frameTime: number }
   /** `clip`: export a copy holding only part of the timeline (a highlight). */
@@ -352,12 +531,18 @@ export interface IncomingRecording {
   bundle: RecordingBundle;
 }
 
+/** What the Gaming Highlights Studio hands over (studio.ts). */
+export type IncomingStudio = StudioHandoff;
+
 /** Desktop-only props:
  *  - `onRecord` adds "Record screen" buttons that open the recorder,
  *  - `onImageTools` adds "Image tools" buttons (background removal,
  *    sharpening, frame grabs),
  *  - `incomingRecording` opens a recording as a new project and reports
  *    the outcome through `onRecordingImported`,
+ *  - `onStudio` adds "Gaming Highlights Studio" buttons; `incomingStudio`
+ *    opens its videos as a new project with its moments as highlights and
+ *    reports the outcome through `onStudioImported`,
  *  - `suspended` turns the editor's keyboard shortcuts off while the
  *    recorder covers it.
  */
@@ -396,14 +581,20 @@ const layerToggles = (layers: Overlay[]): TrackToggle[] => [
 export default function VideoEditor({
   onRecord,
   onImageTools,
+  onStudio,
   incomingRecording,
   onRecordingImported,
+  incomingStudio,
+  onStudioImported,
   suspended = false,
 }: {
   onRecord?: () => void;
   onImageTools?: () => void;
+  onStudio?: () => void;
   incomingRecording?: IncomingRecording | null;
   onRecordingImported?: (key: number, error: string | null) => void;
+  incomingStudio?: IncomingStudio | null;
+  onStudioImported?: (key: number, error: string | null) => void;
   suspended?: boolean;
 }) {
   useToolView(TOOL);
@@ -415,7 +606,17 @@ export default function VideoEditor({
     (prev: Project, next: Project) => followClips(prev, next, layout(prev, fpsRef.current), layout(next, fpsRef.current)),
     []
   );
-  const { project, canUndo, canRedo, apply, beginGesture, endGesture, undo, redo, reset } = useProjectHistory(EMPTY, followLayers);
+  const { project, canUndo, canRedo, apply, beginGesture, endGesture, undo: undoRaw, redo, reset } = useProjectHistory(EMPTY, followLayers);
+  // Undo also tells the assistant when its last edit is the one undone (it learns from that).
+  const noteUndoRef = useRef<(p: Project) => void>(() => {});
+  const projectNow = useRef(project);
+  useEffect(() => {
+    projectNow.current = project;
+  }, [project]);
+  const undo = useCallback(() => {
+    noteUndoRef.current(projectNow.current);
+    undoRaw();
+  }, [undoRaw]);
 
   const [phase, setPhase] = useState<"loading" | "import" | "probing" | "edit">("loading");
   const [importError, setImportError] = useState<{ message: string; blocked?: boolean } | null>(null);
@@ -482,6 +683,39 @@ export default function VideoEditor({
       // Not remembered.
     }
   }, [captionsGrouped]);
+  // The left rail shrunk to icons, for a bigger preview (kept on this device).
+  const [railSlim, setRailSlim] = useState(() => {
+    try {
+      return localStorage.getItem("wipeclip.railSlim") === "1";
+    } catch {
+      return false;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("wipeclip.railSlim", railSlim ? "1" : "0");
+    } catch {
+      // Not remembered.
+    }
+  }, [railSlim]);
+  // The Project panel (stats, tips, shortcuts) on desktop: hidden until asked
+  // for, so the preview gets the width when nothing is selected.
+  const [showProject, setShowProject] = useState(false);
+  // The assistant's mascot walking about the editor (kept on this device).
+  const [buddyOn, setBuddyOn] = useState(() => {
+    try {
+      return localStorage.getItem("wipeclip.buddy") !== "0";
+    } catch {
+      return true;
+    }
+  });
+  useEffect(() => {
+    try {
+      localStorage.setItem("wipeclip.buddy", buddyOn ? "1" : "0");
+    } catch {
+      // Not remembered.
+    }
+  }, [buddyOn]);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [signedInTier, setSignedInTier] = useState<Tier>("free");
   const [showSignIn, setShowSignIn] = useState(false);
@@ -527,7 +761,57 @@ export default function VideoEditor({
     return () => clearTimeout(t);
   }, [toast]);
 
-  const rasters = useOverlayRasters(project.overlays, sources, say);
+  // Preview proxies (desktop): small copies of big videos played in the
+  // preview instead of the originals; the export always reads the originals.
+  const [proxiesOn, setProxiesOn] = useState(() => {
+    try {
+      return IS_DESKTOP && localStorage.getItem("wipeclip.proxies") === "1";
+    } catch {
+      return false;
+    }
+  });
+  const [proxies, setProxies] = useState<Record<string, string | null>>({});
+  const [proxyProgress, setProxyProgress] = useState<number | null>(null);
+  const proxyRuns = useRef(new Set<string>());
+  useEffect(() => {
+    if (!proxiesOn || !IS_DESKTOP) return;
+    const big = Object.values(sources).filter(
+      (s) =>
+        ["original", "take", "layer", "cleaned"].includes(s.kind) &&
+        s.width * s.height >= 2560 * 1440 * 0.9 &&
+        !(s.id in proxies) &&
+        !proxyRuns.current.has(s.id) &&
+        (s.disk || s.file)
+    );
+    if (!big.length) return;
+    for (const s of big) proxyRuns.current.add(s.id);
+    void (async () => {
+      for (const [i, s] of big.entries()) {
+        try {
+          const path = await engineProxy(matteInput(s), (v) => setProxyProgress((i + v) / big.length));
+          const url = path ? await matteUrl(path) : null;
+          setProxies((cur) => ({ ...cur, [s.id]: url }));
+        } catch (e) {
+          console.error("[proxy]", e);
+          setProxies((cur) => ({ ...cur, [s.id]: null }));
+        }
+      }
+      setProxyProgress(null);
+    })();
+  }, [proxiesOn, sources, proxies]);
+  const previewSources = useMemo(() => {
+    if (!proxiesOn || !Object.values(proxies).some(Boolean)) return sources;
+    return Object.fromEntries(Object.entries(sources).map(([id, s]) => [id, proxies[id] ? { ...s, url: proxies[id]! } : s]));
+  }, [sources, proxies, proxiesOn]);
+  const toggleProxies = useCallback((on: boolean) => {
+    setProxiesOn(on);
+    try {
+      localStorage.setItem("wipeclip.proxies", on ? "1" : "0");
+    } catch {
+      // Not remembered: off next time.
+    }
+  }, []);
+  const rasters = useOverlayRasters(project.overlays, previewSources, say);
   const gesture: Gesture = useMemo(() => ({ onGestureStart: beginGesture, onGestureEnd: endGesture }), [beginGesture, endGesture]);
 
   // --- auth (download gating, resolution tiers) - same as UploadDemo ----
@@ -852,6 +1136,152 @@ export default function VideoEditor({
     [startProject, keepForRecovery, saveNow, refreshRecents]
   );
 
+  /** Opens the Gaming Highlights Studio's videos as a new project: one clip
+   * per video in order (the first is the original, the others takes), each
+   * checked like an import, with the moments the user didn't reject as the
+   * project's highlights - then the Highlights panel, to review and export. */
+  const importStudio = useCallback(
+    async (h: IncomingStudio): Promise<string | null> => {
+      setImportError(null);
+      await saveNow();
+      setPhase("probing");
+      const made: MediaSource[] = [];
+      try {
+        for (const [i, v] of h.videos.entries()) {
+          const file = v.input instanceof File ? v.input : null;
+          const url = file ? URL.createObjectURL(file) : await diskMediaUrl((v.input as DiskMedia).path);
+          const [meta, probe] = await Promise.all([loadVideoMeta(url), probeVideo(v.input)]).catch((e) => {
+            if (file) URL.revokeObjectURL(url);
+            throw e;
+          });
+          URL.revokeObjectURL(probe.previewUrl);
+          made.push({
+            id: newId(i === 0 ? "src" : "take"),
+            kind: i === 0 ? "original" : "take",
+            file,
+            ...(file ? {} : { disk: v.input as DiskMedia }),
+            url,
+            duration: meta.duration,
+            width: meta.width,
+            height: meta.height,
+            fps: probe.info.fps > 0 && probe.info.fps <= 240 ? probe.info.fps : 30,
+            hasAudio: probe.info.hasAudio ?? true,
+          });
+        }
+        const fps = made[0].fps;
+        // Music and a logo for the template: ordinary audio and image sources.
+        let music: MediaSource | null = null;
+        if (h.reel && h.music) {
+          const url = URL.createObjectURL(h.music);
+          try {
+            const duration = await loadAudioMeta(url);
+            music = {
+              id: newId("snd"),
+              kind: "audio",
+              file: h.music,
+              url,
+              duration,
+              width: 0,
+              height: 0,
+              fps: 0,
+              hasAudio: true,
+            };
+            made.push(music);
+          } catch {
+            URL.revokeObjectURL(url);
+            say("The music file couldn't be read, so the video was made without it.");
+          }
+        }
+        let logo: MediaSource | null = null;
+        if (h.reel && h.logo) {
+          try {
+            const norm = await normalizeImage(h.logo);
+            logo = {
+              id: newId("img"),
+              kind: "image",
+              file: norm.file,
+              url: URL.createObjectURL(norm.file),
+              duration: 0,
+              width: norm.width,
+              height: norm.height,
+              fps: 0,
+              hasAudio: false,
+            };
+            made.push(logo);
+          } catch {
+            say("The logo image couldn't be read, so the video was made without it.");
+          }
+        }
+        const videoCount = h.videos.length;
+        const next = h.reel
+          ? composeReel(
+              EMPTY,
+              made.slice(0, videoCount).map((src, i) => ({
+                sourceId: src.id,
+                width: src.width,
+                height: src.height,
+                duration: src.duration,
+                track: h.videos[i].track ?? null,
+                content: h.videos[i].content,
+                hud: h.videos[i].hud,
+              })),
+              h.moments,
+              h.reel,
+              fps,
+              (prefix) => newId(prefix),
+              new Date(),
+              {
+                template: h.template ?? null,
+                music: music ? { sourceId: music.id, duration: music.duration } : null,
+                logo: logo ? { sourceId: logo.id } : null,
+              }
+            ).project
+          : studioProject(
+              EMPTY,
+              made.slice(0, videoCount).map((src) => ({ sourceId: src.id, duration: src.duration })),
+              h.moments,
+              fps,
+              (prefix) => newId(prefix)
+            ).project;
+        await clearLastExport();
+        setPendingExport(null);
+        const what = h.reel ? (h.reel.mode === "separate" ? "Clips" : "Highlights video") : "Highlights";
+        const name = h.videos.length > 1 ? `${what} of ${h.videos.length} videos` : `${what} of ${nameFromFile(h.videos[0].name)}`;
+        startProject(made, next, newProjectInfo(name));
+        made.forEach(keepForRecovery);
+        setTool("highlights");
+        trackEvent("file_selected", { tool: TOOL });
+        return null;
+      } catch (e) {
+        made.forEach((src) => {
+          if (src.file) URL.revokeObjectURL(src.url);
+        });
+        console.error("[editor] studio import failed", e);
+        const message =
+          e instanceof ContentBlockedError || e instanceof ApiError || e instanceof EngineUnavailableError
+            ? e.message
+            : e instanceof Error && e.message === "media_error"
+              ? "One of these videos can't be played on this system. Try an MP4 (H.264) file."
+              : "Couldn't open these videos.";
+        setImportError({ message });
+        setInfo(null);
+        setPhase("import");
+        void refreshRecents();
+        return message;
+      }
+    },
+    [startProject, keepForRecovery, saveNow, refreshRecents, say]
+  );
+
+  // Studio hand-overs, once recovery has been checked.
+  const handledStudio = useRef<number | null>(null);
+  useEffect(() => {
+    if (!incomingStudio || phase === "loading" || phase === "probing" || handledStudio.current === incomingStudio.key) return;
+    handledStudio.current = incomingStudio.key;
+    const { key } = incomingStudio;
+    queueMicrotask(() => void importStudio(incomingStudio).then((error) => onStudioImported?.(key, error)));
+  }, [incomingStudio, phase, importStudio, onStudioImported]);
+
   // Recordings handed over by the desktop recorder, once recovery has been checked.
   const handledRecording = useRef<number | null>(null);
   useEffect(() => {
@@ -1019,7 +1449,12 @@ export default function VideoEditor({
   // file made (once per video and detail, cached by the engine): the
   // layers' source ids and details, a line each.
   const matteJobs = [
-    ...new Set(project.overlays.flatMap((o) => (o.kind === "video" && o.matte && !o.hidden && sources[o.sourceId] ? [`${o.sourceId}\t${o.matte.detail ?? "fine"}`] : []))),
+    ...new Set([
+      ...project.overlays.flatMap((o) =>
+        o.kind === "video" && o.matte && !o.hidden && sources[o.sourceId] ? [`${o.sourceId}\t${o.matte.detail ?? "fine"}`] : []
+      ),
+      ...project.clips.flatMap((c) => (c.matte && sources[c.sourceId] ? [`${c.sourceId}\t${c.matte.detail ?? "fine"}`] : [])),
+    ]),
   ].join("\n");
   useEffect(() => {
     if (!IS_DESKTOP) return;
@@ -1029,6 +1464,9 @@ export default function VideoEditor({
       if (src && !matteUnsupported(src, IS_DESKTOP)) ensureMatte(src, detail === "fast" ? "fast" : "fine").catch(() => {});
     }
   }, [matteJobs]);
+  const selectedClipSrc = selectedClip ? sources[selectedClip.clip.sourceId] : undefined;
+  const selectedClipMatteJob = useMatteJob(selectedClip?.clip.matte ? matteJobKey(selectedClipSrc, selectedClip.clip.matte.detail) : null);
+  const clipZoomed = (c: Clip) => !!appliedZooms(project)?.some((z) => z.sourceId === c.sourceId && z.end > c.start && z.start < c.end);
   const selectedLayerSrc = selectedOverlay?.kind === "video" ? sources[selectedOverlay.sourceId] : undefined;
   const selectedMatteJob = useMatteJob(
     selectedOverlay?.kind === "video" && selectedOverlay.matte ? matteJobKey(selectedLayerSrc, selectedOverlay.matte.detail) : null
@@ -1082,6 +1520,15 @@ export default function VideoEditor({
     [addSource, setMatteBg, say]
   );
 
+  const motion = useMotionTrack({
+    project,
+    lay,
+    sources,
+    canvasSize,
+    clock,
+    apply,
+    say,
+  });
   const overlayKeys = (o: Overlay): KeyframeControls => ({
     clock,
     keyframes: o.keyframes,
@@ -1090,6 +1537,16 @@ export default function VideoEditor({
     valuesAt: (k) => overlayValues(o, o.start + k),
     range: [0, o.end - o.start],
     onChange: (keyframes) => apply((p) => updateOverlay(p, o.id, { keyframes })),
+    ...(motion.available
+      ? {
+          track: {
+            busy: motion.busy === `layer:${o.id}`,
+            picking: motion.picking === o.id,
+            onTrack: () => motion.pickFor(o),
+            onCancel: motion.cancel,
+          },
+        }
+      : {}),
   });
   const clipKeys = (c: LaidOutClip): KeyframeControls => ({
     clock,
@@ -1572,7 +2029,15 @@ export default function VideoEditor({
   );
 
   const addSticker = useCallback(
-    (stickerId: string) => addOverlay({ ...baseOverlay(3), kind: "sticker", stickerId }),
+    (stickerId: string) => {
+      const loop = getStickerDef(stickerId)?.loop;
+      addOverlay({
+        ...baseOverlay(3),
+        kind: "sticker",
+        stickerId,
+        ...(loop ? { loop } : {}),
+      });
+    },
     [addOverlay, baseOverlay]
   );
 
@@ -1637,7 +2102,7 @@ export default function VideoEditor({
   /** Imports a video as a picture-in-picture layer at the playhead: same
    * browser decode check and server screening as the main import. */
   const uploadVideoLayer = useCallback(
-    async (file: File, keepTool = false): Promise<boolean> => {
+    async (file: File, keepTool = false, cover = false): Promise<boolean> => {
       if (!file.type.startsWith("video/")) {
         say("Please choose a video file (MP4, MOV or WebM).");
         return false;
@@ -1664,8 +2129,10 @@ export default function VideoEditor({
         };
         addSource(src);
         const aspect = canvasSize.width / canvasSize.height;
-        // 40% of the canvas on the video's long side, like an image layer.
-        const width = src.width / src.height > aspect ? 0.4 : (0.4 * (src.width / src.height)) / aspect;
+        // 40% of the canvas on the video's long side, like an image layer;
+        // `cover`: filling the canvas (a stock cutaway over the main video).
+        const ratio = src.width / src.height / aspect;
+        const width = cover ? Math.max(1, ratio) : ratio > 1 ? 0.4 : 0.4 * ratio;
         const tab = toolRef.current;
         addOverlay({ ...baseOverlay(meta.duration), width, kind: "video", sourceId: src.id, offset: 0, volume: 1 });
         if (keepTool) setTool(tab);
@@ -1728,56 +2195,64 @@ export default function VideoEditor({
     return { language: res.language, words: res.words, total: lay.total };
   }, [lay, project, sources, captionOpts.language, captionOpts.hint, captionOpts.accurate, captionOpts.keepEnglish]);
 
-  const runCaptions = useCallback(async () => {
+  const runCaptions = useCallback(async (): Promise<string> => {
     setPlaying(false);
     setCaptioning(true);
     try {
       const transcript = await transcribeTimeline();
       if (!transcript) {
         say("There's no sound in your clips to caption.");
-        return;
+        return "There's no sound in the clips to caption.";
       }
       const chunks = groupWords(transcript.words, captionOpts.maxWords, lineCharsFor(canvasSize), lay.total);
       if (chunks.length === 0) {
         say("No speech was found in your clips.");
-        return;
+        return "No speech was found.";
       }
+      learnChoice("captions", String(captionOpts.style));
       const caps = captionOverlays(chunks, captionOpts.style, captionOpts.y, captionOpts.look);
       // One undo step; regenerating replaces earlier captions. The words
       // are kept too, for editing by text (Transcript).
       apply((p) => ({ ...p, overlays: [...p.overlays.filter((o) => !o.caption), ...caps], transcript }));
       say(`Added ${caps.length} captions. Fix any word in Edit text.`);
+      return `Added ${caps.length} captions (the transcript has ${transcript.words.length} words).`;
     } catch (e) {
       if ((e as Error)?.name === "AbortError") {
         say("Captioning cancelled. Nothing was changed.");
-        return;
+        return "Captioning was cancelled.";
       }
       console.error("[captions]", e);
-      say(e instanceof ApiError ? e.message : "Captioning failed. Check your connection and try again.");
+      const m = e instanceof ApiError ? e.message : "Captioning failed. Check your connection and try again.";
+      say(m);
+      return m;
     } finally {
       setBusy(null);
       setCaptioning(false);
     }
   }, [transcribeTimeline, captionOpts, canvasSize, lay.total, apply, say]);
 
-  const runTranscript = useCallback(async () => {
+  const runTranscript = useCallback(async (): Promise<string> => {
     setPlaying(false);
     setCaptioning(true);
     try {
       const transcript = await transcribeTimeline();
       if (!transcript) {
         say("There's no sound in your clips to transcribe.");
-        return;
+        return "There's no sound in the clips to transcribe.";
       }
       apply((p) => ({ ...p, transcript }));
-      say(transcript.words.length ? `Transcribed ${transcript.words.length} words.` : "No speech was found in your clips.");
+      const m = transcript.words.length ? `Transcribed ${transcript.words.length} words.` : "No speech was found in your clips.";
+      say(m);
+      return m;
     } catch (e) {
       if ((e as Error)?.name === "AbortError") {
         say("Transcribing cancelled. Nothing was changed.");
-        return;
+        return "Transcribing was cancelled.";
       }
       console.error("[transcript]", e);
-      say(e instanceof ApiError ? e.message : "Transcribing failed. Check your connection and try again.");
+      const m = e instanceof ApiError ? e.message : "Transcribing failed. Check your connection and try again.";
+      say(m);
+      return m;
     } finally {
       setBusy(null);
       setCaptioning(false);
@@ -1930,12 +2405,13 @@ export default function VideoEditor({
 
   /** Adds an audio file as a track at `at` (default: the playhead). */
   const uploadAudio = useCallback(
-    async (file: File, at?: number) => {
+    async (file: File, at?: number, made?: Partial<AudioClip>) => {
       if (!file.type.startsWith("audio/")) {
         say("Please choose an audio file (MP3, WAV, M4A, AAC or OGG).");
         return;
       }
-      if (file.size > MAX_AUDIO_BYTES) {
+      // Music made here can be long WAVs; the limit is for uploads.
+      if (!made && file.size > MAX_AUDIO_BYTES) {
         say("That audio file is over the 50MB limit.");
         return;
       }
@@ -1957,6 +2433,7 @@ export default function VideoEditor({
           fadeIn: 0,
           fadeOut: 0,
           muted: false,
+          ...made,
         };
         apply((p) => ({ ...p, audio: [...p.audio, clip] }));
         setTool(null);
@@ -1970,6 +2447,95 @@ export default function VideoEditor({
     },
     [addSource, apply, clock, lay.total, say]
   );
+
+  // --- music made on this device (musicGen.ts) and cutting to the beat (beatSync.ts)
+  const [makingMusic, setMakingMusic] = useState(false);
+  const makeMusic = useCallback(
+    async (style: MusicStyle, seed: number): Promise<string> => {
+      if (lay.total < MIN_MUSIC_SECONDS) {
+        say("Add some video first: the music is made as long as the video.");
+        return "There's no video to make music for.";
+      }
+      learnChoice("music", style);
+      setMakingMusic(true);
+      try {
+        const plan = planSong(style, lay.total, seed);
+        const file = await renderMusic(plan);
+        await uploadAudio(file, 0, {
+          label: `${MUSIC_STYLES[style].label} music`,
+          captions: "music",
+          beats: { bpm: Math.round(plan.bpm * 100) / 100, times: plan.beats },
+        });
+        say(`${MUSIC_STYLES[style].label} music added: ${Math.round(plan.bpm)} BPM, its beats marked. Select it to cut your clips to the beat.`);
+        return `Added ${MUSIC_STYLES[style].label} music, ${Math.round(plan.bpm)} BPM, as long as the edit, beats marked.`;
+      } catch {
+        say("The music couldn't be made in this browser.");
+        return "The music couldn't be made.";
+      } finally {
+        setMakingMusic(false);
+      }
+    },
+    [lay.total, say, uploadAudio]
+  );
+  const syncCutsToBeats = useCallback(
+    (audioId: string, every: BeatEvery, p: Project = project): string => {
+      const a = p.audio.find((x) => x.id === audioId);
+      if (!a?.beats) return "That track has no marked beats.";
+      learnChoice("beat", every);
+      const r = cutToBeats(p, lay.fps, trackBeats(a, every), sources);
+      if (r.moved === 0) {
+        const m = "No cuts could be moved onto a beat: the music doesn't play under them, or the clips have no video to spare.";
+        say(m);
+        return m;
+      }
+      apply(() => r.project);
+      const m = `${r.moved} cut${r.moved === 1 ? "" : "s"} moved onto the beat${r.kept ? `; ${r.kept} left where ${r.kept === 1 ? "it was" : "they were"}` : ""}.`;
+      say(`${m} Undo puts them back.`);
+      return m;
+    },
+    [apply, lay.fps, project, say, sources]
+  );
+
+  // --- the editing assistant (useAssistant.tsx) ------------------------------------
+  const assistantActions: AssistantActions = useMemo(
+    () => ({
+      transcribe: runTranscript,
+      captions: runCaptions,
+      makeMusic: (style) => makeMusic((style in MUSIC_STYLES ? style : "upbeat") as MusicStyle, Math.floor(Math.random() * 1000) + 1),
+      cutToBeat: async (every) => {
+        const p = projectNow.current;
+        const a = p.audio.find((x) => x.beats);
+        return a ? syncCutsToBeats(a.id, every, p) : "No audio track has marked beats. Make music, or select a music track and use Find the beat.";
+      },
+      switchCameras: (wide) => switchBySpeakerRef.current(wide),
+      seek: (t) => seek(t),
+      undo: () => undo(),
+    }),
+    [runTranscript, runCaptions, makeMusic, syncCutsToBeats, seek, undo]
+  );
+  const switchBySpeakerRef = useRef<(wide: boolean) => Promise<string>>(async () => "Not ready.");
+  const selectionText = selectedClip
+    ? `clip ${selectedClip.index + 1}`
+    : selection?.kind === "overlay"
+      ? "a layer"
+      : selection?.kind === "audio"
+        ? "an audio track"
+        : null;
+  const assistant = useAssistant({
+    project,
+    lay,
+    sources,
+    canvasSize,
+    clock,
+    selectionLabel: selectionText,
+    apply,
+    beginGesture,
+    endGesture,
+    actions: assistantActions,
+  });
+  useEffect(() => {
+    noteUndoRef.current = assistant.noteUndo;
+  }, [assistant.noteUndo]);
 
   // --- voiceover: records the mic while the timeline plays from the
   // playhead; the take lands as an audio track where recording started.
@@ -2228,8 +2794,17 @@ export default function VideoEditor({
       audioId: string,
       strength: number,
       repair = false,
-      extra: { wind?: boolean; mouth?: boolean; echo?: number; isolate?: boolean } = {},
-      run: { signal?: AbortSignal; onProgress?: (stage: CleanStage, value: number) => void } = {}
+      extra: {
+        wind?: boolean;
+        mouth?: boolean;
+        echo?: number;
+        isolate?: boolean;
+        removeVoice?: boolean;
+      } = {},
+      run: {
+        signal?: AbortSignal;
+        onProgress?: (stage: CleanStage, value: number) => void;
+      } = {}
     ): Promise<boolean> => {
       const a = project.audio.find((x) => x.id === audioId);
       const src = a && sources[a.sourceId];
@@ -2261,6 +2836,7 @@ export default function VideoEditor({
           extra.wind && "wind and rumble cut",
           extra.echo && "echo reduced",
           extra.isolate && "background removed",
+          extra.removeVoice && "voice removed",
         ].filter(Boolean) as string[];
         const sentence = what.length ? what.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Cleaned";
         say(`${sentence}${parts > 1 ? ` on all ${parts} parts of this track` : ""}. Switch to Original in the panel to compare; undo removes it.`);
@@ -2274,6 +2850,384 @@ export default function VideoEditor({
         say(e instanceof Error && e.message ? e.message : "This track's noise couldn't be reduced.");
         return false;
       } finally {
+        setCleaningTrack(null);
+      }
+    },
+    [project.audio, sources, apply, say, addSource]
+  );
+
+  /** Text to speech: the script said in a voice from the project (tts.ts),
+   * added as an audio track at the playhead. */
+  const [speaking, setSpeaking] = useState(false);
+  const [appliedTemplate, setAppliedTemplate] = useState<string | null>(null);
+  const [mcSyncing, setMcSyncing] = useState(false);
+  /** Multicam (multicam.ts): `next` with its angle layers rebuilt. */
+  const withAngles = useCallback(
+    (next: Project) => {
+      const aspectOf = (id: string) => (sources[id]?.height ? sources[id].width / sources[id].height : 16 / 9);
+      return withMulticamLayers(next, layout(next, lay.fps), canvasSize.width / canvasSize.height, aspectOf, newId);
+    },
+    [sources, lay.fps, canvasSize]
+  );
+  /** Turns a video layer into a camera angle, synced to the main camera by sound. */
+  const addAngle = useCallback(
+    async (overlayId: string) => {
+      const o = project.overlays.find((x) => x.id === overlayId);
+      const mainId = project.multicam?.mainSourceId ?? project.clips[0]?.sourceId;
+      const main = mainId ? sources[mainId] : undefined;
+      const cam = o?.kind === "video" ? sources[o.sourceId] : undefined;
+      if (!o || o.kind !== "video" || !main || !cam) return;
+      setMcSyncing(true);
+      setBusy("Syncing the cameras by their sound…");
+      try {
+        const RATE = 8000;
+        const [a, b] = await Promise.all([decodeSourceAudio(main, RATE, 1), decodeSourceAudio(cam, RATE, 1)]);
+        if (!a || !b || a === "too_large" || b === "too_large") {
+          say("The cameras' sound couldn't be read here, so they can't be synced.");
+          return;
+        }
+        const ea = syncEnvelope(a.getChannelData(0), RATE);
+        const eb = syncEnvelope(b.getChannelData(0), RATE);
+        const { seconds, confidence } = audioOffset(ea, eb, Math.min(600, Math.max(a.duration, b.duration)));
+        const label = o.name || sourceName(cam).replace(/\.[^.]+$/, "") || "Camera";
+        apply((p) => {
+          const mc = p.multicam ?? {
+            mainSourceId: mainId!,
+            angles: [],
+            cuts: [],
+          };
+          const next = {
+            ...p,
+            overlays: p.overlays.filter((x) => x.id !== overlayId),
+            multicam: {
+              ...mc,
+              angles: [
+                ...mc.angles,
+                {
+                  sourceId: o.sourceId,
+                  label,
+                  delta: Math.round(seconds * 1000) / 1000,
+                },
+              ],
+            },
+          };
+          return withAngles(next);
+        });
+        say(
+          confidence < 1.3
+            ? `Added ${label}, but its sound didn't clearly match the main camera's: check that they line up.`
+            : `Added ${label}, synced by sound (${seconds >= 0 ? "+" : ""}${seconds.toFixed(2)} s). Cut to it at the playhead.`
+        );
+      } catch (e) {
+        console.error("[multicam]", e);
+        say("The cameras couldn't be synced.");
+      } finally {
+        setBusy(null);
+        setMcSyncing(false);
+      }
+    },
+    [project, sources, apply, say, withAngles]
+  );
+  /** Multicam cuts to whoever is speaking, from each camera's own sound
+   * (speakerSwitch.ts). Returns what happened, for the assistant too. */
+  const [mcSwitching, setMcSwitching] = useState(false);
+  const switchBySpeaker = useCallback(
+    async (wide: boolean): Promise<string> => {
+      const mc = project.multicam;
+      const main = mc ? sources[mc.mainSourceId] : undefined;
+      if (!mc || !main || mc.angles.length === 0) {
+        const m = "Add at least one more camera in Canvas > Multicam first.";
+        say(m);
+        return m;
+      }
+      setMcSwitching(true);
+      setBusy("Listening to each camera…");
+      try {
+        const RATE = 8000;
+        const cams = [
+          { angle: -1, delta: 0, src: main },
+          ...mc.angles.map((a, i) => ({
+            angle: i,
+            delta: a.delta,
+            src: sources[a.sourceId],
+          })),
+        ];
+        const sounds: CameraSound[] = [];
+        for (const c of cams) {
+          if (!c.src) continue;
+          const buf = await decodeSourceAudio(c.src, RATE, 1);
+          if (!buf || buf === "too_large") continue;
+          sounds.push({
+            angle: c.angle,
+            delta: c.delta,
+            levels: levelEnvelope(buf.getChannelData(0), RATE),
+          });
+        }
+        if (sounds.length < 2) {
+          const m = "The cameras' sound couldn't be read, so there's nothing to tell the speakers apart by.";
+          say(m);
+          return m;
+        }
+        const r = speakerCuts(lay, mc, sounds, { ...DEFAULT_SWITCH, wide });
+        if (r.shared) {
+          const m = "The cameras all hear the same sound (one shared microphone), so who speaks can't be told apart. Cut by hand at the playhead.";
+          say(m);
+          return m;
+        }
+        if (r.cuts.length === 0) {
+          const m = "No one clearly led at any point, so no cuts were made.";
+          say(m);
+          return m;
+        }
+        apply((p) => {
+          if (!p.multicam) return p;
+          let next: Multicam = { ...p.multicam, cuts: [] };
+          for (const c of r.cuts) next = setCut(next, c.t, c.angle);
+          return withAngles({ ...p, multicam: next });
+        });
+        const m = `Made ${Math.max(0, r.cuts.length - 1)} switch${r.cuts.length === 2 ? "" : "es"} following who speaks (someone clearly led ${Math.round(r.covered * 100)}% of the time).`;
+        say(`${m} Undo puts the old cuts back.`);
+        return m;
+      } catch (e) {
+        console.error("[multicam] speaker switch", e);
+        const m = "The cameras couldn't be analysed.";
+        say(m);
+        return m;
+      } finally {
+        setBusy(null);
+        setMcSwitching(false);
+      }
+    },
+    [project.multicam, sources, lay, apply, say, withAngles]
+  );
+  useEffect(() => {
+    switchBySpeakerRef.current = switchBySpeaker;
+  }, [switchBySpeaker]);
+  const sayScript = useCallback(
+    async (script: string, from: string, target: string, quality: "fast" | "accurate" | "auto") => {
+      if (!script.trim()) return;
+      const at = clock.get();
+      const abort = new AbortController();
+      setPlaying(false);
+      setSpeaking(true);
+      const language = dubLanguageLabel(target);
+      const label = (stage: string, v: number) => {
+        const pct = v > 0 ? ` ${Math.round(v * 100)}%` : "";
+        if (stage === "prepare") return "Preparing the voice sample…";
+        if (stage === "download") return `Downloading voice files (first time only)…${pct}`;
+        if (stage === "separate") return `Separating the voice from the background…${pct}`;
+        if (stage === "voice") return "Learning the voice…";
+        return `Speaking in ${language}…${pct}`;
+      };
+      setBusy(label("prepare", 0));
+      try {
+        const { file } = await speakScript(
+          script,
+          from === "video" ? { kind: "video" } : { kind: "track", audioId: from },
+          lay,
+          project,
+          sources,
+          target,
+          quality === "auto" ? undefined : quality,
+          (stage, v) => setBusy(label(stage, v)),
+          abort.signal
+        );
+        setBusy(null);
+        await uploadAudio(file, at);
+        say("Added the voice as an audio track at the playhead. Select it to change its volume or trim it.");
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+        console.error("[tts]", e);
+        say(e instanceof ApiError ? e.message : "The voice couldn't be made. Try again.");
+      } finally {
+        setBusy(null);
+        setSpeaking(false);
+      }
+    },
+    [clock, lay, project, sources, say, uploadAudio]
+  );
+
+  // --- Script: a voiceover said line by line (ScriptPanel, script.ts) ---
+  const projectRef = useRef(project);
+  useEffect(() => {
+    projectRef.current = project;
+  }, [project]);
+  const [scriptProgress, setScriptProgress] = useState<ScriptProgress | null>(null);
+  const scriptAbort = useRef<AbortController | null>(null);
+  /** Audio clips a script line was said into: not offered as voices. */
+  const scriptClipIds = useMemo(() => new Set((project.script?.lines ?? []).map((l) => l.audioId).filter(Boolean)), [project.script]);
+  const ttsVoices = useMemo(
+    () => [
+      ...(lay.clips.some((c) => sources[c.clip.sourceId]?.hasAudio) ? [{ value: "video", label: "The video's speaker" }] : []),
+      ...project.audio.filter((a) => !a.dub && !scriptClipIds.has(a.id)).map((a) => ({ value: a.id, label: a.label })),
+    ],
+    [lay.clips, sources, project.audio, scriptClipIds]
+  );
+  const scriptOf = (p: Project) => p.script ?? { ...EMPTY_SCRIPT, voice: ttsVoices[0]?.value ?? "video" };
+  const sayScriptLines = useCallback(
+    async (ids: string[]) => {
+      if (!ids.length) return;
+      const abort = new AbortController();
+      scriptAbort.current = abort;
+      setPlaying(false);
+      let cut = 0;
+      try {
+        for (let n = 0; n < ids.length; n++) {
+          const id = ids[n];
+          const p = projectRef.current;
+          const s = p.script;
+          const line = s?.lines.find((l) => l.id === id);
+          if (!s || !line || !line.text.trim()) continue;
+          setScriptProgress({ lineId: id, done: n, total: ids.length });
+          const at = sayAt(s, p.audio, id);
+          const language = dubLanguageLabel(s.language);
+          const { file } = await speakScript(
+            line.text.trim(),
+            s.voice === "video" ? { kind: "video" } : { kind: "track", audioId: s.voice },
+            lay,
+            p,
+            sources,
+            s.language,
+            !s.quality || s.quality === "auto" || s.language !== "en" ? undefined : s.quality,
+            (stage, v) =>
+              setBusy(
+                stage === "download"
+                  ? `Downloading voice files (first time only)… ${Math.round(v * 100)}%`
+                  : stage === "speak"
+                    ? `Line ${n + 1} of ${ids.length}: speaking in ${language}…`
+                    : `Line ${n + 1} of ${ids.length}: learning the voice…`
+              ),
+            abort.signal
+          );
+          setBusy(null);
+          const url = URL.createObjectURL(file);
+          const duration = await loadAudioMeta(url);
+          const src: MediaSource = { id: newId("snd"), kind: "audio", file, url, duration, width: 0, height: 0, fps: 0, hasAudio: true };
+          addSource(src);
+          const start = Math.min(at, Math.max(0, lay.total - 0.5));
+          const room = Math.max(0.5, lay.total - start);
+          if (duration > room + 0.05) cut++;
+          const clipId = newId("aud");
+          const index = s.lines.findIndex((l) => l.id === id) + 1;
+          apply((cur) => {
+            const sc = cur.script;
+            if (!sc) return cur;
+            const old = sc.lines.find((l) => l.id === id)?.audioId;
+            const clip: AudioClip = {
+              id: clipId,
+              sourceId: src.id,
+              label: `Script ${index}`,
+              start,
+              offset: 0,
+              duration: Math.min(duration, room),
+              volume: 1,
+              fadeIn: 0,
+              fadeOut: 0,
+              muted: false,
+              captions: "speech",
+            };
+            return {
+              ...cur,
+              audio: [...cur.audio.filter((a) => a.id !== old), clip],
+              script: { ...sc, lines: sc.lines.map((l) => (l.id === id ? { ...l, at: start, audioId: clipId, said: line.text.trim() } : l)) },
+            };
+          });
+        }
+        say(
+          cut
+            ? `Done. ${cut} line${cut === 1 ? " runs" : "s run"} past the end of the video and ${cut === 1 ? "was" : "were"} cut short.`
+            : `Said ${ids.length} line${ids.length === 1 ? "" : "s"}. Each is its own audio clip on the timeline.`
+        );
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+        console.error("[script]", e);
+        say(e instanceof ApiError ? e.message : "The voice couldn't be made. Try again.");
+      } finally {
+        setBusy(null);
+        setScriptProgress(null);
+        scriptAbort.current = null;
+      }
+    },
+    [lay, sources, addSource, apply, say]
+  );
+
+  /** Splits an audio track into its voice and the rest (music, sound): the
+   * track plays only the voice (a cleanup copy, mix.ts), and a new track
+   * with the rest is added under it, part for part. One undo step; the
+   * engine separates once and reuses it for the second stem. */
+  const splitVoiceMusic = useCallback(
+    async (audioId: string) => {
+      const a = project.audio.find((x) => x.id === audioId);
+      const src = a && sources[a.sourceId];
+      if (!a || !src) return;
+      const duration = src.duration > 0 ? src.duration : a.offset + a.duration;
+      setPlaying(false);
+      setCleaningTrack(audioId);
+      const STAGE: Record<CleanStage, string> = {
+        download: "Downloading the voice separation model",
+        separate: "Separating voice and music",
+        echo: "Removing echo",
+      };
+      const onProgress = (stage: CleanStage, v: number) => setBusy(`${STAGE[stage]}… ${Math.round(v * 100)}%`);
+      setBusy("Separating voice and music…");
+      try {
+        const input = sourceInput(src);
+        const voice = await cleanAudio(input, 0, duration, { denoise: 0, level: false, isolate: true }, undefined, onProgress);
+        const music = await cleanAudio(input, 0, duration, { denoise: 0, level: false, removeVoice: true }, undefined, onProgress);
+        const base = sourceName(src).replace(/\.[^.]+$/, "");
+        const make = (blob: Blob, name: string): MediaSource => {
+          const file = new File([blob], `${name}-${base}.m4a`, {
+            type: "audio/mp4",
+          });
+          return {
+            id: newId("snd"),
+            kind: "audio",
+            file,
+            url: URL.createObjectURL(file),
+            duration,
+            width: 0,
+            height: 0,
+            fps: 0,
+            hasAudio: true,
+          };
+        };
+        const voiceSrc = make(voice.blob, "voice");
+        const musicSrc = make(music.blob, "music");
+        addSource(voiceSrc);
+        addSource(musicSrc);
+        apply((p) => {
+          const parts = p.audio.filter((x) => x.sourceId === a.sourceId);
+          const rest: AudioClip[] = parts.map((x) => ({
+            id: newId("aud"),
+            sourceId: musicSrc.id,
+            label: `${x.label} · music`,
+            start: x.start,
+            offset: x.offset,
+            duration: x.duration,
+            volume: Math.min(2, x.volume * music.gain),
+            fadeIn: x.fadeIn,
+            fadeOut: x.fadeOut,
+            muted: x.muted,
+            captions: "music",
+            ...(x.envelope ? { envelope: x.envelope } : {}),
+          }));
+          const audio = p.audio.map((x) =>
+            x.sourceId === a.sourceId
+              ? withCleanup(x, voiceSrc.id, 0, {
+                  gain: voice.gain,
+                  isolate: true,
+                })
+              : x
+          );
+          return { ...p, audio: [...audio, ...rest] };
+        });
+        say("Split into the voice (this track) and the music and other sound (a new track). Undo puts it back.");
+      } catch (e) {
+        if ((e as Error)?.name === "AbortError") return;
+        console.error("[editor] voice and music split failed", e);
+        say(e instanceof Error && e.message ? e.message : "This track couldn't be split into voice and music.");
+      } finally {
+        setBusy(null);
         setCleaningTrack(null);
       }
     },
@@ -2447,7 +3401,16 @@ export default function VideoEditor({
 
   const addEffect = useCallback(
     (type: EffectType) => {
-      const e: EffectClip = { id: newId("fx"), type, ...placeAt(2), intensity: 50 };
+      const e: EffectClip =
+        type === "adjust"
+          ? {
+              id: newId("fx"),
+              type,
+              ...placeAt(5),
+              intensity: 100,
+              look: { ...DEFAULT_LOOK, filter: "cinematic", intensity: 70 },
+            }
+          : { id: newId("fx"), type, ...placeAt(2), intensity: 50 };
       apply((p) => ({ ...p, effects: [...p.effects, e] }));
       setTool(null);
       setSelection({ kind: "effect", id: e.id });
@@ -2902,6 +3865,8 @@ export default function VideoEditor({
    * clips (and shown whole where it's spread too wide). */
   const reframeCopy = (copy: Project, format: BatchFormat): { project: Project; notes: string[] } => {
     if (format === "project" || !originalId) return { project: copy, notes: [] };
+    // Already that shape (a Studio video, reframed from its action): kept as framed.
+    if (copy.canvas.aspect === (format === "vertical" ? "9:16" : "1:1")) return { project: copy, notes: [] };
     const copyLay = layout(copy, lay.fps);
     const events = recordingEvents(recSource);
     const acts = recSource && events ? interactionTimeline(copyLay, recSource.id, events) : null;
@@ -3402,6 +4367,11 @@ export default function VideoEditor({
       <div className="ml-auto flex items-center gap-1.5 sm:gap-2">
         {phase === "edit" && (
           <>
+            {desktop && (
+              <ToolButton label="Project info and keyboard shortcuts" onClick={() => setShowProject((v) => !v)} active={showProject}>
+                <InfoIcon />
+              </ToolButton>
+            )}
             <ToolButton label={`Undo (${keys.mod}+Z)`} onClick={undo} disabled={!canUndo}>
               <UndoIcon />
             </ToolButton>
@@ -3416,6 +4386,11 @@ export default function VideoEditor({
               ? [
                   { label: "Projects", hint: "Back to your projects. This one is saved.", onClick: closeProject },
                   { label: "Save file", hint: "Save this project, with its videos, as one .wipeclip file", onClick: saveProjectFile },
+                  {
+                    label: buddyOn ? "Hide assistant buddy" : "Show assistant buddy",
+                    hint: "The little clapperboard that walks along the bottom of the editor",
+                    onClick: () => setBuddyOn((v) => !v),
+                  },
                 ]
               : []),
             ...(onRecord
@@ -3436,6 +4411,17 @@ export default function VideoEditor({
                     onClick: () => {
                       setPlaying(false);
                       onImageTools();
+                    },
+                  },
+                ]
+              : []),
+            ...(onStudio
+              ? [
+                  {
+                    label: "Gaming Highlights Studio",
+                    onClick: () => {
+                      setPlaying(false);
+                      onStudio();
                     },
                   },
                 ]
@@ -3758,8 +4744,8 @@ export default function VideoEditor({
                         Open a project file (.{PROJECT_FILE_EXT})
                       </button>
                     </p>
-                    {(onRecord || onImageTools) && (
-                      <div className={`mt-3 grid gap-3 ${onRecord && onImageTools ? "sm:grid-cols-2" : ""}`}>
+                    {(onRecord || onImageTools || onStudio) && (
+                      <div className={`mt-3 grid gap-3 ${[onRecord, onImageTools, onStudio].filter(Boolean).length > 1 ? "sm:grid-cols-2" : ""}`}>
                         {onRecord && (
                           <button
                             type="button"
@@ -3772,6 +4758,20 @@ export default function VideoEditor({
                             <span className="min-w-0">
                               <span className="block text-sm font-semibold text-foreground">Record your screen</span>
                               <span className="block truncate text-xs text-muted">Capture, then edit right here</span>
+                            </span>
+                          </button>
+                        )}
+                        {onStudio && (
+                          <button type="button" onClick={onStudio} className="btn-secondary flex items-center gap-3 rounded-2xl px-4 py-3 text-left">
+                            <span
+                              className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-amber-500/15 text-amber-600 dark:text-amber-300"
+                              aria-hidden
+                            >
+                              <SparkleIcon width={16} height={16} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-foreground">Gaming Highlights Studio</span>
+                              <span className="block truncate text-xs text-muted">Find the best moments in long gameplay videos</span>
                             </span>
                           </button>
                         )}
@@ -3851,7 +4851,10 @@ export default function VideoEditor({
         look={lookClip.look}
         clipLabel={`Clip ${(selectedClip?.index ?? 0) + 1}`}
         thumb={thumbs[lookClip.sourceId]?.urls[Math.floor((thumbs[lookClip.sourceId]?.urls.length ?? 1) / 2)]}
-        onChange={(look: Look) => apply((p) => updateClip(p, lookClip.id, { look }))}
+        onChange={(look: Look) => {
+          if (look.filter !== lookClip.look.filter) learnChoice("filter", look.filter);
+          apply((p) => updateClip(p, lookClip.id, { look }));
+        }}
         onApplyAll={() => {
           apply((p) => ({ ...p, clips: p.clips.map((c) => ({ ...c, look: lookClip.look })) }));
           say("Applied to all clips.");
@@ -3861,6 +4864,7 @@ export default function VideoEditor({
         premiumLocked={premiumLocked}
         onImportLut={(file) => void importLut(lookClip.id, file)}
         strength={selectedClip && <LookStrength laid={selectedClip} clock={clock} apply={apply} gesture={gesture} />}
+        scopes={selectedClip && <Scopes src={sources[selectedClip.clip.sourceId]} laid={selectedClip} look={lookClip.look} clock={clock} />}
       />
     );
   } else if (tool === "text") {
@@ -3869,8 +4873,14 @@ export default function VideoEditor({
     toolPanel = (
       <ElementsPanel
         onAddSticker={addSticker}
+        onAddShape={tutorial.panelProps.onAddShape}
         onUploadImage={(f) => void uploadImage(f)}
         onUploadVideo={(f) => void uploadVideoLayer(f)}
+        onAddStock={async (file, item) => {
+          if (item.kind === "video") await uploadVideoLayer(file, true, true);
+          else await uploadImage(file);
+        }}
+        onOpenLayout={() => setTool("layout")}
         onClose={() => setTool(null)}
       />
     );
@@ -3896,6 +4906,11 @@ export default function VideoEditor({
             .then((f) => uploadAudio(f))
             .catch(() => say("That sound couldn't be made in this browser."))
         }
+        music={{
+          seconds: lay.total,
+          busy: makingMusic,
+          onMake: (style, seed) => void makeMusic(style, seed),
+        }}
         onSelect={(id) => select({ kind: "audio", id })}
         onClose={() => {
           void endVoiceover(false);
@@ -3909,6 +4924,20 @@ export default function VideoEditor({
           onStop: () => void endVoiceover(),
           onCancel: () => void endVoiceover(false),
         }}
+        tts={
+          IS_DESKTOP
+            ? {
+                voices: [
+                  ...(lay.clips.some((c) => sources[c.clip.sourceId]?.hasAudio) ? [{ value: "video", label: "The video's speaker" }] : []),
+                  ...project.audio.filter((a) => !a.dub).map((a) => ({ value: a.id, label: a.label })),
+                ],
+                languages: DUB_TO,
+                busy: speaking,
+                onSpeak: (script, from, target, quality) => void sayScript(script, from, target, quality),
+              }
+            : undefined
+        }
+        onOpenScript={IS_DESKTOP ? () => setTool("script") : undefined}
       />
     );
   } else if (tool === "effects") {
@@ -3917,11 +4946,54 @@ export default function VideoEditor({
     toolPanel = (
       <CanvasPanel
         canvas={project.canvas}
-        onChange={(canvas) => apply((p) => ({ ...p, canvas }))}
+        onChange={(canvas) => {
+          if (canvas.aspect !== project.canvas.aspect) learnChoice("aspect", canvas.aspect);
+          apply((p) => ({ ...p, canvas }));
+        }}
         onUploadBackground={(f) => void uploadBackground(f)}
         onClose={() => setTool(null)}
         gesture={gesture}
         onPreset={originalId ? applyPreset : undefined}
+      />
+    );
+  } else if (tool === "script") {
+    const sc = scriptOf(project);
+    toolPanel = (
+      <ScriptPanel
+        script={sc}
+        audio={project.audio}
+        clock={clock}
+        voices={ttsVoices}
+        languages={DUB_TO}
+        progress={scriptProgress}
+        newId={() => newId("line")}
+        onChange={(next) => apply((p) => ({ ...p, script: next }))}
+        onSay={(ids) => void sayScriptLines(ids)}
+        onCancel={() => scriptAbort.current?.abort()}
+        onSeek={seek}
+        onMoveLine={(id) => {
+          const t = Math.round(clock.get() * 100) / 100;
+          apply((p) => {
+            const s = p.script;
+            const line = s?.lines.find((l) => l.id === id);
+            if (!s || !line) return p;
+            const clip = lineClip(line, p.audio);
+            return {
+              ...p,
+              audio: clip ? p.audio.map((a) => (a.id === clip.id ? { ...a, start: t } : a)) : p.audio,
+              script: { ...s, lines: s.lines.map((l) => (l.id === id ? { ...l, at: t } : l)) },
+            };
+          });
+        }}
+        onDeleteLine={(id) =>
+          apply((p) => {
+            const s = p.script;
+            const line = s?.lines.find((l) => l.id === id);
+            if (!s || !line) return p;
+            return { ...p, audio: p.audio.filter((a) => a.id !== line.audioId), script: { ...s, lines: s.lines.filter((l) => l.id !== id) } };
+          })
+        }
+        onClose={() => setTool(null)}
       />
     );
   } else if (tool === "transcript") {
@@ -4002,7 +5074,17 @@ export default function VideoEditor({
             // Typed text follows the captions' letter case (Style).
             const upper = captionUpper(captionOpts.style, captionOpts.look);
             const fixed = patch.text !== undefined && upper ? { ...patch, text: patch.text.toUpperCase() } : patch;
-            return { ...p, overlays: p.overlays.map((o) => (o.id === id && o.kind === "text" && o.caption ? editCaption(o, fixed) : o)) };
+            const overlays = p.overlays.map((o) => (o.id === id && o.kind === "text" && o.caption ? editCaption(o, fixed) : o));
+            // The Transcript tab reads the corrected words too.
+            return {
+              ...p,
+              overlays,
+              ...(p.transcript
+                ? {
+                    transcript: syncTranscript(p.transcript, p.overlays, overlays),
+                  }
+                : {}),
+            };
           })
         }
         onDeleteCaption={(id) => {
@@ -4024,7 +5106,19 @@ export default function VideoEditor({
         onReplaceAll={(find, raw, matchCase) => {
           const replace = captionUpper(captionOpts.style, captionOpts.look) ? raw.toUpperCase() : raw;
           const res = replaceInCaptions(project.overlays, find, replace, matchCase);
-          if (res.changed) apply((p) => ({ ...p, overlays: replaceInCaptions(p.overlays, find, replace, matchCase).overlays }));
+          if (res.changed)
+            apply((p) => {
+              const { overlays } = replaceInCaptions(p.overlays, find, replace, matchCase);
+              return {
+                ...p,
+                overlays,
+                ...(p.transcript
+                  ? {
+                      transcript: syncTranscript(p.transcript, p.overlays, overlays),
+                    }
+                  : {}),
+              };
+            });
           return res.changed;
         }}
       />
@@ -4096,6 +5190,88 @@ export default function VideoEditor({
         }}
         onDelete={(id) => apply((p) => ({ ...p, overlays: p.overlays.filter((o) => o.id !== id || o.locked) }))}
         onOpenCaptions={() => openTab("captions")}
+        onAddElements={() => setTool("elements")}
+        onAddText={() => setTool("text")}
+        modKey={modKey()}
+        onClose={() => setTool(null)}
+      />
+    );
+  } else if (tool === "assistant") {
+    toolPanel = <AssistantPanel a={assistant} signedIn={isSignedIn} onSignIn={() => setShowSignIn(true)} onClose={() => setTool(null)} />;
+  } else if (tool === "find") {
+    toolPanel = (
+      <FindPanel
+        lay={lay}
+        project={project}
+        sources={sources}
+        onSeek={seek}
+        onMark={(t, label) =>
+          apply((p) => {
+            const r = addMarker(p.markers, t);
+            return {
+              ...p,
+              markers: r.markers.map((m) => (m.id === r.marker.id && r.added ? { ...m, label: label.slice(0, 40) } : m)),
+            };
+          })
+        }
+        onSelectRange={(from, to) => {
+          setRange({ in: from, out: to });
+          seek(from);
+          say(`Range ${formatTime(from, true)} to ${formatTime(to, true)}. Cut it, loop it or export it from the toolbar.`);
+        }}
+        onClose={() => setTool(null)}
+      />
+    );
+  } else if (tool === "multicam") {
+    const mc = project.multicam ?? null;
+    const mainId = mc?.mainSourceId ?? project.clips[0]?.sourceId;
+    toolPanel = (
+      <MulticamPanel
+        multicam={mc}
+        mainLabel={mainId && sources[mainId] ? sourceName(sources[mainId]) || "Main camera" : null}
+        candidates={project.overlays
+          .filter((o) => o.kind === "video" && !o.id.startsWith(`${MULTICAM_PREFIX}_`))
+          .map((o) => ({ id: o.id, label: layerName(o, sources) }))}
+        current={mc ? angleAt(mc, clock.get()) : -1}
+        syncing={mcSyncing}
+        onAddAngle={(id) => void addAngle(id)}
+        onRemoveAngle={(i) =>
+          apply((p) => {
+            if (!p.multicam) return p;
+            const angles = p.multicam.angles.filter((_, k) => k !== i);
+            const cuts = p.multicam.cuts
+              .filter((c) => c.angle !== i)
+              .map((c) => ({
+                ...c,
+                angle: c.angle > i ? c.angle - 1 : c.angle,
+              }));
+            return withAngles({
+              ...p,
+              multicam: { ...p.multicam, angles, cuts },
+            });
+          })
+        }
+        onCut={(angle) => {
+          const t = clock.get();
+          apply((p) => (p.multicam ? withAngles({ ...p, multicam: setCut(p.multicam, t, angle) }) : p));
+        }}
+        onClearCuts={() => apply((p) => (p.multicam ? withAngles({ ...p, multicam: { ...p.multicam, cuts: [] } }) : p))}
+        onRefresh={() => apply((p) => withAngles(p))}
+        onClose={() => setTool(null)}
+        onAutoSwitch={(wide) => void switchBySpeaker(wide)}
+        switching={mcSwitching}
+      />
+    );
+  } else if (tool === "templates") {
+    toolPanel = (
+      <TemplatesPanel
+        hasClips={project.clips.length > 0}
+        applied={appliedTemplate}
+        onApply={(t) => {
+          apply((p) => applyTemplate(p, lay.total, t, newId));
+          setAppliedTemplate(t.id);
+          say(`Applied the ${t.label} template. Double-click any text on the video to change it; undo takes it all back.`);
+        }}
         onClose={() => setTool(null)}
       />
     );
@@ -4127,7 +5303,10 @@ export default function VideoEditor({
       <TransitionPanel
         laid={laid}
         next={lay.clips[selectedTransition + 1]}
-        onChange={(transition) => apply((p) => updateClip(p, laid.clip.id, { transition }))}
+        onChange={(transition) => {
+          if (transition && transition.type !== laid.clip.transition?.type) learnChoice("transition", transition.type);
+          apply((p) => updateClip(p, laid.clip.id, { transition }));
+        }}
         onClose={() => setTool(null)}
         premiumLocked={premiumLocked}
       />
@@ -4139,6 +5318,7 @@ export default function VideoEditor({
   }
 
   let selPanel: React.ReactNode;
+  let idleProject = false;
   if (selection?.kind === "chapter" && tool !== "tutorial") {
     selPanel = <TutorialPanel {...tutorial.panelProps} />;
   } else if (selectedMask) {
@@ -4148,6 +5328,15 @@ export default function VideoEditor({
         total={lay.total}
         canFollow={!!recSource}
         canAnchor={!!selectedMask.sourceId || lay.clips.length > 0}
+        track={
+          motion.available
+            ? {
+                busy: motion.busy === `mask:${selectedMask.id}`,
+                onTrack: () => motion.trackMask(selectedMask),
+                onCancel: motion.cancel,
+              }
+            : undefined
+        }
         onChange={(patch) =>
           apply((p) => ({
             ...p,
@@ -4224,8 +5413,32 @@ export default function VideoEditor({
             onExtractAudio={() => extractAudio(selectedClip.clip.id)}
             onCleanAudio={IS_DESKTOP ? () => void cleanUpAudio(selectedClip.clip.id) : undefined}
             onOpenLook={() => openLook("filters")}
+            onLift={() => {
+              const s = sources[selectedClip.clip.sourceId];
+              const res = liftClipToLayer(
+                project,
+                lay,
+                selectedClip.clip.id,
+                s && s.height ? s.width / s.height : 16 / 9,
+                canvasSize.width / canvasSize.height
+              );
+              if (!res.ok) return say(res.error);
+              apply(() => res.project);
+              setSelection({ kind: "overlay", id: res.id });
+              say(`Moved to a layer row above the main track.${res.note ? ` ${res.note}` : ""} Undo puts it back.`);
+            }}
             gesture={gesture}
             keys={clipKeys(selectedClip)}
+            background={{
+              unsupported: clipMatteUnsupported(selectedClip.clip, selectedClipSrc, IS_DESKTOP, clipZoomed(selectedClip.clip)),
+              job: selectedClipMatteJob,
+              bgSource: null,
+              onPickImage: () => {},
+              onPickVideo: () => {},
+              onRetry: () => {
+                if (selectedClipSrc && selectedClip.clip.matte) ensureMatte(selectedClipSrc, selectedClip.clip.matte.detail).catch(() => {});
+              },
+            }}
             attrs={{
               onCopy: () => {
                 setClipAttrs(clipAttributes(selectedClip.clip));
@@ -4249,7 +5462,10 @@ export default function VideoEditor({
       <TransitionPanel
         laid={laid}
         next={lay.clips[selectedTransition + 1]}
-        onChange={(transition) => apply((p) => updateClip(p, laid.clip.id, { transition }))}
+        onChange={(transition) => {
+          if (transition && transition.type !== laid.clip.transition?.type) learnChoice("transition", transition.type);
+          apply((p) => updateClip(p, laid.clip.id, { transition }));
+        }}
         onClose={() => setSelection(null)}
         premiumLocked={premiumLocked}
       />
@@ -4303,6 +5519,13 @@ export default function VideoEditor({
         onDuplicate={duplicate}
         onDelete={deleteSelection}
         onRestack={(dir) => apply((p) => restackOverlay(p, selectedOverlay.id, dir))}
+        onToMain={() => {
+          const res = dropLayerToMain(project, lay.fps, selectedOverlay.id);
+          if (!res.ok) return say(res.error);
+          apply(() => res.project);
+          setSelection({ kind: "clip", id: res.id });
+          say("Moved into the main track at the layer's start. Undo puts it back.");
+        }}
         onClose={() => setSelection(null)}
         gesture={gesture}
         textAreaRef={textAreaRef}
@@ -4316,6 +5539,14 @@ export default function VideoEditor({
         soloed={solo.has(selectedAudio.id)}
         onSolo={() => onSolo(selectedAudio.id)}
         onCleanup={IS_DESKTOP ? (strength, repair) => void cleanTrack(selectedAudio.id, strength, repair) : undefined}
+        onStems={
+          IS_DESKTOP
+            ? (mode) =>
+                void (mode === "split"
+                  ? splitVoiceMusic(selectedAudio.id)
+                  : cleanTrack(selectedAudio.id, 0, false, mode === "voice" ? { isolate: true } : { removeVoice: true }))
+            : undefined
+        }
         cleaning={cleaningTrack === selectedAudio.id}
         sourceDuration={sources[selectedAudio.sourceId]?.duration ?? selectedAudio.offset + selectedAudio.duration}
         total={lay.total}
@@ -4330,6 +5561,7 @@ export default function VideoEditor({
         enhancing={enhancing === selectedAudio.id || (cleaningTrack === selectedAudio.id && enhancing !== null) || measureNext !== null}
         onDuck={() => void duckUnderSpeech(selectedAudio.id)}
         onBeats={() => void findBeats(selectedAudio.id)}
+        onCutToBeats={(every) => syncCutsToBeats(selectedAudio.id, every)}
         onSplit={split}
         onDuplicate={duplicate}
         onDelete={deleteSelection}
@@ -4344,6 +5576,7 @@ export default function VideoEditor({
         effect={selectedEffect}
         total={lay.total}
         onChange={(patch) => apply((p) => updateEffect(p, selectedEffect.id, patch))}
+        onLook={(look) => apply((p) => updateEffect(p, selectedEffect.id, { look }))}
         onDuplicate={duplicate}
         onDelete={deleteSelection}
         onClose={() => setSelection(null)}
@@ -4352,26 +5585,21 @@ export default function VideoEditor({
       />
     );
   } else {
+    idleProject = true;
     selPanel = (
-      <PanelShell title="Project">
-        <dl className="grid grid-cols-2 gap-3 text-xs">
+      <PanelShell title="Project" onClose={desktop ? () => setShowProject(false) : undefined}>
+        <dl className="grid grid-cols-4 divide-x divide-border rounded-lg border border-border bg-surface text-center text-[11px]">
           <Stat label="Length" value={formatTime(lay.total, true)} />
           <Stat label="Clips" value={String(project.clips.length)} />
           <Stat label="Canvas" value={project.canvas.aspect === "original" ? `${original.width}×${original.height}` : project.canvas.aspect} />
           <Stat label="Layers" value={String(project.overlays.length + project.audio.length + project.effects.length)} />
         </dl>
-        <div className="mt-5 space-y-2 text-xs text-muted">
-          <p className="font-semibold text-foreground">Getting started</p>
-          <p>Click a clip on the timeline to trim, move, speed up, grade, or AI-clean it.</p>
-          <p>Press S (or Split) to cut at the playhead. Split twice and delete the middle to remove a section.</p>
-          <p>Add text, music, stickers, images and effects from the toolbar. They appear on their own timeline tracks.</p>
-        </div>
-        <div className="mt-5 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-wrap gap-1.5">
           <ActionButton onClick={() => setTool("text")}>
-            <TextIcon width={14} height={14} /> Add text
+            <TextIcon width={14} height={14} /> Text
           </ActionButton>
           <ActionButton onClick={() => setTool("audio")}>
-            <MusicIcon width={14} height={14} /> Add music
+            <MusicIcon width={14} height={14} /> Music
           </ActionButton>
           {AI_CLEANUP_ENABLED && (
             <ActionButton onClick={openCleanup} tone="accent">
@@ -4379,19 +5607,71 @@ export default function VideoEditor({
             </ActionButton>
           )}
         </div>
-        <p className="mt-6 text-[11px] leading-relaxed text-muted">
-          Shortcuts: Space play/pause · S split · F freeze frame · T text · Delete remove · {keys.mod}+C / {keys.mod}+V copy/paste · {keys.mod}+D duplicate · ←/→ frame step (Shift:
-          1s) · {keys.alt}+←/→ move clip · {keys.mod}+Z / {keys.mod}+Shift+Z undo/redo
-        </p>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          Timeline: Q / W delete before / after the playhead · Shift+Delete delete and close the gap · Shift or {keys.mod}+click, or drag on an empty row, to
-          select several · {keys.mod}+A select all · {keys.mod}+G group / {keys.mod}+Shift+G ungroup · {keys.mod}+arrows move the selected layers on the canvas (Shift: further) · {keys.mod}+] / {keys.mod}+[ bring forward / send backward · Esc clear. Text, captions, music and effects move with the clip under them; ⛓ on the Video row turns that
-          off.
-        </p>
-        <p className="mt-2 text-[11px] leading-relaxed text-muted">
-          M marker · ↑/↓ previous / next cut or marker · I / O range in / out (then cut, loop or export it) · J back 1s · K pause · L play (again: faster) ·{" "}
-          {keys.alt}+drag a clip to slip it (another part of its video, same place) · {keys.alt}+drag a cut to roll it between two clips.
-        </p>
+        {IS_DESKTOP && (
+          <label
+            className="mt-3 flex items-center justify-between gap-3 rounded-lg border border-border px-3 py-2 text-xs font-medium text-foreground"
+            title="Plays small copies of big videos while you edit (made once on this computer). Exports always use the originals."
+          >
+            <span className="min-w-0 truncate">
+              Smooth 4K preview
+              {proxyProgress !== null && <span className="ml-1.5 font-normal text-muted">making copies… {Math.round(proxyProgress * 100)}%</span>}
+            </span>
+            <input type="checkbox" className="shrink-0 accent-[var(--accent)]" checked={proxiesOn} onChange={(e) => toggleProxies(e.target.checked)} />
+          </label>
+        )}
+        <details className="group mt-3 rounded-lg border border-border">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            Getting started
+            <ChevronRightIcon width={14} height={14} className="text-muted transition-transform group-open:rotate-90" />
+          </summary>
+          <ul className="list-disc space-y-1 border-t border-border py-2 pl-7 pr-3 text-[11px] leading-relaxed text-muted">
+            <li>Click a clip on the timeline to trim, move, speed up, grade or clean it.</li>
+            <li>Split twice and delete the middle to remove a section.</li>
+            <li>Text, music, stickers and effects land on their own tracks and follow the clip under them (⛓ on the Video row turns that off).</li>
+          </ul>
+        </details>
+        <details className="group mt-2 rounded-lg border border-border">
+          <summary className="flex cursor-pointer list-none items-center justify-between px-3 py-2 text-xs font-semibold text-foreground [&::-webkit-details-marker]:hidden">
+            Keyboard shortcuts
+            <ChevronRightIcon width={14} height={14} className="text-muted transition-transform group-open:rotate-90" />
+          </summary>
+          <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 border-t border-border px-3 py-2 text-[11px] text-muted">
+            {(
+              [
+                ["Space", "Play / pause"],
+                ["S", "Split"],
+                ["F", "Freeze frame"],
+                ["T", "Add text"],
+                ["M", "Marker"],
+                ["Q / W", "Delete before / after playhead"],
+                ["Delete", "Remove (Shift: close the gap)"],
+                [`${keys.mod}+C / V`, "Copy / paste"],
+                [`${keys.mod}+D`, "Duplicate"],
+                [`${keys.mod}+A`, "Select all"],
+                [`${keys.mod}+G`, "Group (Shift: ungroup)"],
+                [`${keys.mod}+Z`, "Undo (Shift: redo)"],
+                ["← / →", "Frame step (Shift: 1s)"],
+                [`${keys.alt}+← / →`, "Move clip"],
+                ["↑ / ↓", "Previous / next cut or marker"],
+                ["I / O", "Range in / out"],
+                ["J / K / L", "Back 1s / pause / play faster"],
+                [`${keys.mod}+] / [`, "Bring forward / send back"],
+                [`${keys.mod}+arrows`, "Nudge layers (Shift: further)"],
+                ["Esc", "Clear selection"],
+                [`Shift / ${keys.mod}+click`, "Select several (or drag an empty row)"],
+                [`${keys.alt}+drag clip`, "Slip: another part, same place"],
+                [`${keys.alt}+drag cut`, "Roll the cut between clips"],
+              ] as const
+            ).map(([k, v]) => (
+              <Fragment key={k}>
+                <dt>
+                  <kbd className="whitespace-nowrap rounded border border-border bg-surface px-1.5 py-px font-mono text-[10px] text-foreground">{k}</kbd>
+                </dt>
+                <dd className="min-w-0">{v}</dd>
+              </Fragment>
+            ))}
+          </dl>
+        </details>
       </PanelShell>
     );
   }
@@ -4469,60 +5749,72 @@ export default function VideoEditor({
       setTool(t);
     }
   };
-  const tabsOf = (g: (typeof TOOL_GROUPS)[number]) => g.tabs.filter((x) => x.id !== "focus" || IS_DESKTOP || zooms.length > 0);
-  const activeGroup = groupOf(tool);
+  const tabsOf = (g: (typeof TOOL_GROUPS)[number]) =>
+    g.tabs.filter((x) => (x.id !== "focus" || IS_DESKTOP || zooms.length > 0) && ((x.id !== "find" && x.id !== "script") || IS_DESKTOP));
+  const toolArea = toolPanel && tool && <div className="h-full min-h-0">{toolPanel}</div>;
+  // Desktop hides the idle Project panel unless asked for (header button).
+  const sidePanel = toolArea || (desktop && idleProject && !showProject ? null : selPanel);
+  // The rail drops to icons while a panel is open, so the two together stay narrow.
+  const slim = railSlim || (desktop && !!sidePanel);
+  // Phones: one sideways strip, icon over label. Desktop: a list of
+  // icon + label rows under section names, or icons only when slim.
   const rail = (
     <nav
       aria-label="Editing tools"
-      className="flex shrink-0 gap-1 overflow-x-auto border-y border-border bg-surface/60 px-2 py-1.5 lg:flex-col lg:overflow-visible lg:border-y-0 lg:border-r lg:px-1.5 lg:py-2"
+      className={`flex shrink-0 items-stretch gap-1 overflow-x-auto border-y border-border bg-surface/60 px-2 py-1.5 lg:flex-col lg:gap-0 lg:overflow-y-auto lg:overflow-x-hidden lg:border-y-0 lg:border-r lg:py-2 ${
+        slim ? "lg:w-14 lg:px-1.5" : "lg:w-40 lg:px-2"
+      }`}
     >
-      {TOOL_GROUPS.map((g) => {
-        const active = activeGroup?.id === g.id;
-        const Icon = g.icon;
+      {TOOL_GROUPS.map((g, gi) => {
+        const tabs = tabsOf(g);
+        if (!tabs.length) return null;
         return (
-          <button
+          <div
             key={g.id}
-            type="button"
-            aria-pressed={active}
-            title={g.tabs.map((x) => x.label).join(", ")}
-            onClick={() => (active ? setTool(null) : openTab(tabsOf(g)[0].id))}
-            className={`flex min-w-14 shrink-0 flex-col items-center gap-0.5 rounded-lg px-2 py-1.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 lg:w-16 lg:py-2 ${
-              active ? "bg-accent/15 text-accent dark:text-accent-light" : "text-muted hover:bg-surface-3 hover:text-foreground"
-            }`}
+            role="group"
+            aria-label={g.label}
+            className={`flex shrink-0 gap-1 lg:flex-col lg:gap-px ${gi ? "border-l border-border pl-1 lg:mt-2 lg:border-l-0 lg:pl-0" : ""} ${gi && slim ? "lg:border-t lg:pt-2" : ""}`}
           >
-            <Icon width={20} height={20} />
-            {g.label}
-          </button>
+            {!slim && <span className="hidden px-2 pb-1 text-[10px] font-semibold uppercase tracking-wider text-muted/70 lg:block">{g.label}</span>}
+            {tabs.map((x) => {
+              const active = tool === x.id;
+              const Icon = x.icon;
+              return (
+                <button
+                  key={x.id}
+                  type="button"
+                  aria-pressed={active}
+                  aria-label={x.label}
+                  title={slim ? `${x.label}: ${x.hint}` : x.hint}
+                  onClick={() => (active ? setTool(null) : openTab(x.id))}
+                  className={`group relative flex w-[3.75rem] shrink-0 flex-col items-center gap-0.5 rounded-lg px-1 py-1.5 text-[10px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 lg:h-8 lg:w-full lg:flex-row lg:gap-2.5 lg:rounded-md lg:py-0 lg:text-xs lg:font-medium ${
+                    slim ? "lg:justify-center lg:px-0" : "lg:px-2"
+                  } ${active ? "bg-accent/15 text-foreground" : "text-muted hover:bg-surface-3 hover:text-foreground"}`}
+                >
+                  {active && <span aria-hidden className="absolute inset-y-1.5 left-0 hidden w-0.5 rounded-full bg-accent lg:block" />}
+                  <Icon width={17} height={17} className={`shrink-0 ${active ? "text-accent dark:text-accent-light" : g.tint}`} />
+                  <span className={`w-full truncate text-center lg:text-left ${slim ? "lg:hidden" : ""}`}>{x.label}</span>
+                </button>
+              );
+            })}
+          </div>
         );
       })}
-    </nav>
-  );
-  const toolArea = toolPanel && activeGroup && (
-    <div className="flex h-full min-h-0 flex-col">
-      {tabsOf(activeGroup).length > 1 && (
-        // Segmented control: tabs share the width, so the strip never scrolls.
-        <div className="shrink-0 border-b border-border px-3 py-2">
-          <div role="tablist" aria-label={activeGroup.label} className="flex gap-0.5 rounded-lg border border-border bg-surface-2/70 p-0.5">
-            {tabsOf(activeGroup).map((x) => (
-              <button
-                key={x.id}
-                type="button"
-                role="tab"
-                aria-selected={tool === x.id}
-                title={x.hint}
-                onClick={() => openTab(x.id)}
-                className={`min-w-0 flex-1 truncate rounded-md px-1.5 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
-                  tool === x.id ? "bg-surface-3 text-foreground shadow-sm ring-1 ring-border" : "text-muted hover:text-foreground"
-                }`}
-              >
-                {x.label}
-              </button>
-            ))}
-          </div>
-        </div>
+      {!(desktop && sidePanel) && (
+        <button
+          type="button"
+          onClick={() => setRailSlim((v) => !v)}
+          title={railSlim ? "Show tool names" : "Icons only, for a bigger preview"}
+          aria-label={railSlim ? "Show tool names" : "Icons only"}
+          className={`mt-auto hidden h-8 shrink-0 items-center gap-2.5 rounded-md text-xs text-muted transition hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 lg:flex ${
+            railSlim ? "justify-center" : "px-2"
+          }`}
+        >
+          <ChevronLeftIcon width={16} height={16} className={`shrink-0 transition-transform ${railSlim ? "rotate-180" : ""}`} />
+          {!railSlim && "Collapse"}
+        </button>
       )}
-      <div className="min-h-0 flex-1">{toolPanel}</div>
-    </div>
+    </nav>
   );
   const editActions = (
     <div className="flex min-w-0 items-center gap-0.5 overflow-x-auto" role="toolbar" aria-label="Clip actions">
@@ -4552,6 +5844,7 @@ export default function VideoEditor({
           </ToolButton>
         )
       )}
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
       <ToolButton label="Drop a marker at the playhead (M). Up/Down jump between markers and cuts" onClick={dropMarker} text="Marker">
         <span aria-hidden className="text-sm leading-none text-amber-400">⚑</span>
       </ToolButton>
@@ -4588,6 +5881,20 @@ export default function VideoEditor({
       >
         <span aria-hidden className="text-sm leading-none">♪</span>
       </ToolButton>
+      <span aria-hidden className="mx-1 h-5 w-px shrink-0 bg-border" />
+      <ToolButton label={`Duplicate the selection (${modKey()}+D)`} onClick={duplicate} disabled={!selection && !multi} text="Duplicate">
+        <DuplicateIcon width={16} height={16} />
+      </ToolButton>
+      <ToolButton label={`Copy the selection (${modKey()}+C)`} onClick={() => void copy()} disabled={!selection && !multi} text="Copy">
+        <CopyIcon width={16} height={16} />
+      </ToolButton>
+      <ToolButton
+        label={`Paste at the playhead (${modKey()}+V)`}
+        onClick={() => paste() || say("Nothing copied yet. Select an item and press Copy first.")}
+        text="Paste"
+      >
+        <PasteIcon width={16} height={16} />
+      </ToolButton>
       <ToolButton label="Delete selection (Delete). Shift+Delete also closes the gap it leaves on its row" onClick={deleteSelection} text="Delete">
         <TrashIcon width={16} height={16} />
       </ToolButton>
@@ -4603,10 +5910,10 @@ export default function VideoEditor({
     <div className="flex min-h-dvh flex-col bg-background lg:h-dvh">
       {header}
       <div className="flex min-h-0 flex-1 flex-col lg:flex-row">
-        <div className="hidden lg:flex">{rail}</div>
-        {desktop && (toolArea || selPanel) && (
+        <div className="hidden min-h-0 lg:flex">{rail}</div>
+        {desktop && sidePanel && (
           <aside className="w-80 shrink-0 overflow-hidden border-r border-border bg-surface/50" aria-label={toolArea ? "Tool" : "Properties"}>
-            <PremiumLocked.Provider value={premiumLocked}>{toolArea || selPanel}</PremiumLocked.Provider>
+            <PremiumLocked.Provider value={premiumLocked}>{sidePanel}</PremiumLocked.Provider>
           </aside>
         )}
         <main className="flex min-h-0 min-w-0 flex-1 flex-col">
@@ -4614,7 +5921,7 @@ export default function VideoEditor({
             <PreviewPlayer
               project={comparingZooms && tool === "focus" ? previewWithoutZooms(project) : project}
               lay={lay}
-              sources={sources}
+              sources={previewSources}
               canvas={project.canvas}
               canvasSize={canvasSize}
               effects={project.effects}
@@ -4647,7 +5954,7 @@ export default function VideoEditor({
                 canvasSize={canvasSize}
                 overlays={project.overlays}
                 rasters={rasters}
-                sources={sources}
+                sources={previewSources}
                 playback={{ playing, rate, volume, muted: muted || solo.size > 0 }}
                 selectedId={selectedOverlay?.id ?? null}
                 picked={pickedLayers}
@@ -4680,6 +5987,7 @@ export default function VideoEditor({
                   onGestureEnd={endGesture}
                 />
               )}
+              {motion.picker}
             </PreviewPlayer>
           </div>
 
@@ -4742,11 +6050,14 @@ export default function VideoEditor({
 
         {!desktop && (
           <aside className="border-t border-border bg-surface/50" aria-label={toolArea ? "Tool" : "Properties"}>
-            <PremiumLocked.Provider value={premiumLocked}>{toolArea || selPanel}</PremiumLocked.Provider>
+            <PremiumLocked.Provider value={premiumLocked}>{sidePanel}</PremiumLocked.Provider>
           </aside>
         )}
       </div>
 
+      {phase === "edit" && buddyOn && (
+        <EditorBuddy busy={busy} playing={playing} tool={tool} onOpen={() => openTab("assistant")} onHide={() => setBuddyOn(false)} />
+      )}
       {(toast || busy) && (
         <div
           role="status"
@@ -4817,9 +6128,9 @@ export default function VideoEditor({
 
 function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <div className="rounded-lg border border-border bg-surface px-3 py-2">
-      <dt className="text-muted">{label}</dt>
-      <dd className="font-mono font-semibold text-foreground">{value}</dd>
+    <div className="min-w-0 px-1 py-1.5">
+      <dt className="text-[10px] text-muted">{label}</dt>
+      <dd className="truncate font-mono font-semibold text-foreground">{value}</dd>
     </div>
   );
 }

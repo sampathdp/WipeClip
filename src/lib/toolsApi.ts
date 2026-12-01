@@ -1,4 +1,5 @@
 import { apiFetch, EngineUnavailableError, localEngine, type LocalEngine } from "@/lib/platform";
+import type { ReviewCandidate, ReviewResult } from "@/lib/editor/cloudReview";
 import type { DiskMedia } from "@/lib/editor/types";
 import type { DubReport } from "@/lib/editor/dubPlan";
 import { readDiskFile } from "@/lib/platform/media";
@@ -428,6 +429,8 @@ export async function cleanAudio(
     echo?: number;
     /** Keep only the voice (the separator model, downloaded on first use). */
     isolate?: boolean;
+    /** The opposite: everything but the voice (music and other sound). */
+    removeVoice?: boolean;
   },
   signal?: AbortSignal,
   /** The slow stages: "download" (the separator model), "separate", "echo". */
@@ -447,8 +450,9 @@ export async function cleanAudio(
   if (opts.mouth) body.append("mouth", "true");
   if (opts.echo) body.append("echo", String(Math.max(1, Math.min(3, Math.round(opts.echo)))));
   if (opts.isolate) body.append("isolate", "true");
+  if (opts.removeVoice) body.append("remove_voice", "true");
   // The slow stages report progress and can be cancelled under a job id.
-  const slow = !!(opts.echo || opts.isolate);
+  const slow = !!(opts.echo || opts.isolate || opts.removeVoice);
   const jobId = slow ? crypto.randomUUID() : null;
   if (jobId) body.append("job_id", jobId);
   const job = jobId ? `${engine.url}/api/jobs/${jobId}` : null;
@@ -710,6 +714,116 @@ export async function engineDub(
   }
 }
 
+export type TtsStage = "download" | "separate" | "voice" | "speak";
+const TTS_STAGES: readonly string[] = ["download", "separate", "voice", "speak"];
+
+/** Desktop app: whether text to speech in `target` is ready, what's left to
+ * download, and the voice it uses. Null without an engine (the website). */
+export async function engineTtsModels(target = "en", voice?: DubVoice): Promise<{ ready: boolean; sizeMb: number; voice: DubVoice; target: string } | null> {
+  const engine = await optionalEngine().catch(() => null);
+  if (!engine) return null;
+  const q = `target=${encodeURIComponent(target)}${voice ? `&voice=${voice}` : ""}`;
+  const res = await fetch(`${engine.url}/api/tts/models?${q}`, { headers: engineHeaders(engine) }).catch(() => null);
+  return res?.ok ? ((await res.json()) as { ready: boolean; sizeMb: number; voice: DubVoice; target: string }) : null;
+}
+
+/** Desktop app: `script` said by the engine (backend/app/pipeline/tts.py) in
+ * the voice heard in `channels` (44.1 kHz stereo; `spans`: seconds of it
+ * where someone speaks). Resolves to a mono WAV. `signal` stops it in the
+ * engine too. */
+export async function engineTts(
+  channels: Float32Array[],
+  spans: [number, number][],
+  script: string,
+  target: string,
+  voice: DubVoice | undefined,
+  onProgress: (stage: TtsStage, value: number) => void,
+  signal?: AbortSignal
+): Promise<Blob> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const n = channels[0].length;
+  const interleaved = new Float32Array(n * 2);
+  const [left, right] = [channels[0], channels[1] ?? channels[0]];
+  for (let i = 0; i < n; i++) {
+    interleaved[2 * i] = left[i];
+    interleaved[2 * i + 1] = right[i];
+  }
+  const jobId = crypto.randomUUID();
+  const body = new FormData();
+  body.append("audio", new Blob([interleaved], { type: "application/octet-stream" }), "voice.f32");
+  body.append("script", script);
+  if (spans.length) body.append("spans", JSON.stringify(spans.map(([a, b]) => [Math.round(a * 1000) / 1000, Math.round(b * 1000) / 1000])));
+  if (voice) body.append("voice", voice);
+  body.append("target", target);
+  body.append("job_id", jobId);
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p && TTS_STAGES.includes(p.phase)) onProgress(p.phase as TtsStage, p.progress ?? 0);
+      })
+      .catch(() => {});
+  }, 700);
+  try {
+    const res = await fetch(`${engine.url}/api/tts/render`, { method: "POST", body, headers: engineHeaders(engine), signal });
+    if (res.status === 409) throw new DOMException("Text to speech cancelled", "AbortError");
+    if (!res.ok) await throwApiError(res, "The voice couldn't be made.");
+    return await res.blob();
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/** Desktop app: a preview proxy of a big video (backend/app/pipeline/
+ * proxy.py), made by the engine if it isn't cached: its path, or null for
+ * a video small enough to play as it is. `onProgress` gets 0..1. */
+export async function engineProxy(input: { path: string } | { key: string; file: File }, onProgress: (value: number) => void, signal?: AbortSignal): Promise<string | null> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const jobId = crypto.randomUUID();
+  const form = (withFile: boolean) => {
+    const body = new FormData();
+    if ("path" in input) body.append("path", input.path);
+    else {
+      body.append("key", input.key);
+      if (withFile) body.append("file", input.file, input.file.name || "video.mp4");
+    }
+    body.append("job_id", jobId);
+    return body;
+  };
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p?.phase === "proxy") onProgress(p.progress ?? 0);
+      })
+      .catch(() => {});
+  }, 700);
+  try {
+    const send = (withFile: boolean) => fetch(`${engine.url}/api/proxy/make`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
+    let res = await send(false);
+    if (res.status === 409) {
+      const detail = (await res.clone().json().catch(() => null))?.detail;
+      if (detail?.code === "need_file") res = await send(true);
+    }
+    if (res.status === 409) throw new DOMException("Preview copy cancelled", "AbortError");
+    if (!res.ok) await throwApiError(res, "Couldn't make a preview copy of this video.");
+    const body = (await res.json()) as { needed: boolean; path?: string };
+    return body.needed && body.path ? body.path : null;
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
 export interface MattedVideo {
   /** The matted file on this machine (picture on top, mask below). */
   path: string;
@@ -824,6 +938,284 @@ export async function engineSceneAnalyze(
     clearInterval(poll);
     signal?.removeEventListener("abort", cancel);
   }
+}
+
+/** Desktop app: gameplay evidence of a video for the Gaming Highlights
+ * Studio, by the engine on this machine (backend/app/pipeline/gameplay.py;
+ * the result's shape is gameplay.ts GameplayAnalysis). A video on disk is
+ * read where it is; a dropped one is handed over once under its key.
+ * Nothing goes online. `signal` stops it in the engine. */
+export async function engineGameplayAnalyze(
+  input: { path: string } | { key: string; file: File },
+  duration: number,
+  onProgress: (stage: "scan" | "listen", value: number) => void,
+  signal?: AbortSignal
+): Promise<unknown> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const jobId = crypto.randomUUID();
+  const form = (withFile: boolean) => {
+    const body = new FormData();
+    if ("path" in input) body.append("path", input.path);
+    else {
+      body.append("key", input.key);
+      if (withFile) body.append("file", input.file, input.file.name || "gameplay.mp4");
+    }
+    body.append("duration", String(Math.max(0, Math.round(duration * 1000) / 1000)));
+    body.append("job_id", jobId);
+    return body;
+  };
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p?.phase === "scan" || p?.phase === "listen") onProgress(p.phase, p.progress ?? 0);
+      })
+      .catch(() => {});
+  }, 500);
+  try {
+    const send = (withFile: boolean) => fetch(`${engine.url}/api/gameplay/analyze`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
+    let res = await send(false);
+    if (res.status === 409 && (await res.clone().json().catch(() => null))?.detail?.code === "need_file") res = await send(true);
+    if (res.status === 409) throw new DOMException("Analysis cancelled", "AbortError");
+    if (!res.ok) await throwApiError(res, "This video couldn't be analyzed.");
+    return await res.json();
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/** A link the engine refused to download, with why (fetch.py FetchError code). */
+export class LinkError extends Error {
+  constructor(
+    message: string,
+    readonly code: string
+  ) {
+    super(message);
+  }
+}
+
+/** Desktop app: downloads a direct link to a video file with the engine on
+ * this machine (backend/app/pipeline/fetch.py). Pages of video sites,
+ * streaming playlists, private addresses and anything needing a sign-in are
+ * refused (LinkError, with the reason). `onProgress`: 0..1, or null while
+ * the size is unknown. */
+export async function engineDownloadVideo(url: string, onProgress: (v: number | null) => void, signal?: AbortSignal): Promise<{ path: string; name: string; size: number }> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const jobId = crypto.randomUUID();
+  const body = new FormData();
+  body.append("url", url);
+  body.append("job_id", jobId);
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p?.phase === "download") onProgress(p.progress);
+      })
+      .catch(() => {});
+  }, 500);
+  try {
+    const res = await fetch(`${engine.url}/api/media/download`, { method: "POST", body, headers: engineHeaders(engine), signal });
+    if (res.status === 409) throw new DOMException("Download cancelled", "AbortError");
+    if (res.status === 400) {
+      const detail = (await res.json().catch(() => null))?.detail;
+      if (detail?.code && detail?.message) throw new LinkError(detail.message, detail.code);
+    }
+    if (!res.ok) await throwApiError(res, "That link couldn't be downloaded.");
+    return (await res.json()) as { path: string; name: string; size: number };
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/** Desktop app: follows the subject in `box` ([x, y, w, h], fractions of
+ * the frame) at source second `at` through start..end of a video on this
+ * machine (backend/app/pipeline/track.py). A video held in memory is named
+ * by `key`; the engine asks for the `file` only if it doesn't have it yet. */
+export async function engineTrack(
+  input: { path: string } | { key: string; file?: File },
+  start: number,
+  end: number,
+  at: number,
+  box: [number, number, number, number],
+  signal?: AbortSignal
+): Promise<{ times: number[]; cx: number[]; cy: number[]; ok: boolean[]; tracked: number }> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const form = (withFile: boolean) => {
+    const body = new FormData();
+    if ("path" in input) body.append("path", input.path);
+    else {
+      body.append("key", input.key);
+      if (withFile && input.file) body.append("file", input.file, input.file.name || "video.mp4");
+    }
+    body.append("start", start.toFixed(3));
+    body.append("end", end.toFixed(3));
+    body.append("at", at.toFixed(3));
+    body.append("box", JSON.stringify(box.map((v) => Math.round(v * 10000) / 10000)));
+    return body;
+  };
+  const send = (withFile: boolean) => fetch(`${engine.url}/api/gameplay/track`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
+  let res = await send(false);
+  if (res.status === 409 && !("path" in input) && input.file) {
+    const detail = (await res.clone().json().catch(() => null))?.detail;
+    if (detail?.code === "need_file") res = await send(true);
+  }
+  if (!res.ok) await throwApiError(res, "The subject couldn't be followed.");
+  return (await res.json()) as { times: number[]; cx: number[]; cy: number[]; ok: boolean[]; tracked: number };
+}
+
+/** One model turn of the editor's assistant (src/app/api/assistant): the
+ * conversation so far in, the model's next message out. Signed-in users. */
+export async function assistantTurn(
+  messages: unknown[],
+  signal?: AbortSignal
+): Promise<{ content: import("@anthropic-ai/sdk").default.Beta.BetaContentBlock[]; stop_reason: string | null }> {
+  const res = await apiFetch("/api/assistant", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ messages }), signal });
+  if (!res.ok) await throwApiError(res, "The assistant couldn't answer.");
+  return (await res.json()) as { content: import("@anthropic-ai/sdk").default.Beta.BetaContentBlock[]; stop_reason: string | null };
+}
+
+/** Cloud AI review of candidate moments (src/app/api/highlights/review):
+ * still frames (JPEG, base64 without the data URL prefix) and what was
+ * measured, for at most REVIEW_BATCH candidates. Signed-in users only. */
+export async function reviewHighlights(
+  game: string,
+  candidates: (ReviewCandidate & { frames: string[] })[],
+  signal?: AbortSignal
+): Promise<ReviewResult[]> {
+  const res = await apiFetch("/api/highlights/review", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ game, candidates }),
+    signal,
+  });
+  if (!res.ok) await throwApiError(res, "The cloud AI review couldn't run.");
+  return ((await res.json()) as { results: ReviewResult[] }).results;
+}
+
+/** Desktop app: whether the engine's image recognition model is downloaded. */
+export async function engineRecognitionStatus(): Promise<{ ready: boolean; sizeMb: number } | null> {
+  const engine = await optionalEngine();
+  if (!engine) return null;
+  const res = await fetch(`${engine.url}/api/gameplay/recognition`, { headers: engineHeaders(engine) });
+  return res.ok ? ((await res.json()) as { ready: boolean; sizeMb: number }) : null;
+}
+
+/** Desktop app: image embeddings (int8 base64, recognition.ts decode) of a
+ * video's frames at source times (at most 300), by the engine on this
+ * machine; null where a frame couldn't be read. Downloads the model on
+ * first use (stage "download"). */
+export async function engineRecognize(
+  input: { path: string } | { key: string; file?: File },
+  times: number[],
+  onProgress: (stage: "download" | "recognize", value: number) => void,
+  signal?: AbortSignal
+): Promise<(string | null)[]> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const jobId = crypto.randomUUID();
+  const form = (withFile: boolean) => {
+    const body = new FormData();
+    if ("path" in input) body.append("path", input.path);
+    else {
+      body.append("key", input.key);
+      if (withFile && input.file) body.append("file", input.file, input.file.name || "video.mp4");
+    }
+    body.append("times", JSON.stringify(times.map((t) => Math.round(t * 100) / 100)));
+    body.append("job_id", jobId);
+    return body;
+  };
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p?.phase === "download" || p?.phase === "recognize") onProgress(p.phase, p.progress ?? 0);
+      })
+      .catch(() => {});
+  }, 500);
+  try {
+    const send = (withFile: boolean) => fetch(`${engine.url}/api/gameplay/recognize`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
+    let res = await send(false);
+    if (res.status === 409 && !("path" in input) && input.file) {
+      const detail = (await res.clone().json().catch(() => null))?.detail;
+      if (detail?.code === "need_file") res = await send(true);
+    }
+    if (res.status === 409) throw new DOMException("Recognition cancelled", "AbortError");
+    if (!res.ok) await throwApiError(res, "The image recognition couldn't run.");
+    return ((await res.json()) as { embeddings: (string | null)[] }).embeddings;
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/** Desktop app: whether visual search's models are downloaded, and how many
+ * MB are still to download; null without a local engine. */
+export async function engineSearchStatus(): Promise<{ ready: boolean; sizeMb: number } | null> {
+  const engine = await optionalEngine();
+  if (!engine) return null;
+  const res = await fetch(`${engine.url}/api/search/status`, { headers: engineHeaders(engine) });
+  return res.ok ? ((await res.json()) as { ready: boolean; sizeMb: number }) : null;
+}
+
+/** Desktop app: text embeddings for visual search (int8 base64, as
+ * engineRecognize's), by the engine on this machine. Downloads the text
+ * model on first use (stage "download"). */
+export async function engineTextEmbed(texts: string[], onProgress: (stage: "download", value: number) => void, signal?: AbortSignal): Promise<string[]> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const jobId = crypto.randomUUID();
+  const body = new FormData();
+  body.append("texts", JSON.stringify(texts));
+  body.append("job_id", jobId);
+  const job = `${engine.url}/api/jobs/${jobId}`;
+  const cancel = () => void fetch(`${job}/cancel`, { method: "POST", headers: engineHeaders(engine) }).catch(() => {});
+  signal?.addEventListener("abort", cancel, { once: true });
+  const poll = setInterval(() => {
+    void fetch(job, { headers: engineHeaders(engine) })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((p: { phase: string; progress: number | null } | null) => {
+        if (p?.phase === "download") onProgress("download", p.progress ?? 0);
+      })
+      .catch(() => {});
+  }, 500);
+  try {
+    const res = await fetch(`${engine.url}/api/search/text`, { method: "POST", body, headers: engineHeaders(engine), signal });
+    if (res.status === 409) throw new DOMException("Search cancelled", "AbortError");
+    if (!res.ok) await throwApiError(res, "The search couldn't run.");
+    return ((await res.json()) as { embeddings: string[] }).embeddings;
+  } finally {
+    clearInterval(poll);
+    signal?.removeEventListener("abort", cancel);
+  }
+}
+
+/** Desktop app: small frames (JPEG data URLs) of a video at source times
+ * (at most 80), in the same order; null where none could be read. */
+export async function engineGameplayThumbnails(input: { path: string } | { key: string }, times: number[], signal?: AbortSignal, width?: number): Promise<(string | null)[]> {
+  const engine = await localEngine();
+  if (!engine) throw new EngineUnavailableError();
+  const body = new FormData();
+  if ("path" in input) body.append("path", input.path);
+  else body.append("key", input.key);
+  body.append("times", JSON.stringify(times.map((t) => Math.round(t * 1000) / 1000)));
+  if (width) body.append("width", String(width));
+  const res = await fetch(`${engine.url}/api/gameplay/thumbnails`, { method: "POST", body, headers: engineHeaders(engine), signal });
+  if (!res.ok) await throwApiError(res, "The preview frames couldn't be read.");
+  return ((await res.json()) as { thumbs: (string | null)[] }).thumbs;
 }
 
 /** Desktop app: the person mask (w x h bytes, 255 = person) of one small
@@ -981,4 +1373,41 @@ export async function allowFrameGrab(quality: ToolQuality): Promise<{ preview: b
   });
   if (!res.ok) await throwApiError(res, "Couldn't capture the frame. Try again.");
   return res.json();
+}
+
+// --- Stock library (src/lib/stock.ts, /api/stock/*) ---------------------------
+
+export type StockKind = "photo" | "video";
+
+/** One stock photo or video as the search lists it. */
+export interface StockItem {
+  id: string;
+  kind: StockKind;
+  thumb: string;
+  preview?: string;
+  width: number;
+  height: number;
+  duration?: number;
+  credit: string;
+  creditUrl: string;
+  pageUrl: string;
+}
+
+/** A page of stock results (`next`: the next page, or null). Empty `q`
+ * lists popular items. Needs a signed-in user. */
+export async function searchStock(kind: StockKind, q: string, page = 1, signal?: AbortSignal): Promise<{ items: StockItem[]; next: number | null }> {
+  const params = new URLSearchParams({ kind, q, page: String(page) });
+  const res = await apiFetch(`/api/stock/search?${params}`, { signal });
+  if (!res.ok) await throwApiError(res, "The stock library couldn't be searched.");
+  return res.json();
+}
+
+/** A stock item's file, ready to add to a project. */
+export async function downloadStock(item: StockItem, signal?: AbortSignal): Promise<File> {
+  const params = new URLSearchParams({ kind: item.kind, id: item.id });
+  const res = await apiFetch(`/api/stock/file?${params}`, { signal });
+  if (!res.ok) await throwApiError(res, "That item couldn't be downloaded.");
+  const blob = await res.blob();
+  const type = item.kind === "video" ? "video/mp4" : "image/jpeg";
+  return new File([blob], `stock-${item.kind}-${item.id}.${item.kind === "video" ? "mp4" : "jpg"}`, { type });
 }

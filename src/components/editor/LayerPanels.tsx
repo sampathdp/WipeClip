@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import { useClockTime, type Clock } from "@/lib/editor/clock";
 import { animateOverlayPatch, overlayValues } from "@/lib/editor/keyframes";
 import { DEFAULT_FRAME, MAX_BORDER, cleanFrame } from "@/lib/editor/layerFrame";
@@ -24,8 +24,8 @@ import { SHAPE_LABELS } from "@/lib/editor/shapes";
 import { sourceName } from "@/lib/editor/sourceFile";
 import { getStickerDef, stickerThumbSrc } from "@/lib/editor/stickers";
 import type { Crop, LayerFrame, MediaSource, Overlay } from "@/lib/editor/types";
-import { ActionButton, PanelShell } from "./Inspector";
-import { TrashIcon } from "./icons";
+import { ActionButton, Hint, PanelShell, Section, Toggle } from "./Inspector";
+import { EyeIcon, EyeOffIcon, LockIcon, MoreIcon, UnlockIcon } from "./icons";
 import { SliderField, type Gesture } from "./Panels";
 
 /** Changes a layer as a whole, given the playhead time - for edits that
@@ -45,7 +45,7 @@ export function layerName(o: Overlay, sources: Record<string, MediaSource>): str
 }
 
 function Title({ children }: { children: ReactNode }) {
-  return <p className="mb-2 mt-1 text-[11px] font-semibold uppercase tracking-wider text-muted">{children}</p>;
+  return <p className="mb-2.5 mt-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted/80 after:h-px after:flex-1 after:bg-border">{children}</p>;
 }
 
 const numCls =
@@ -116,7 +116,7 @@ function NumField({
 
 const chip = (on: boolean) =>
   `rounded-full border px-2.5 py-1 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
-    on ? "border-accent-2 bg-accent-2 text-black" : "border-border bg-surface text-foreground hover:border-accent/50"
+    on ? "border-accent/60 bg-accent/15 text-foreground" : "border-border bg-surface text-foreground hover:border-accent/50"
   }`;
 
 // --- transform ----------------------------------------------------------------
@@ -177,8 +177,20 @@ export function LayerTransformSection({
   const frame = (fit: CellFit) => video && natural && onEdit((cur, t) => frameLayer(cur as VideoLayer, natural, canvas, fit, t));
 
   return (
-    <div className="space-y-3">
-      <Title>Transform</Title>
+    <>
+    <Section
+      title="Position & size"
+      aside={
+        <button
+          type="button"
+          onClick={() => onEdit((cur, t) => resetTransform(cur, natural ?? canvas, canvas, t))}
+          title="Back to the middle at its default size: no rotation, crop, stretch or transparency"
+          className="text-[11px] font-semibold text-accent-2 hover:underline"
+        >
+          Reset
+        </button>
+      }
+    >
       <div className="grid grid-cols-2 gap-x-3 gap-y-2">
         <NumField label="X" title="Horizontal position of the centre, percent of the canvas width" value={pct(v.x)} min={-30} max={130} suffix="%" onCommit={(n) => onChange({ x: n / 100 })} />
         <NumField label="Y" title="Vertical position of the centre, percent of the canvas height" value={pct(v.y)} min={-30} max={130} suffix="%" onCommit={(n) => onChange({ y: n / 100 })} />
@@ -209,43 +221,12 @@ export function LayerTransformSection({
             onCommit={(n) => onChange({ text: { ...o.text, size: n / 100 } } as Partial<Overlay>)}
           />
         )}
-        <NumField label="Rot" title="Rotation, degrees clockwise" value={v.rotation} min={-180} max={180} suffix="°" onCommit={(n) => onChange({ rotation: n })} />
       </div>
-      {video && (
-        <label className="flex items-center gap-2 text-xs font-medium text-foreground">
-          <input
-            type="checkbox"
-            className="accent-[var(--accent)]"
-            checked={!stretched}
-            onChange={(e) => onEdit((cur) => ({ ...cur, aspect: e.target.checked ? undefined : aspect }) as Overlay)}
-          />
-          Keep the picture&apos;s proportions
-        </label>
-      )}
+      {video && <Toggle label="Keep proportions" checked={!stretched} onChange={(on) => onEdit((cur) => ({ ...cur, aspect: on ? undefined : aspect }) as Overlay)} />}
       <SliderField label="Rotation" value={Math.round(v.rotation)} min={-180} max={180} neutral={0} format={(n) => `${n}°`} onChange={(n) => onChange({ rotation: n })} gesture={gesture} />
       <SliderField label="Opacity" value={Math.round(v.opacity * 100)} min={0} max={100} neutral={100} format={(n) => `${n}%`} onChange={(n) => onChange({ opacity: n / 100 })} gesture={gesture} />
 
-      {video && natural && (
-        <div>
-          <div className="mb-2 flex items-center justify-between">
-            <Title>Crop</Title>
-            {video.crop && (
-              <button type="button" onClick={() => setCrop({ x: 0, y: 0, w: 1, h: 1 })} className="rounded px-1 text-[10px] font-semibold text-accent hover:bg-accent/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2">
-                Reset crop
-              </button>
-            )}
-          </div>
-          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
-            <NumField label="L" title="Crop from the left, percent of the video's width" value={pct(crop.x)} min={0} max={90} suffix="%" onCommit={(n) => setCrop({ ...crop, x: n / 100, w: crop.x + crop.w - n / 100 })} />
-            <NumField label="R" title="Crop from the right, percent of the video's width" value={pct(1 - crop.x - crop.w)} min={0} max={95} suffix="%" onCommit={(n) => setCrop({ ...crop, w: 1 - n / 100 - crop.x })} />
-            <NumField label="T" title="Crop from the top, percent of the video's height" value={pct(crop.y)} min={0} max={90} suffix="%" onCommit={(n) => setCrop({ ...crop, y: n / 100, h: crop.y + crop.h - n / 100 })} />
-            <NumField label="B" title="Crop from the bottom, percent of the video's height" value={pct(1 - crop.y - crop.h)} min={0} max={95} suffix="%" onCommit={(n) => setCrop({ ...crop, h: 1 - n / 100 - crop.y })} />
-          </div>
-          <p className="mt-1.5 text-[11px] text-muted">Or drag the bars on the layer&apos;s edges in the preview.</p>
-        </div>
-      )}
-
-      <div className="flex flex-wrap gap-2">
+      <div className="flex flex-wrap items-center gap-1.5">
         {video && natural ? (
           <>
             <ActionButton onClick={() => frame("fit")} title="Center it and show all of it, as large as fits the canvas">
@@ -265,18 +246,8 @@ export function LayerTransformSection({
             </ActionButton>
           )
         )}
-        <ActionButton
-          onClick={() => onEdit((cur, t) => resetTransform(cur, natural ?? canvas, canvas, t))}
-          title="Back to the middle at its default size: no rotation, crop, stretch or transparency"
-        >
-          Reset
-        </ActionButton>
-      </div>
-
-      {rect && (
-        <div>
-          <Title>Place</Title>
-          <div className="grid w-28 grid-cols-3 gap-1" role="group" aria-label="Place on the canvas">
+        {rect && (
+          <div className="ml-auto grid grid-cols-3 gap-0.5" role="group" aria-label="Place on the canvas">
             {CORNER_GRID.map((c) => (
               <button
                 key={c}
@@ -284,15 +255,38 @@ export function LayerTransformSection({
                 title={CORNER_LABELS[c]}
                 aria-label={CORNER_LABELS[c]}
                 onClick={() => onChange(cornerPosition(rect, canvas, c))}
-                className="flex h-7 items-center justify-center rounded border border-border bg-surface text-muted hover:border-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
+                className="flex h-4 w-5 items-center justify-center rounded-sm border border-border bg-surface text-muted hover:border-accent/50 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
               >
-                <span aria-hidden className="h-1.5 w-1.5 rounded-full bg-current" />
+                <span aria-hidden className="h-1 w-1 rounded-full bg-current" />
               </button>
             ))}
           </div>
-        </div>
+        )}
+      </div>
+    </Section>
+
+      {video && natural && (
+        <Section
+          title="Crop"
+          defaultOpen={!!video.crop}
+          hint="Or drag the bars on the layer's edges in the preview."
+          aside={
+            video.crop ? (
+              <button type="button" onClick={() => setCrop({ x: 0, y: 0, w: 1, h: 1 })} className="text-[11px] font-semibold text-accent-2 hover:underline">
+                Reset
+              </button>
+            ) : undefined
+          }
+        >
+          <div className="grid grid-cols-2 gap-x-3 gap-y-2">
+            <NumField label="L" title="Crop from the left, percent of the video's width" value={pct(crop.x)} min={0} max={90} suffix="%" onCommit={(n) => setCrop({ ...crop, x: n / 100, w: crop.x + crop.w - n / 100 })} />
+            <NumField label="R" title="Crop from the right, percent of the video's width" value={pct(1 - crop.x - crop.w)} min={0} max={95} suffix="%" onCommit={(n) => setCrop({ ...crop, w: 1 - n / 100 - crop.x })} />
+            <NumField label="T" title="Crop from the top, percent of the video's height" value={pct(crop.y)} min={0} max={90} suffix="%" onCommit={(n) => setCrop({ ...crop, y: n / 100, h: crop.y + crop.h - n / 100 })} />
+            <NumField label="B" title="Crop from the bottom, percent of the video's height" value={pct(1 - crop.y - crop.h)} min={0} max={95} suffix="%" onCommit={(n) => setCrop({ ...crop, h: 1 - n / 100 - crop.y })} />
+          </div>
+        </Section>
       )}
-    </div>
+    </>
   );
 }
 
@@ -301,8 +295,7 @@ export function LayerFrameSection({ frame, onChange, gesture }: { frame: LayerFr
   const f = frame ?? DEFAULT_FRAME;
   const set = (patch: Partial<LayerFrame>) => onChange(cleanFrame({ ...f, ...patch }));
   return (
-    <div className="space-y-3">
-      <Title>Corners, border and shadow</Title>
+    <Section title="Corners, border and shadow" defaultOpen={!!frame}>
       <SliderField label="Corner radius" value={Math.round(f.radius * 100)} min={0} max={100} neutral={0} format={(n) => `${n}%`} onChange={(n) => set({ radius: n / 100 })} gesture={gesture} />
       <SliderField label="Border" value={Math.round((f.border / MAX_BORDER) * 100)} min={0} max={100} neutral={0} format={(n) => `${n}%`} onChange={(n) => set({ border: (n / 100) * MAX_BORDER })} gesture={gesture} />
       {f.border > 0 && (
@@ -319,7 +312,7 @@ export function LayerFrameSection({ frame, onChange, gesture }: { frame: LayerFr
         </label>
       )}
       <SliderField label="Shadow" value={Math.round(f.shadow * 100)} min={0} max={100} neutral={0} format={(n) => `${n}%`} onChange={(n) => set({ shadow: n / 100 })} gesture={gesture} />
-    </div>
+    </Section>
   );
 }
 
@@ -378,8 +371,7 @@ function ArrangeButton({ label, disabled, onClick, children }: { label: string; 
 export function ArrangeBar({ controls: c }: { controls: ArrangeControls }) {
   const many = c.count > 1;
   return (
-    <div className="space-y-2">
-      <Title>{many ? `Arrange ${c.count} layers` : "Align to the canvas"}</Title>
+    <Section title={many ? `Arrange ${c.count} layers` : "Align"} defaultOpen={many}>
       <div className="flex flex-wrap gap-1" role="toolbar" aria-label="Align">
         {ALIGN_BUTTONS.map((b) => (
           <ArrangeButton key={b.op} label={many ? b.label : b.canvas} onClick={() => c.onAlign(b.op)} disabled={c.count < 1}>
@@ -417,11 +409,11 @@ export function ArrangeBar({ controls: c }: { controls: ArrangeControls }) {
           Center
         </ActionButton>
         <label className="ml-auto flex items-center gap-1.5 text-[11px] font-medium text-foreground" title="Dragging a layer snaps to the canvas's edges and centre and to other layers. Hold Alt to turn it off for one drag.">
-          <input type="checkbox" className="accent-[var(--accent)]" checked={c.snapping} onChange={(e) => c.onSnapping(e.target.checked)} />
           Snap
+          <input type="checkbox" checked={c.snapping} onChange={(e) => c.onSnapping(e.target.checked)} />
         </label>
       </div>
-    </div>
+    </Section>
   );
 }
 
@@ -504,9 +496,9 @@ export function LayoutPanel({
   return (
     <PanelShell title="Split screen" onClose={onClose}>
       <div className="space-y-4">
-        <p className="text-[11px] text-muted">
+        <Hint>
           Puts the videos showing at the playhead into screens. Every screen stays its own layer: move, resize, crop or animate any of them afterwards.
-        </p>
+        </Hint>
         <div className="rounded-lg border border-border bg-surface p-3">
           <p className="text-xs font-semibold text-foreground">
             {have(main)} {have(main) === 1 ? "video" : "videos"} to place
@@ -605,7 +597,7 @@ export function LayoutPanel({
               Use this grid
             </ActionButton>
           </div>
-          <p className="mt-2 text-[11px] text-muted">For any other arrangement, drag and resize the screens on the preview: they snap to each other and to the canvas.</p>
+          <Hint className="mt-2">For any other arrangement, drag and resize the screens on the preview: they snap to each other and to the canvas.</Hint>
         </div>
       </div>
     </PanelShell>
@@ -615,12 +607,67 @@ export function LayoutPanel({
 // --- layers ---------------------------------------------------------------------
 
 const iconBtn =
-  "rounded p-1 text-xs leading-none text-muted hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 disabled:cursor-not-allowed disabled:opacity-30";
+  "flex h-7 w-7 shrink-0 items-center justify-center rounded-md text-muted hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 disabled:cursor-not-allowed disabled:opacity-30";
 
-/** Every layer, top of the picture first: name, type and thumbnail, with
- * show/hide, lock, duplicate, delete, rename (double-click) and order
- * (drag, or the arrows). Shift/Ctrl+click picks several. Auto captions are
- * one row: there can be hundreds, and the Captions panel edits them. */
+type LayerFilter = "all" | Overlay["kind"];
+const FILTER_LABELS: Record<Overlay["kind"], string> = { video: "Videos", text: "Text", sticker: "Stickers", image: "Images", shape: "Shapes" };
+const FILTER_ORDER: Overlay["kind"][] = ["video", "text", "sticker", "image", "shape"];
+
+type MenuItem = { label: string; hint?: string; disabled?: boolean; danger?: boolean; onClick: () => void } | "sep";
+
+/** A small popup list of actions, closed by a click outside or Escape. */
+function RowMenu({ items, up, onClose }: { items: MenuItem[]; up: boolean; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const down = (e: PointerEvent) => {
+      if (!ref.current?.contains(e.target as Node)) onClose();
+    };
+    const key = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      e.stopPropagation();
+      onClose();
+    };
+    document.addEventListener("pointerdown", down, true);
+    document.addEventListener("keydown", key, true);
+    ref.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus();
+    return () => {
+      document.removeEventListener("pointerdown", down, true);
+      document.removeEventListener("keydown", key, true);
+    };
+  }, [onClose]);
+  return (
+    <div ref={ref} role="menu" className={`absolute right-1 z-30 w-48 rounded-lg border border-border bg-surface p-1 shadow-xl ${up ? "bottom-full mb-1" : "top-full mt-1"}`}>
+      {items.map((it, i) =>
+        it === "sep" ? (
+          <div key={i} className="my-1 h-px bg-border" role="separator" />
+        ) : (
+          <button
+            key={it.label}
+            type="button"
+            role="menuitem"
+            disabled={it.disabled}
+            onClick={() => {
+              it.onClick();
+              onClose();
+            }}
+            className={`flex w-full items-center justify-between gap-2 rounded-md px-2 py-1.5 text-left text-xs font-medium focus-visible:outline-none disabled:cursor-not-allowed disabled:opacity-35 ${
+              it.danger ? "text-rose-600 hover:bg-rose-500/10 focus-visible:bg-rose-500/10 dark:text-rose-400" : "text-foreground hover:bg-surface-3 focus-visible:bg-surface-3"
+            }`}
+          >
+            {it.label}
+            {it.hint && <span className="font-mono text-[10px] text-muted">{it.hint}</span>}
+          </button>
+        )
+      )}
+    </div>
+  );
+}
+
+/** Every layer, top of the picture first: thumbnail, name and type, with
+ * show/hide and lock always in reach and the rest (order, duplicate,
+ * rename, delete) in the row's ⋯ menu or on right-click. Drag to reorder,
+ * double-click to rename, Shift/Ctrl+click to pick several. Auto captions
+ * are one row: there can be hundreds, and the Captions panel edits them. */
 export function LayersPanel({
   overlays,
   selectedId,
@@ -629,6 +676,7 @@ export function LayersPanel({
   thumbs,
   groupColors,
   arrange,
+  modKey = "Ctrl",
   onSelect,
   onPick,
   onPatch,
@@ -636,6 +684,8 @@ export function LayersPanel({
   onDuplicate,
   onDelete,
   onOpenCaptions,
+  onAddElements,
+  onAddText,
   onClose,
 }: {
   overlays: Overlay[];
@@ -649,6 +699,8 @@ export function LayersPanel({
   groupColors: ReadonlyMap<string, string>;
   /** Align / distribute tools, shown under the list when layers are picked. */
   arrange?: ReactNode;
+  /** The platform's modifier key name, for the shortcut hints. */
+  modKey?: string;
   onSelect: (id: string) => void;
   onPick: (id: string) => void;
   /** Name, hidden, locked: never a keyframe. */
@@ -658,141 +710,211 @@ export function LayersPanel({
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
   onOpenCaptions: () => void;
+  /** Opens the Elements library (from the empty list). */
+  onAddElements: () => void;
+  /** Opens the Text panel (from the empty list). */
+  onAddText: () => void;
   onClose: () => void;
 }) {
   const [renaming, setRenaming] = useState<string | null>(null);
   const [dragId, setDragId] = useState<string | null>(null);
   const [dropAt, setDropAt] = useState<{ id: string; where: "above" | "below" } | null>(null);
+  const [menuId, setMenuId] = useState<string | null>(null);
+  const [filter, setFilter] = useState<LayerFilter>("all");
+  const closeMenu = useCallback(() => setMenuId(null), []);
   const captions = overlays.filter((o) => o.caption).length;
   const topFirst = overlays.filter((o) => !o.caption).reverse();
+  const kinds = FILTER_ORDER.filter((k) => topFirst.some((o) => o.kind === k));
+  const active: LayerFilter = filter !== "all" && !kinds.includes(filter) ? "all" : filter;
+  const shown = active === "all" ? topFirst : topFirst.filter((o) => o.kind === active);
+
+  const menuFor = (o: Overlay): MenuItem[] => {
+    const i = topFirst.indexOf(o);
+    const top = i === 0;
+    const bottom = i === topFirst.length - 1;
+    return [
+      { label: "Bring to front", disabled: top, onClick: () => onStack(o.id, topFirst[0].id, "above") },
+      { label: "Bring forward", hint: `${modKey}+]`, disabled: top, onClick: () => onStack(o.id, topFirst[i - 1].id, "above") },
+      { label: "Send backward", hint: `${modKey}+[`, disabled: bottom, onClick: () => onStack(o.id, topFirst[i + 1].id, "below") },
+      { label: "Send to back", disabled: bottom, onClick: () => onStack(o.id, topFirst[topFirst.length - 1].id, "below") },
+      "sep",
+      { label: "Rename", onClick: () => setRenaming(o.id) },
+      { label: "Duplicate", hint: `${modKey}+D`, onClick: () => onDuplicate(o.id) },
+      { label: o.hidden ? "Show" : "Hide", onClick: () => onPatch(o.id, { hidden: !o.hidden }) },
+      { label: o.locked ? "Unlock" : "Lock", onClick: () => onPatch(o.id, { locked: !o.locked }) },
+      "sep",
+      { label: o.locked ? "Delete (unlock first)" : "Delete", hint: o.locked ? undefined : "Del", disabled: o.locked, danger: true, onClick: () => onDelete(o.id) },
+    ];
+  };
 
   return (
     <PanelShell title="Layers" onClose={onClose}>
-      <p className="mb-3 text-[11px] text-muted">
-        Top of the list is drawn on top; the main video and the background are always underneath. Drag a layer to reorder it, double-click its name to rename it, Shift or Ctrl+click to
-        select several.
-      </p>
-      {topFirst.length === 0 && <p className="text-xs text-muted">No layers yet. Add a video, text, stickers or images.</p>}
-      <ul className="space-y-1.5">
-        {topFirst.map((o, i) => {
-          const name = layerName(o, sources);
-          const sticker = o.kind === "sticker" ? getStickerDef(o.stickerId) : undefined;
-          const thumb = sticker ? stickerThumbSrc(sticker) : o.kind === "image" ? sources[o.sourceId]?.url : o.kind === "video" ? thumbs[o.sourceId] : null;
-          const selected = o.id === selectedId;
-          const also = !selected && picked.has(o.id);
-          const group = groupColors.get(o.id);
-          const drop = dropAt?.id === o.id && dragId && dragId !== o.id ? dropAt.where : null;
-          return (
-            <li
-              key={o.id}
-              draggable={renaming !== o.id}
-              onDragStart={(e) => {
-                setDragId(o.id);
-                e.dataTransfer.effectAllowed = "move";
-                e.dataTransfer.setData("text/plain", o.id);
-              }}
-              onDragOver={(e) => {
-                if (!dragId || dragId === o.id) return;
-                e.preventDefault();
-                const r = e.currentTarget.getBoundingClientRect();
-                // The list is top first: its upper half is "above" in the picture.
-                setDropAt({ id: o.id, where: e.clientY < r.top + r.height / 2 ? "above" : "below" });
-              }}
-              onDrop={(e) => {
-                e.preventDefault();
-                if (dragId && dropAt && dragId !== dropAt.id) onStack(dragId, dropAt.id, dropAt.where);
-                setDragId(null);
-                setDropAt(null);
-              }}
-              onDragEnd={() => {
-                setDragId(null);
-                setDropAt(null);
-              }}
-              style={group ? { boxShadow: `inset 3px 0 0 ${group}` } : undefined}
-              className={`relative flex items-center gap-1.5 rounded-lg border px-2 py-1.5 ${
-                selected ? "border-accent-2 bg-accent-2/10" : also ? "border-dashed border-accent-2 bg-accent-2/5" : "border-border bg-surface"
-              } ${dragId === o.id ? "opacity-50" : ""}`}
-            >
-              {drop && <span aria-hidden className={`pointer-events-none absolute inset-x-1 h-0.5 rounded bg-accent-2 ${drop === "above" ? "-top-1" : "-bottom-1"}`} />}
-              <button
-                type="button"
-                onClick={(e) => (e.shiftKey || e.ctrlKey || e.metaKey ? onPick(o.id) : onSelect(o.id))}
-                onDoubleClick={() => setRenaming(o.id)}
-                aria-pressed={selected || also}
-                className="flex min-w-0 flex-1 items-center gap-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
-              >
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center overflow-hidden rounded bg-surface-3 text-xs font-bold text-foreground">
-                  {thumb ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={thumb} alt="" draggable={false} className={`h-full w-full ${o.kind === "video" ? "object-cover" : "object-contain"}`} />
-                  ) : sticker?.kind === "emoji" ? (
-                    (sticker as { char: string }).char
-                  ) : o.kind === "video" ? (
-                    "▶"
-                  ) : o.kind === "text" ? (
-                    "T"
-                  ) : (
-                    "★"
-                  )}
-                </span>
-                <span className="min-w-0 flex-1">
-                  {renaming === o.id ? (
-                    <input
-                      autoFocus
-                      defaultValue={o.name ?? name}
-                      maxLength={60}
-                      aria-label="Layer name"
-                      onClick={(e) => e.stopPropagation()}
-                      onFocus={(e) => e.target.select()}
-                      onBlur={(e) => {
-                        const v = e.target.value.trim();
-                        if (v !== (o.name ?? "") && v !== name) onPatch(o.id, { name: v || undefined });
-                        else if (!v && o.name) onPatch(o.id, { name: undefined });
-                        setRenaming(null);
-                      }}
-                      onKeyDown={(e) => {
-                        e.stopPropagation();
-                        if (e.key === "Enter") (e.target as HTMLInputElement).blur();
-                        else if (e.key === "Escape") setRenaming(null);
-                      }}
-                      className="w-full rounded border border-accent-2 bg-surface px-1 py-0.5 text-xs text-foreground focus:outline-none"
-                    />
-                  ) : (
-                    <span className={`block truncate text-xs font-semibold ${o.hidden ? "text-muted line-through" : "text-foreground"}`}>{name}</span>
-                  )}
-                  <span className="block text-[10px] text-muted">
-                    {LAYER_TYPE_LABELS[o.kind]}
-                    {o.keyframes?.length ? " · animated" : ""}
+      {topFirst.length === 0 ? (
+        <div className="rounded-lg border border-dashed border-border p-4 text-center">
+          <p className="text-xs font-semibold text-foreground">No layers yet</p>
+          <Hint className="mt-1">Text, stickers, shapes, images and extra videos show up here, top layer first.</Hint>
+          <div className="mt-3 flex justify-center gap-2">
+            <ActionButton tone="accent" onClick={onAddElements}>
+              + Elements
+            </ActionButton>
+            <ActionButton onClick={onAddText}>+ Text</ActionButton>
+          </div>
+        </div>
+      ) : (
+        <>
+          {kinds.length > 1 && (
+            <div className="-mx-1 mb-2.5 flex gap-1 overflow-x-auto px-1 pb-1" role="radiogroup" aria-label="Show layers of type">
+              {(["all", ...kinds] as LayerFilter[]).map((k) => {
+                const n = k === "all" ? topFirst.length : topFirst.filter((o) => o.kind === k).length;
+                return (
+                  <button key={k} type="button" role="radio" aria-checked={active === k} className={`${chip(active === k)} shrink-0`} onClick={() => setFilter(k)}>
+                    {k === "all" ? "All" : FILTER_LABELS[k]} <span className="opacity-60">{n}</span>
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <Hint className="mb-2">Top of the list is drawn on top. Drag a row to reorder.</Hint>
+          <ul className="space-y-1">
+            {shown.map((o, i) => {
+              const name = layerName(o, sources);
+              const sticker = o.kind === "sticker" ? getStickerDef(o.stickerId) : undefined;
+              const thumb = sticker ? stickerThumbSrc(sticker) : o.kind === "image" ? sources[o.sourceId]?.url : o.kind === "video" ? thumbs[o.sourceId] : null;
+              const selected = o.id === selectedId;
+              const also = !selected && picked.has(o.id);
+              const group = groupColors.get(o.id);
+              const drop = dropAt?.id === o.id && dragId && dragId !== o.id ? dropAt.where : null;
+              return (
+                <li
+                  key={o.id}
+                  draggable={renaming !== o.id && menuId !== o.id}
+                  onDragStart={(e) => {
+                    setDragId(o.id);
+                    e.dataTransfer.effectAllowed = "move";
+                    e.dataTransfer.setData("text/plain", o.id);
+                  }}
+                  onDragOver={(e) => {
+                    if (!dragId || dragId === o.id) return;
+                    e.preventDefault();
+                    const r = e.currentTarget.getBoundingClientRect();
+                    // The list is top first: its upper half is "above" in the picture.
+                    setDropAt({ id: o.id, where: e.clientY < r.top + r.height / 2 ? "above" : "below" });
+                  }}
+                  onDrop={(e) => {
+                    e.preventDefault();
+                    if (dragId && dropAt && dragId !== dropAt.id) onStack(dragId, dropAt.id, dropAt.where);
+                    setDragId(null);
+                    setDropAt(null);
+                  }}
+                  onDragEnd={() => {
+                    setDragId(null);
+                    setDropAt(null);
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    setMenuId(o.id);
+                  }}
+                  style={group ? { boxShadow: `inset 3px 0 0 ${group}` } : undefined}
+                  className={`group relative flex items-center gap-1 rounded-lg border py-1 pl-1 pr-0.5 ${
+                    selected ? "border-accent/60 bg-accent/10" : also ? "border-dashed border-accent-2 bg-accent-2/5" : "border-transparent bg-surface hover:border-border"
+                  } ${dragId === o.id ? "opacity-50" : ""}`}
+                >
+                  {drop && <span aria-hidden className={`pointer-events-none absolute inset-x-1 h-0.5 rounded bg-accent-2 ${drop === "above" ? "-top-1" : "-bottom-1"}`} />}
+                  <span aria-hidden className="w-2 shrink-0 cursor-grab select-none text-center text-[10px] leading-none tracking-[-2px] text-muted/40 group-hover:text-muted">
+                    ⋮⋮
                   </span>
-                </span>
-              </button>
-              <div className="flex shrink-0 items-center">
-                <button type="button" className={iconBtn} title="Bring forward" aria-label="Bring forward" disabled={i === 0} onClick={() => onStack(o.id, topFirst[i - 1].id, "above")}>
-                  ↑
-                </button>
-                <button type="button" className={iconBtn} title="Send backward" aria-label="Send backward" disabled={i === topFirst.length - 1} onClick={() => onStack(o.id, topFirst[i + 1].id, "below")}>
-                  ↓
-                </button>
-                <button type="button" className={iconBtn} title={o.hidden ? "Show" : "Hide"} aria-label={o.hidden ? "Show layer" : "Hide layer"} aria-pressed={o.hidden} onClick={() => onPatch(o.id, { hidden: !o.hidden })}>
-                  {o.hidden ? "◌" : "◉"}
-                </button>
-                <button type="button" className={iconBtn} title={o.locked ? "Unlock" : "Lock"} aria-label={o.locked ? "Unlock layer" : "Lock layer"} aria-pressed={o.locked} onClick={() => onPatch(o.id, { locked: !o.locked })}>
-                  {o.locked ? "🔒" : "🔓"}
-                </button>
-                <button type="button" className={iconBtn} title="Duplicate" aria-label="Duplicate layer" onClick={() => onDuplicate(o.id)}>
-                  ⧉
-                </button>
-                <button type="button" className={iconBtn} title="Rename" aria-label="Rename layer" onClick={() => setRenaming(o.id)}>
-                  ✎
-                </button>
-                <button type="button" className={iconBtn} title={o.locked ? "Unlock to delete" : "Delete"} aria-label="Delete layer" disabled={o.locked} onClick={() => onDelete(o.id)}>
-                  <TrashIcon width={13} height={13} />
-                </button>
-              </div>
-            </li>
-          );
-        })}
-      </ul>
+                  <button
+                    type="button"
+                    onClick={(e) => (e.shiftKey || e.ctrlKey || e.metaKey ? onPick(o.id) : onSelect(o.id))}
+                    onDoubleClick={() => setRenaming(o.id)}
+                    aria-pressed={selected || also}
+                    className="flex min-w-0 flex-1 items-center gap-2 rounded text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
+                  >
+                    <span className={`flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface-3 text-xs font-bold text-foreground ${o.hidden ? "opacity-40" : ""}`}>
+                      {thumb ? (
+                        // eslint-disable-next-line @next/next/no-img-element
+                        <img src={thumb} alt="" draggable={false} className={`h-full w-full ${o.kind === "video" ? "object-cover" : "object-contain"}`} />
+                      ) : sticker?.kind === "emoji" ? (
+                        (sticker as { char: string }).char
+                      ) : o.kind === "video" ? (
+                        "▶"
+                      ) : o.kind === "text" ? (
+                        "T"
+                      ) : (
+                        "◆"
+                      )}
+                    </span>
+                    <span className="min-w-0 flex-1">
+                      {renaming === o.id ? (
+                        <input
+                          autoFocus
+                          defaultValue={o.name ?? name}
+                          maxLength={60}
+                          aria-label="Layer name"
+                          onClick={(e) => e.stopPropagation()}
+                          onFocus={(e) => e.target.select()}
+                          onBlur={(e) => {
+                            const v = e.target.value.trim();
+                            if (v !== (o.name ?? "") && v !== name) onPatch(o.id, { name: v || undefined });
+                            else if (!v && o.name) onPatch(o.id, { name: undefined });
+                            setRenaming(null);
+                          }}
+                          onKeyDown={(e) => {
+                            e.stopPropagation();
+                            if (e.key === "Enter") (e.target as HTMLInputElement).blur();
+                            else if (e.key === "Escape") setRenaming(null);
+                          }}
+                          className="w-full rounded border border-accent-2 bg-surface px-1 py-0.5 text-xs text-foreground focus:outline-none"
+                        />
+                      ) : (
+                        <span className={`block truncate text-xs font-semibold ${o.hidden ? "text-muted line-through" : "text-foreground"}`}>{name}</span>
+                      )}
+                      <span className="block text-[10px] text-muted">
+                        {LAYER_TYPE_LABELS[o.kind]}
+                        {o.keyframes?.length ? " · animated" : ""}
+                        {o.locked ? " · locked" : ""}
+                      </span>
+                    </span>
+                  </button>
+                  <button
+                    type="button"
+                    className={`${iconBtn} ${o.hidden ? "text-foreground" : "opacity-60 group-hover:opacity-100"}`}
+                    title={o.hidden ? "Show" : "Hide"}
+                    aria-label={o.hidden ? "Show layer" : "Hide layer"}
+                    aria-pressed={!!o.hidden}
+                    onClick={() => onPatch(o.id, { hidden: !o.hidden })}
+                  >
+                    {o.hidden ? <EyeOffIcon width={15} height={15} /> : <EyeIcon width={15} height={15} />}
+                  </button>
+                  <button
+                    type="button"
+                    className={`${iconBtn} ${o.locked ? "text-amber-500" : "opacity-60 group-hover:opacity-100"}`}
+                    title={o.locked ? "Unlock" : "Lock"}
+                    aria-label={o.locked ? "Unlock layer" : "Lock layer"}
+                    aria-pressed={!!o.locked}
+                    onClick={() => onPatch(o.id, { locked: !o.locked })}
+                  >
+                    {o.locked ? <LockIcon width={15} height={15} /> : <UnlockIcon width={15} height={15} />}
+                  </button>
+                  <button
+                    type="button"
+                    className={iconBtn}
+                    title="More: order, duplicate, rename, delete"
+                    aria-label={`More actions for ${name}`}
+                    aria-haspopup="menu"
+                    aria-expanded={menuId === o.id}
+                    onClick={() => setMenuId(menuId === o.id ? null : o.id)}
+                  >
+                    <MoreIcon width={15} height={15} />
+                  </button>
+                  {menuId === o.id && <RowMenu items={menuFor(o)} up={shown.length > 4 && i >= shown.length - 2} onClose={closeMenu} />}
+                </li>
+              );
+            })}
+          </ul>
+          <Hint className="mt-2">Shift or {modKey}+click selects several. Right-click a row for more.</Hint>
+        </>
+      )}
       {captions > 0 && (
         <button
           type="button"
@@ -809,3 +931,4 @@ export function LayersPanel({
     </PanelShell>
   );
 }
+

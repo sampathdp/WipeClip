@@ -389,7 +389,7 @@ const de: Dict = {
   },
 
   hero: {
-    badge: "Neu: Vertonung und Untertitel auf Französisch, Deutsch, Spanisch und Italienisch",
+    badge: "Neu: ein überarbeiteter Editor mit eingebautem Assistenten",
     h1: ["Desktop-", "Videoeditor ", "für Creator"],
     intro:
       "Clips schneiden, kürzen und anordnen, Übergänge, Text, Sticker, Filter und Musik hinzufügen und im Quer-, Hoch- oder Quadratformat exportieren. Kostenlos für Windows und Mac, mit integriertem Bildschirmrekorder. Automatische Untertitel und Bild-in-Bild inklusive.",
@@ -398,6 +398,30 @@ const de: Dict = {
     trust: ["Dauerhaft kostenloser Plan", "Ohne Konto starten", "Windows & Mac"],
     marquee: ["MP4", "MOV", "WEBM", "SCHNEIDEN · KÜRZEN · ÜBERGÄNGE", "AUTO-UNTERTITEL", "BILD-IN-BILD", "TEXT · STICKER · MUSIK", "FILTER", "QUER · HOCH · QUADRAT"],
     videoLabel: "Vorschau des Videoeditors",
+  },
+
+  editorLaunch: {
+    badge: "Neu",
+    kicker: "Version 1.2 · der Editor, neu gestaltet",
+    title: "Ein ruhigerer Editor, ",
+    titleHighlight: "mit Helfer an Bord",
+    intro: "Jedes Werkzeug ist jetzt nur einen Klick entfernt, jedes Panel klappt sich in übersichtliche Abschnitte, und Hilfe erscheint, wenn Sie danach fragen, statt im Weg zu stehen. Das ist Clappy, der Assistent, der Ihre Timeline entlangläuft: Klicken Sie ihn an und wünschen Sie sich eine Änderung in Ihren eigenen Worten.",
+    // Shown in the small editor's preview.
+    mockCaption: "Ihr Untertitel hier",
+    features: [
+      { icon: "🧭", title: "Jedes Werkzeug mit einem Klick", text: "Eine Seitenleiste mit allen Werkzeugen in Abschnitten, einklappbare Panels und Regler in einer Zeile. Ein Klick auf einen geänderten Wert setzt ihn zurück." },
+      { icon: "🎬", title: "Clappy, Ihr Assistent", text: "Wünschen Sie sich Änderungen in Ihren Worten: Pausen schneiden, Untertitel hinzufügen, den Look ändern. Jede Anfrage lässt sich in einem Schritt rückgängig machen, und er lernt, wie Sie es mögen." },
+      { icon: "🎙", title: "Voiceover-Skripte", text: "Schreiben Sie ein Skript Zeile für Zeile und hören Sie es mit einer Stimme aus Ihrem Projekt. Jede Zeile wird ein eigener Clip in der Timeline, erstellt auf Ihrem Computer." },
+      { icon: "✨", title: "Vorlagen", text: "Ein fertiger Stil mit einem Klick: Look, Übergänge, Titel, Abspann und Effekte. Alles bleibt bearbeitbar." },
+      { icon: "🎥", title: "Multicam", text: "Mehrere Kameras desselben Moments, über den Ton synchronisiert. Schneiden Sie selbst zwischen ihnen, oder lassen Sie den Editor der sprechenden Person folgen." },
+      { icon: "🎵", title: "Musik, die passt", text: "Hintergrundmusik, auf Ihrem Computer erstellt, genau so lang wie Ihr Video, mit markierten Beats, damit Ihre Schnitte im Takt sitzen." },
+      { icon: "🎮", title: "Gaming-Highlights-Studio", text: "Laden Sie Ihre Gameplay-Aufnahmen und erhalten Sie die besten Momente als Clips, bereit für Quer-, Hoch- oder Quadratformat." },
+      { icon: "🔎", title: "Im Video suchen", text: "Beschreiben Sie, was Sie suchen, und springen Sie direkt hin. Die Suche läuft auf Ihrem Computer." },
+      { icon: "🖼", title: "Kostenlose Stockfotos und -videos", text: "Suchen Sie kostenlose Fotos und Clips direkt in Elemente, jeweils mit Nennung der Urheber." },
+    ],
+    download: "Kostenlos herunterladen",
+    changelog: "Neuigkeiten ansehen",
+    footnote: "Einige Werkzeuge wie Voiceover-Skripte und die Suche laufen in der Desktop-App. Für den Assistenten melden Sie sich an.",
   },
 
   languageLaunch: {

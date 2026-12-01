@@ -1,8 +1,7 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { useShortcutKeys } from "@/lib/platform/keys";
-import { STICKER_CATEGORIES, STICKERS, stickerThumbSrc, type StickerCategory } from "@/lib/editor/stickers";
 import {
   MAX_FREEZE_SECONDS,
   MAX_REVERSE_SECONDS,
@@ -14,34 +13,174 @@ import {
 } from "@/lib/editor/timeline";
 import type { Clip, MediaSource, TransitionType } from "@/lib/editor/types";
 import { isPremiumTransition } from "@/lib/entitlements";
-import { ChevronLeftIcon, ChevronRightIcon, SparkleIcon, SplitIcon, TrashIcon } from "./icons";
+import { ChevronLeftIcon, ChevronRightIcon, CloseIcon, DuplicateIcon, InfoIcon, SparkleIcon, SplitIcon, TrashIcon } from "./icons";
 import PremiumBadge from "./PremiumBadge";
 import { AI_CLEANUP_ENABLED } from "@/lib/features";
 
-export function PanelShell({ title, onClose, children }: { title: string; onClose?: () => void; children: ReactNode }) {
+/** Every side panel: a slim header (title, optional actions, close) over
+ * a scrolling body. `top` stays pinned under the header (tabs, a search). */
+export function PanelShell({ title, onClose, children, actions, top }: { title: string; onClose?: () => void; children: ReactNode; actions?: ReactNode; top?: ReactNode }) {
   return (
     <section className="flex h-full flex-col" aria-label={title}>
-      <header className="flex items-center justify-between border-b border-border px-4 py-3">
-        <h2 className="text-sm font-bold text-foreground">{title}</h2>
+      <header className="flex h-11 shrink-0 items-center gap-2 border-b border-border px-3">
+        <h2 className="min-w-0 flex-1 truncate text-[13px] font-semibold text-foreground">{title}</h2>
+        {actions}
         {onClose && (
           <button
             type="button"
             onClick={onClose}
-            className="rounded-md px-2 py-1 text-xs font-semibold text-muted hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
+            title="Close"
+            aria-label={`Close ${title}`}
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-md text-muted transition hover:bg-surface-3 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
           >
-            Done
+            <CloseIcon width={15} height={15} />
           </button>
         )}
       </header>
-      <div className="flex-1 overflow-y-auto p-4">{children}</div>
+      {top && <div className="shrink-0 border-b border-border px-3 py-2">{top}</div>}
+      <div className="panel-body flex-1 overflow-y-auto px-3 py-3">{children}</div>
     </section>
+  );
+}
+
+/** A part of a panel: a small heading that folds it away, then its
+ * controls. Sections sit one under another, split by a hairline. Long
+ * explanations go in `hint` (an ⓘ beside the title), not in the body. */
+export function Section({
+  title,
+  children,
+  defaultOpen = true,
+  hint,
+  aside,
+}: {
+  title: ReactNode;
+  children: ReactNode;
+  defaultOpen?: boolean;
+  hint?: ReactNode;
+  aside?: ReactNode;
+}) {
+  const [open, setOpen] = useState(defaultOpen);
+  return (
+    <section className="border-b border-border py-3 first:pt-0 last:border-b-0 last:pb-0">
+      <div className="flex min-h-6 items-center gap-1.5">
+        <button
+          type="button"
+          onClick={() => setOpen((o) => !o)}
+          aria-expanded={open}
+          className="flex min-w-0 flex-1 items-center gap-1.5 rounded text-left text-[11px] font-semibold uppercase tracking-wider text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
+        >
+          <ChevronRightIcon width={12} height={12} className={`shrink-0 transition-transform ${open ? "rotate-90" : ""}`} />
+          <span className="truncate">{title}</span>
+        </button>
+        {hint && <InfoTip>{hint}</InfoTip>}
+        {aside}
+      </div>
+      {open && <div className="mt-2.5 space-y-2.5">{children}</div>}
+    </section>
+  );
+}
+
+/** A small ⓘ that shows an explanation on hover (title) or click. */
+export function InfoTip({ children, label = "More info" }: { children: ReactNode; label?: string }) {
+  const [open, setOpen] = useState(false);
+  return (
+    <span className="relative inline-flex shrink-0">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        onBlur={() => setOpen(false)}
+        className={`grid h-5 w-5 place-items-center rounded-full text-muted transition hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${open ? "text-foreground" : ""}`}
+      >
+        <InfoIcon width={13} height={13} />
+      </button>
+      {open && (
+        <span
+          role="tooltip"
+          className="absolute right-0 top-6 z-30 w-60 rounded-lg border border-border bg-surface-2 p-2.5 text-[11px] font-normal normal-case leading-relaxed tracking-normal text-muted shadow-xl"
+        >
+          {children}
+        </span>
+      )}
+    </span>
+  );
+}
+
+/** Help text under a control: two lines at most, with "more" to read the
+ * rest, so explanations never push the controls out of view. */
+export function Hint({ children, className = "" }: { children: ReactNode; className?: string }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const [long, setLong] = useState(false);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (el && !open) setLong(el.scrollHeight > el.clientHeight + 1);
+  }, [children, open]);
+  return (
+    <div className={`text-[11px] leading-snug text-muted ${className}`}>
+      <div ref={ref} className={open ? "" : "line-clamp-2"}>
+        {children}
+      </div>
+      {(long || open) && (
+        <button type="button" onClick={() => setOpen((o) => !o)} className="mt-0.5 text-[10px] font-semibold text-muted underline-offset-2 hover:text-foreground hover:underline">
+          {open ? "Less" : "More"}
+        </button>
+      )}
+    </div>
+  );
+}
+
+/** A labelled switch on one line: the label left, the switch right. */
+export function Toggle({ label, checked, onChange, hint }: { label: ReactNode; checked: boolean; onChange: (v: boolean) => void; hint?: string }) {
+  return (
+    <label className="flex cursor-pointer items-center justify-between gap-3 text-xs font-medium text-foreground" title={hint}>
+      <span className="min-w-0">{label}</span>
+      <input type="checkbox" role="switch" className="peer sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
+      <span
+        aria-hidden
+        className="relative h-[18px] w-8 shrink-0 rounded-full bg-surface-3 ring-1 ring-border transition after:absolute after:left-0.5 after:top-0.5 after:h-3.5 after:w-3.5 after:rounded-full after:bg-white after:shadow after:transition peer-checked:bg-accent peer-checked:ring-accent peer-checked:after:translate-x-3.5 peer-focus-visible:ring-2 peer-focus-visible:ring-accent-2"
+      />
+    </label>
+  );
+}
+
+/** A square icon button for a panel's action strip (the label is its tooltip). */
+export function IconAction({
+  label,
+  onClick,
+  disabled,
+  children,
+  danger,
+  accent,
+}: {
+  label: string;
+  onClick: () => void;
+  disabled?: boolean;
+  children: ReactNode;
+  danger?: boolean;
+  accent?: boolean;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      title={label}
+      aria-label={label}
+      className={`grid h-7 w-7 shrink-0 place-items-center rounded-md transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 disabled:cursor-not-allowed disabled:opacity-30 ${
+        danger ? "text-rose-500 hover:bg-rose-500/10" : accent ? "text-accent hover:bg-accent/10 dark:text-accent-light" : "text-foreground hover:bg-surface-3"
+      }`}
+    >
+      {children}
+    </button>
   );
 }
 
 export function Field({ label, children }: { label: string; children: ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-semibold uppercase tracking-wider text-muted">{label}</span>
+      <span className="mb-1 block text-[11px] font-medium text-muted">{label}</span>
       {children}
     </label>
   );
@@ -113,9 +252,22 @@ const CLIP_TABS: { id: ClipSection; label: string }[] = [
 ];
 
 /** Segmented tabs inside a panel; the tabs share the width. */
-export function PanelTabs<T extends string>({ tabs, value, onChange, label }: { tabs: { id: T; label: string }[]; value: T; onChange: (id: T) => void; label: string }) {
+export function PanelTabs<T extends string>({
+  tabs,
+  value,
+  onChange,
+  label,
+  bare = false,
+}: {
+  tabs: { id: T; label: string }[];
+  value: T;
+  onChange: (id: T) => void;
+  label: string;
+  /** No space below (inside PanelShell's `top`). */
+  bare?: boolean;
+}) {
   return (
-    <div role="tablist" aria-label={label} className="mb-4 flex gap-0.5 rounded-lg border border-border bg-surface-2/70 p-0.5">
+    <div role="tablist" aria-label={label} className={`flex gap-0.5 rounded-lg border border-border bg-surface-2/70 p-0.5 ${bare ? "" : "mb-4"}`}>
       {tabs.map((t) => (
         <button
           key={t.id}
@@ -186,108 +338,71 @@ export function ClipPanel({
     <PanelShell
       title={`Clip ${index + 1}${frozen ? " · Freeze frame" : source.kind === "cleaned" ? " · AI cleaned" : ""}`}
       onClose={onClose}
+      top={tabs.length > 1 && <PanelTabs label="Clip settings" bare tabs={tabs} value={current} onChange={setTab} />}
     >
-      <PanelTabs label="Clip settings" tabs={tabs} value={current} onChange={setTab} />
       {current !== "basics" ? (
         extra?.(current)
       ) : (
-        <div className="space-y-4">
-          {frozen ? (
-            <>
+        <div>
+          <div className="mb-3 flex items-center gap-1 rounded-lg border border-border bg-surface p-1" role="toolbar" aria-label="Clip actions">
+            <IconAction label={canTrimHere ? "Split at the playhead (S)" : "Move the playhead into this clip to split it"} onClick={onSplit} disabled={!canTrimHere}>
+              <SplitIcon width={15} height={15} />
+            </IconAction>
+            <IconAction label={`Duplicate (${shortcutKeys.mod}+D)`} onClick={onDuplicate}>
+              <DuplicateIcon width={15} height={15} />
+            </IconAction>
+            <IconAction label="Move earlier" onClick={() => onMove(-1)} disabled={index === 0}>
+              <ChevronLeftIcon width={15} height={15} />
+            </IconAction>
+            <IconAction label="Move later" onClick={() => onMove(1)} disabled={index === count - 1}>
+              <ChevronRightIcon width={15} height={15} />
+            </IconAction>
+            <span className="flex-1" />
+            {AI_CLEANUP_ENABLED && !frozen && (
+              <IconAction label="AI Cleanup: remove an unwanted object from this clip (undo brings the original back)" onClick={onAiCleanup} accent>
+                <SparkleIcon width={15} height={15} />
+              </IconAction>
+            )}
+            <IconAction label={count <= 1 ? "A project needs at least one clip" : "Delete clip"} onClick={onDelete} disabled={count <= 1} danger>
+              <TrashIcon width={15} height={15} />
+            </IconAction>
+          </div>
+          <Section
+            title={frozen ? "Hold" : "Trim"}
+            hint={
+              frozen
+                ? `Holds the frame at ${formatTime(clip.freeze!, true)} of the video. You can also drag the clip's edges on the timeline.`
+                : "Set where the clip starts and ends in its video, or drag the clip's edges on the timeline."
+            }
+            aside={<span className="font-mono text-[11px] text-muted">{formatTime(clip.end - clip.start, true)}</span>}
+          >
+            {frozen ? (
               <Field label="Hold for (seconds)">
-                <SecondsInput
-                  value={clip.end - clip.start}
-                  min={MIN_CLIP_SECONDS}
-                  max={MAX_FREEZE_SECONDS}
-                  onCommit={(hold) => onChange({ start: 0, end: hold })}
-                />
+                <SecondsInput value={clip.end - clip.start} min={MIN_CLIP_SECONDS} max={MAX_FREEZE_SECONDS} onCommit={(hold) => onChange({ start: 0, end: hold })} />
               </Field>
-              <p className="text-xs text-muted">
-                Holds the frame at {formatTime(clip.freeze!, true)} of the video. Drag the clip&apos;s edges on the timeline to change how long.
-              </p>
-            </>
-          ) : (
-            <>
-              <div className="grid grid-cols-2 gap-3">
-                <Field label="Starts at">
-                  <SecondsInput
-                    value={clip.start}
-                    min={Math.max(0, clip.end - cap)}
-                    max={clip.end - MIN_CLIP_SECONDS}
-                    onCommit={(start) => onChange({ start })}
-                  />
-                </Field>
-                <Field label="Ends at">
-                  <SecondsInput
-                    value={clip.end}
-                    min={clip.start + MIN_CLIP_SECONDS}
-                    max={Math.min(source.duration, clip.start + cap)}
-                    onCommit={(end) => onChange({ end })}
-                  />
-                </Field>
-              </div>
-              <p className="text-xs text-muted">
-                Plays {formatTime(clip.end - clip.start, true)}
-                {clip.reverse ? ", backwards" : ""}. Or drag the clip&apos;s edges on the timeline.
-              </p>
-  
-              <div>
+            ) : (
+              <>
                 <div className="grid grid-cols-2 gap-2">
-                  <ActionButton
-                    disabled={!canTrimHere || trimStart.blocked}
-                    onClick={() => onChange(trimStart.patch)}
-                    title="Remove everything in this clip before the playhead"
-                  >
-                    Trim start here
+                  <Field label="Start">
+                    <SecondsInput value={clip.start} min={Math.max(0, clip.end - cap)} max={clip.end - MIN_CLIP_SECONDS} onCommit={(start) => onChange({ start })} />
+                  </Field>
+                  <Field label="End">
+                    <SecondsInput value={clip.end} min={clip.start + MIN_CLIP_SECONDS} max={Math.min(source.duration, clip.start + cap)} onCommit={(end) => onChange({ end })} />
+                  </Field>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <ActionButton disabled={!canTrimHere || trimStart.blocked} onClick={() => onChange(trimStart.patch)} title="Remove everything in this clip before the playhead">
+                    ⇤ Trim to playhead
                   </ActionButton>
-                  <ActionButton
-                    disabled={!canTrimHere || trimEnd.blocked}
-                    onClick={() => onChange(trimEnd.patch)}
-                    title="Remove everything in this clip after the playhead"
-                  >
-                    Trim end here
+                  <ActionButton disabled={!canTrimHere || trimEnd.blocked} onClick={() => onChange(trimEnd.patch)} title="Remove everything in this clip after the playhead">
+                    Trim to playhead ⇥
                   </ActionButton>
                 </div>
-                {!canTrimHere && <p className="mt-1.5 text-[11px] text-muted">Move the playhead into this clip to trim or split at it.</p>}
-              </div>
-            </>
-          )}
-  
-          <div className="grid grid-cols-3 gap-2 border-t border-border pt-4">
-            <ActionButton onClick={onSplit} disabled={!canTrimHere}>
-              <SplitIcon width={14} height={14} /> Split
-            </ActionButton>
-            <ActionButton onClick={onDuplicate} title={`Duplicate (${shortcutKeys.mod}+D)`}>
-              Duplicate
-            </ActionButton>
-            <ActionButton onClick={onDelete} disabled={count <= 1} tone="danger" title={count <= 1 ? "A project needs at least one clip" : undefined}>
-              <TrashIcon width={14} height={14} /> Delete
-            </ActionButton>
-          </div>
-          <div className="-mt-2 grid grid-cols-2 gap-2">
-            <ActionButton onClick={() => onMove(-1)} disabled={index === 0}>
-              <ChevronLeftIcon width={14} height={14} /> Move earlier
-            </ActionButton>
-            <ActionButton onClick={() => onMove(1)} disabled={index === count - 1}>
-              Move later <ChevronRightIcon width={14} height={14} />
-            </ActionButton>
-          </div>
-  
+                {!canTrimHere && <Hint>Move the playhead into this clip to trim or split at it.</Hint>}
+              </>
+            )}
+          </Section>
           {extra?.("basics")}
-  
-          {AI_CLEANUP_ENABLED && !frozen && (
-            <div className="rounded-xl border border-accent/25 bg-accent/5 p-3">
-              <p className="text-xs font-semibold text-foreground">AI Cleanup</p>
-              <p className="mt-1 text-xs text-muted">
-                Remove an unwanted object from just this clip. The cleaned result replaces the clip (undo brings the original back).
-              </p>
-              <div className="mt-2.5">
-                <ActionButton onClick={onAiCleanup} tone="accent">
-                  <SparkleIcon width={14} height={14} /> Clean up this clip
-                </ActionButton>
-              </div>
-            </div>
-          )}
         </div>
       )}
     </PanelShell>
@@ -344,7 +459,44 @@ export function TransitionPanel({
   const maxDuration = Math.min(laid.duration, next.duration) / 2;
   return (
     <PanelShell title={`Transition · clip ${laid.index + 1} → ${next.index + 1}`} onClose={onClose}>
-      <div className="grid grid-cols-3 gap-2" role="radiogroup" aria-label="Transition type">
+      {current && (
+        <div className="mb-3 space-y-2 rounded-lg border border-border bg-surface p-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-foreground">{TRANSITION_LABELS[current.type].label}</span>
+            <InfoTip>
+              {TRANSITION_LABELS[current.type].hint}. The two clips overlap by the transition&apos;s length, which can be at most half the shorter clip.
+            </InfoTip>
+          </div>
+          <div className="flex gap-1" role="radiogroup" aria-label="Transition duration">
+            {TRANSITION_DURATIONS.map((d) => (
+              <button
+                key={d}
+                type="button"
+                role="radio"
+                aria-checked={current.duration === d}
+                disabled={d > maxDuration + 1e-6}
+                onClick={() => onChange({ ...current, duration: d })}
+                className={`flex-1 rounded-md border py-1 font-mono text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 disabled:cursor-not-allowed disabled:opacity-30 ${
+                  current.duration === d ? "border-accent/60 bg-accent/15 text-foreground" : "border-border text-muted hover:text-foreground"
+                }`}
+              >
+                {d}s
+              </button>
+            ))}
+          </div>
+          {laid.transitionOut + 1e-6 < current.duration && <p className="text-[11px] text-amber-500">Shortened to {laid.transitionOut.toFixed(2)}s to fit the shorter clip.</p>}
+          {premiumLocked && isPremiumTransition(current.type) && (
+            <Hint>
+              Premium: free to try, exports with{" "}
+              <a href="/pricing" target="_blank" rel="noopener" className="font-semibold text-accent underline">
+                any paid plan
+              </a>
+              .
+            </Hint>
+          )}
+        </div>
+      )}
+      <div className="grid grid-cols-4 gap-1.5" role="radiogroup" aria-label="Transition type">
         {TRANSITION_ORDER.map((type) => {
           const active = (current?.type ?? null) === type;
           return (
@@ -355,55 +507,17 @@ export function TransitionPanel({
               aria-checked={active}
               title={type ? TRANSITION_LABELS[type].hint : "Straight cut, no transition"}
               onClick={() => onChange(type ? { type, duration: current?.duration ?? 0.5 } : null)}
-              className={`relative flex flex-col items-center gap-1.5 rounded-xl border p-2 text-[11px] font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
-                active ? "border-accent-2 bg-accent-2/10 text-foreground" : "border-border bg-surface text-muted hover:border-accent/50 hover:text-foreground"
+              className={`relative flex min-w-0 flex-col items-center gap-1 rounded-lg border p-1 text-[10px] font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
+                active ? "border-accent/60 bg-accent/10 text-foreground" : "border-transparent text-muted hover:bg-surface-2 hover:text-foreground"
               }`}
             >
               <TransitionSwatch type={type} />
-              {type ? TRANSITION_LABELS[type].label : "Cut"}
-              {premiumLocked && type && isPremiumTransition(type) && <PremiumBadge />}
+              <span className="w-full truncate text-center">{type ? TRANSITION_LABELS[type].label : "Cut"}</span>
+              {premiumLocked && type && isPremiumTransition(type) && <PremiumBadge className="absolute right-0.5 top-0.5" />}
             </button>
           );
         })}
       </div>
-
-      {current && (
-        <div className="mt-5">
-          <p className="mb-2 text-[11px] font-semibold uppercase tracking-wider text-muted">Duration</p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Transition duration">
-            {TRANSITION_DURATIONS.map((d) => (
-              <button
-                key={d}
-                type="button"
-                role="radio"
-                aria-checked={current.duration === d}
-                disabled={d > maxDuration + 1e-6}
-                onClick={() => onChange({ ...current, duration: d })}
-                className={`rounded-full border px-3 py-1.5 font-mono text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 disabled:cursor-not-allowed disabled:opacity-30 ${
-                  current.duration === d ? "border-accent-2 bg-accent-2 text-black" : "border-border bg-surface text-foreground hover:border-accent/50"
-                }`}
-              >
-                {d}s
-              </button>
-            ))}
-          </div>
-          {laid.transitionOut + 1e-6 < current.duration && (
-            <p className="mt-2 text-[11px] text-muted">
-              Shortened to {laid.transitionOut.toFixed(2)}s: a transition can be at most half as long as the shorter clip.
-            </p>
-          )}
-          <p className="mt-3 text-xs text-muted">{TRANSITION_LABELS[current.type].hint}. The two clips overlap by the transition&apos;s length.</p>
-          {premiumLocked && isPremiumTransition(current.type) && (
-            <p className="mt-2 text-[11px] text-muted">
-              Premium transition: free to try, exports with{" "}
-              <a href="/pricing" target="_blank" rel="noopener" className="font-semibold text-accent underline">
-                any paid plan
-              </a>
-              .
-            </p>
-          )}
-        </div>
-      )}
     </PanelShell>
   );
 }
@@ -411,7 +525,7 @@ export function TransitionPanel({
 function TransitionSwatch({ type }: { type: TransitionType | null }) {
   const a = "#7c5cff";
   const b = "#22d3ee";
-  const common = "h-8 w-full rounded-md";
+  const common = "h-7 w-full rounded-md text-[10px] leading-7 text-white";
   switch (type) {
     case null:
       return <div className={common} style={{ background: `linear-gradient(90deg, ${a} 50%, ${b} 50%)` }} />;
@@ -470,50 +584,3 @@ function TransitionSwatch({ type }: { type: TransitionType | null }) {
   }
 }
 
-export function StickerLibrary({ onAdd }: { onAdd: (stickerId: string) => void }) {
-  const [category, setCategory] = useState<StickerCategory>("emoji");
-  const items = STICKERS.filter((s) => s.category === category);
-  return (
-    <div>
-      <div className="-mx-1 mb-3 flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label="Sticker categories">
-        {STICKER_CATEGORIES.map((c) => (
-          <button
-            key={c.key}
-            type="button"
-            role="tab"
-            aria-selected={category === c.key}
-            onClick={() => setCategory(c.key)}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${
-              category === c.key ? "bg-accent text-white" : "bg-surface-3 text-muted hover:text-foreground"
-            }`}
-          >
-            {c.label}
-          </button>
-        ))}
-      </div>
-      <div className="grid grid-cols-4 gap-2" role="tabpanel">
-        {items.map((s) => {
-          const thumb = stickerThumbSrc(s);
-          return (
-            <button
-              key={s.id}
-              type="button"
-              title={`Add ${s.label}`}
-              aria-label={`Add ${s.label} sticker`}
-              onClick={() => onAdd(s.id)}
-              className="flex aspect-square items-center justify-center rounded-xl border border-border bg-surface p-2 transition hover:scale-105 hover:border-accent-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2"
-            >
-              {thumb ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={thumb} alt="" className="max-h-full max-w-full object-contain" draggable={false} />
-              ) : (
-                <span className="text-3xl leading-none">{s.kind === "emoji" ? s.char : ""}</span>
-              )}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-4 text-[11px] text-muted">Stickers are added at the playhead for 3 seconds. Adjust timing on the sticker track.</p>
-    </div>
-  );
-}
