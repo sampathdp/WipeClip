@@ -3,6 +3,7 @@ import { createServiceClient, getRequestAuth, isSupabaseConfigured } from "@/lib
 import { preflight, withCors } from "@/lib/cors";
 import { BACKEND_DISABLED, BACKEND_DISABLED_MESSAGE, type Resolution } from "@/lib/toolsApi";
 import { checkRateLimit, rateLimitKeyFor } from "@/lib/rateLimit";
+import { EXPORT_UNLOCK_CREDITS } from "@/lib/credits";
 import { issueTicket, sha256Hex } from "@/lib/jobTicket";
 import { accessPlan, effectivePlan, grandfatheredPlan, isAppRequest } from "@/lib/plan";
 import {
@@ -10,6 +11,7 @@ import {
   featuresAboveTier,
   TIER_LABELS,
   TIER_LIMITS,
+  tierAtLeast,
   tierForFeatures,
   tierForResolution,
   toTier,
@@ -32,7 +34,9 @@ const DAY_MS = 24 * 60 * 60 * 1000;
  * (by hash), resolution, branding and compact encoding.
  *
  * Exports don't spend credits - the subscription tier decides what's
- * allowed (see src/lib/entitlements.ts): the highest resolution, whether
+ * allowed (see src/lib/entitlements.ts), unless the request asks to
+ * `unlock` a higher tier for this one export with AI credits
+ * (EXPORT_UNLOCK_CREDITS): the highest resolution, whether
  * premium transitions/filters/effects may be rendered, the daily export
  * count, and whether the backend stamps the free-tier "Made with WipeClip"
  * mark. Anonymous callers are treated as the free tier with a tighter
@@ -64,9 +68,9 @@ async function handle(request: NextRequest) {
       ? toTier(await grandfatheredPlan(createServiceClient(), user.id, isAppRequest(request) ? accessPlan(profile) : effectivePlan(profile)))
       : "free";
   }
-  const limits = TIER_LIMITS[tier];
+  const planTier = tier;
 
-  let body: { project?: unknown; resolution?: unknown; local?: unknown };
+  let body: { project?: unknown; resolution?: unknown; local?: unknown; unlock?: unknown };
   try {
     body = await request.json();
   } catch {
@@ -77,6 +81,14 @@ async function handle(request: NextRequest) {
     return errorResponse("service_unavailable", BACKEND_DISABLED_MESSAGE, 503);
   }
   const projectJson = typeof body.project === "string" ? body.project : "";
+  // A tier unlocked for this export with credits: it stands in for the
+  // plan in every check below, and is charged once they all pass.
+  const unlock =
+    user && typeof body.unlock === "string" && Object.hasOwn(EXPORT_UNLOCK_CREDITS, body.unlock) && !tierAtLeast(tier, body.unlock as Tier)
+      ? (body.unlock as Exclude<Tier, "free">)
+      : null;
+  if (unlock) tier = unlock;
+  const limits = TIER_LIMITS[tier];
   const resolution = user ? String(body.resolution ?? "720p") : "720p";
   if (!RESOLUTIONS.has(resolution)) {
     return errorResponse("bad_resolution", "Unknown resolution.", 400);
@@ -104,11 +116,12 @@ async function handle(request: NextRequest) {
       403
     );
   }
+  const projectHash = sha256Hex(projectJson);
 
   // Counted only once the export is otherwise allowed, so a refused
   // attempt doesn't use up one of the day's exports.
   const dayKey = user ? `${rateLimitKeyFor(request, user.id)}:export-day` : `anon-export:${rateLimitKeyFor(request)}`;
-  if (!(await checkRateLimit(dayKey, user ? limits.dailyExports : 3, DAY_MS))) {
+  if (!(await checkRateLimit(dayKey, user ? TIER_LIMITS[planTier].dailyExports : 3, DAY_MS))) {
     return errorResponse(
       "rate_limited",
       user ? "Daily export limit reached for your plan. Upgrade for more exports." : "Free export limit reached for today. Sign in for more.",
@@ -116,12 +129,17 @@ async function handle(request: NextRequest) {
     );
   }
 
+  if (unlock && user) {
+    const charged = await chargeUnlock(user.id, projectHash, unlock);
+    if (charged) return charged;
+  }
+
   const ticket = issueTicket({
     kind: "export",
     resolution,
     branding: limits.exportBranding,
     compact: limits.compactExport,
-    projectHash: sha256Hex(projectJson),
+    projectHash,
     // The desktop app renders on its own engine.
     // Same plan rules either way, plus the plan's export length there.
     ...(local ? { local: true, maxSeconds: limits.maxExportSeconds } : {}),
@@ -130,7 +148,40 @@ async function handle(request: NextRequest) {
   // misses a count; it never stops the export.
   const { error: countErr } = await createServiceClient()
     .from("export_events")
-    .insert({ user_id: user?.id ?? null, plan: tier, resolution, desktop: local });
+    .insert({ user_id: user?.id ?? null, plan: unlock ? `${unlock}_credits` : tier, resolution, desktop: local });
   if (countErr) console.error("Could not record the export", countErr.message);
   return NextResponse.json({ ticket, resolution });
+}
+
+/** Spends the credits for an export unlocked at `tier`, unless this exact
+ * project was unlocked at that tier or higher in the last day (a retry or
+ * a second save costs nothing); a higher tier than before pays only the
+ * difference. Returns the refusal to send, or null once paid. */
+async function chargeUnlock(userId: string, projectHash: string, tier: Exclude<Tier, "free">): Promise<NextResponse | null> {
+  const admin = createServiceClient();
+  const { data: prior } = await admin
+    .from("export_unlocks")
+    .select("tier, created_at")
+    .eq("user_id", userId)
+    .eq("project_hash", projectHash)
+    .maybeSingle();
+  const priorTier = prior && Date.now() - new Date(prior.created_at).getTime() < DAY_MS ? toTier(prior.tier) : "free";
+  if (tierAtLeast(priorTier, tier)) return null;
+
+  const cost = EXPORT_UNLOCK_CREDITS[tier] - (priorTier === "free" ? 0 : EXPORT_UNLOCK_CREDITS[priorTier]);
+  const { data: ok, error } = await admin.rpc("consume_credits", { p_user_id: userId, p_amount: cost, p_resolution: null });
+  if (error) return errorResponse("server_error", "Could not use your credits. Try again.", 500);
+  if (!ok) {
+    return errorResponse(
+      "insufficient_credits",
+      `Unlocking this export takes ${cost} credits, and your balance is lower. Buy credits or choose a plan.`,
+      402
+    );
+  }
+  await admin.rpc("tag_last_transaction", { p_user_id: userId, p_tool: "export", p_filename: `Export unlock (${TIER_LABELS[tier]})` });
+  const { error: saveErr } = await admin
+    .from("export_unlocks")
+    .upsert({ user_id: userId, project_hash: projectHash, tier, credits: cost, created_at: new Date().toISOString() });
+  if (saveErr) console.error("Could not record the export unlock", saveErr.message);
+  return null;
 }

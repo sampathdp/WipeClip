@@ -3,6 +3,7 @@ import type { ReviewCandidate, ReviewResult } from "@/lib/editor/cloudReview";
 import type { DiskMedia } from "@/lib/editor/types";
 import type { DubReport } from "@/lib/editor/dubPlan";
 import { readDiskFile } from "@/lib/platform/media";
+import type { Tier } from "@/lib/entitlements";
 
 export const TOOLS_API_URL =
   process.env.NEXT_PUBLIC_TOOLS_API_URL ?? "http://localhost:8001";
@@ -352,13 +353,20 @@ export async function exportEditorProject(
   onProgress?: (p: RenderProgress) => void,
   /** Desktop engine: leave the result on disk instead of sending it back,
    * so a long export never has to fit in memory. */
-  keep = false
+  keep = false,
+  /** A paid tier to unlock for this one export with AI credits (/api/export). */
+  unlock?: Exclude<Tier, "free">
 ): Promise<Blob | RenderedFile> {
   const projectJson = JSON.stringify(project);
   const exportFailed = "Export failed. Your original video is safe. Please try exporting again.";
   // Desktop app: rendered on this machine (same plan rules, from the ticket).
   const engine = await localEngine();
-  const { ticket } = await getTicket("/api/export", { project: projectJson, resolution, local: Boolean(engine) }, exportFailed, signal);
+  const { ticket } = await getTicket(
+    "/api/export",
+    { project: projectJson, resolution, local: Boolean(engine), ...(unlock ? { unlock } : {}) },
+    exportFailed,
+    signal
+  );
   const body = new FormData();
   body.append("ticket", ticket);
   // Byte-for-byte the string the ticket was issued for (it carries its hash).

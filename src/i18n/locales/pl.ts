@@ -233,7 +233,26 @@ const pl: Dict = {
       billingPeriod: "Okres",
       days30: "30 dni",
       year1: "1 rok",
-      save: "Oszczędzasz 25%+",
+      save: "Oszczędzasz {percent}%+",
+      introSub: "Edytor jest darmowy na zawsze. Płatne plany zaczynają się od {price} miesięcznie, z możliwością anulowania w każdej chwili, i odblokowują przejścia, filtry i efekty premium, wyższe rozdzielczości i więcej kredytów AI.",
+      monthly: "Miesięcznie",
+      yearly: "Rocznie",
+      perMonth: "/ miesiąc",
+      perYear: "/ rok",
+      autoRenewMonth: "Odnawia się co miesiąc do czasu anulowania · kredyty AI co miesiąc: {n}",
+      autoRenewYear: "Odnawia się co rok do czasu anulowania · kredyty AI co rok: {n}",
+      manage: "Zarządzaj subskrypcją",
+      switchTo: "Przejdź na {plan}",
+      switching: "Zmieniam…",
+      confirmNow: "Przejść na {plan} teraz? Nowy plan zaczyna działać od razu, a różnica za resztę tego okresu rozliczeniowego zostanie dziś pobrana z zapisanej metody płatności.",
+      confirmRenewal: "Przejść na {plan} {date}? Do tego czasu zachowujesz {current}, a nowa cena obowiązuje od tego odnowienia.",
+      yearlyBlocked: "Plan roczny przechodzi na miesięczny po zakończeniu roku: wyłącz odnawianie w swoim profilu, a potem wybierz plan miesięczny.",
+      switchedNow: "Gotowe. Masz teraz {plan}. Może minąć kilka sekund, zanim będzie to widoczne wszędzie.",
+      switchedLater: "Gotowe. Twój plan zmieni się na {plan} {date}.",
+      changeFailed: "Nie udało się zmienić planu. Spróbuj ponownie.",
+      keepPlan: "Zachowaj {plan}",
+      confirmRevert: "Zachować {plan}? Zmiana planu zaplanowana na {date} zostanie anulowana i nic nie zostanie pobrane.",
+      reverted: "Gotowe. Zostajesz przy {plan}.",
       promoApplied: "Kod {code} zastosowany: {percent}% zniżki na {plans}",
       and: " i ",
       promoUntil: "Naliczany przy płatności, raz na konto, do {date}.",
@@ -268,6 +287,7 @@ const pl: Dict = {
       paygNote: " Działa z każdym planem, także darmowym, i nie zmienia twojego planu.",
       creditsViaWhatsapp: "Kredyty przez WhatsApp",
       buyCredits: "Kup kredyty",
+      footnoteSub: "Plany odnawiają się automatycznie do czasu anulowania, co możesz zrobić w każdej chwili w swoim profilu; plan zachowujesz do końca opłaconego okresu. Kredyty AI są używane przez narzędzia AI (usuwanie tła, wyostrzanie); montaż i eksport nigdy nie zużywają kredytów. Pełny zwrot w ciągu 14 dni, zobacz naszą {link}.",
       footnote: "Plany są opłacane z góry na podany okres i nie odnawiają się automatycznie. Wcześniejsze przedłużenie dolicza czas do obecnego planu. Kredyty AI są używane przez narzędzia AI (usuwanie tła, wyostrzanie); montaż i eksport nigdy nie zużywają kredytów. Pełny zwrot w ciągu 14 dni, zobacz naszą {link}.",
       refundPolicy: "politykę zwrotów",
       checkoutLoadFailed: "Nie udało się wczytać płatności. Sprawdź połączenie lub blokadę reklam i spróbuj ponownie.",
@@ -361,6 +381,19 @@ const pl: Dict = {
       },
     },
     referral: { copy: "Kopiuj link", copied: "Skopiowano!" },
+    subscription: {
+      renewsOn: "Odnawia się {date}",
+      endsOn: "Odnawianie jest wyłączone. Twój plan kończy się {date}.",
+      switchesTo: "Zmienia się na {plan} {date}",
+      paymentFailed: "Twoja ostatnia płatność nie powiodła się. Zaktualizuj metodę płatności, aby zachować plan.",
+      changePlan: "Zmień plan",
+      billing: "Metoda płatności i faktury",
+      cancel: "Anuluj subskrypcję",
+      confirmCancel: "Anulować subskrypcję? Nie odnowi się, a plan zachowujesz do {date}.",
+      resume: "Zachowaj subskrypcję",
+      working: "Chwileczkę…",
+      failed: "Coś poszło nie tak. Spróbuj ponownie.",
+    },
   },
 
   meta: {
@@ -524,7 +557,7 @@ const pl: Dict = {
       },
       {
         q: "Czy WipeClip jest darmowy?",
-        a: "Tak. Nagrywanie i montaż są darmowe, a darmowe kredyty odnawiają się codziennie. Opcjonalne jednorazowe przepustki, od {price} za {days} dni, dodają przejścia, filtry i efekty premium, eksport do 4K i więcej kredytów. Przepustki nie odnawiają się automatycznie.",
+        a: "Tak. Nagrywanie i montaż są darmowe, z darmowymi kredytami, które odnawiają się codziennie. Opcjonalne plany od {price} miesięcznie dodają przejścia, filtry i efekty premium, eksport do 4K i więcej kredytów. Możesz anulować w każdej chwili.",
       },
       { q: "Na jakich komputerach działa WipeClip?", a: "{systems}" },
       {
@@ -599,7 +632,7 @@ const pl: Dict = {
       whatValue: "Rejestrator ekranu i edytor wideo",
       runsOn: "Działa na",
       price: "Cena",
-      priceValue: "Za darmo; opcjonalne przepustki od {price}",
+      priceValue: "Za darmo; opcjonalne plany od {price} miesięcznie",
       madeBy: "Twórca",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Kontakt",
@@ -725,7 +758,7 @@ const pl: Dict = {
     faqs: [
       {
         q: "Czy aplikacja WipeClip jest darmowa?",
-        a: "Tak. Pobieranie, nagrywanie i montaż w aplikacji są darmowe. Zalogowanie odblokowuje eksport w pełnej rozdzielczości, który zużywa kredyty jak reszta WipeClip. Darmowe kredyty odnawiają się codziennie, a płatne przepustki dodają efekty premium i 4K.",
+        a: "Tak. Pobieranie, nagrywanie i montaż w aplikacji są darmowe. Zalogowanie odblokowuje eksport w pełnej rozdzielczości, który zużywa kredyty jak reszta WipeClip. Darmowe kredyty odnawiają się codziennie, a płatne plany dodają efekty premium i 4K.",
       },
       { q: "Jakie systemy są obsługiwane?", a: "{systems}" },
       {
@@ -910,20 +943,20 @@ const pl: Dict = {
   },
 
   pricingPage: {
-    title: "Cennik: darmowy edytor wideo, przepustki od {price}",
+    title: "Cennik: darmowy edytor wideo, plany od {price}/mies.",
     description:
-      "WipeClip jest darmowy na zawsze. Opcjonalne jednorazowe przepustki od {price} za 30 dni dodają efekty premium, eksport 4K i więcej kredytów AI. Bez subskrypcji.",
+      "WipeClip jest darmowy na zawsze. Opcjonalne plany od {price} miesięcznie dodają efekty premium, eksport 4K i więcej kredytów AI. Możesz anulować w każdej chwili.",
     ogTitle: "Cennik WipeClip.co: plany darmowe i płatne",
     ogDescription: "Darmowy edytor wideo na Windows i Mac. Przejdź na płatny plan, aby mieć efekty premium, eksport 4K i więcej kredytów AI.",
     faqTitle: "Pytania o ceny",
     faqs: [
       {
         q: "Czy WipeClip jest darmowy?",
-        a: "Tak. Rejestrator ekranu i edytor wideo można pobrać i używać za darmo, a każde konto dostaje 2 darmowe kredyty dziennie. Płatne przepustki są opcjonalne.",
+        a: "Tak. Rejestrator ekranu i edytor wideo można pobrać i używać za darmo, a każde konto dostaje 2 darmowe kredyty dziennie. Płatne plany są opcjonalne.",
       },
       {
         q: "Ile kosztują płatne plany?",
-        a: "Na 30 dni: Lite {lite}, Starter {starter}, Pro {pro}. Na 1 rok: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. To ceny katalogowe w dolarach amerykańskich; karty powyżej i płatność pokazują cenę w twojej lokalnej walucie, np. w euro lub złotych, z lokalnymi podatkami.",
+        a: "Miesięcznie: Lite {lite}, Starter {starter}, Pro {pro}. Rocznie: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. To ceny katalogowe w dolarach amerykańskich. W strefie euro obowiązują te same kwoty w euro z VAT; w innych krajach karty powyżej i kasa pokazują cenę w twojej walucie lokalnej z lokalnymi podatkami.",
       },
       {
         q: "Czy ceny zawierają VAT?",
@@ -931,15 +964,15 @@ const pl: Dict = {
       },
       {
         q: "Czy to subskrypcja?",
-        a: "Nie. Każdy plan to jednorazowa płatność na 30 dni lub 1 rok i nie odnawia się automatycznie. Po jego zakończeniu konto wraca do planu darmowego, a ponownie możesz kupić w dowolnym momencie.",
+        a: "Tak. Plany odnawiają się automatycznie co miesiąc lub co rok do czasu anulowania. Anulowanie to dwa kliknięcia w twoim profilu, a plan zachowujesz do końca opłaconego okresu. Na Sri Lance plany są jednorazowymi przepustkami, które się nie odnawiają.",
       },
       {
         q: "Co dodają płatne plany?",
         a: "Przejścia, filtry i efekty premium, napisy karaoke, efekty głosu, automatyczne wyciszanie i zamiana tła kamery (od Lite); green screen, tryby mieszania, krzywe prędkości, maski, LUT-y, krzywe, stabilizacja oraz eksport GIF, samego dźwięku, wysokiej jakości i 60 kl./s (od Starter); 4K i własne czcionki (Pro); dłuższe tłumaczenie głosu, czyszczenie dźwięku bez limitu, szkice z długich nagrań i więcej kredytów do narzędzi AI. Nagrywanie, napisy w każdym języku, eksport 1080p w aplikacji na komputer, klatki kluczowe, lektor, efekty dźwiękowe i codzienny montaż pozostają darmowe.",
       },
       {
-        q: "Co się stanie, jeśli kupię ponownie przed końcem planu?",
-        a: "Ponowny zakup tego samego planu dolicza jego dni na koniec obecnej przepustki, więc nigdy nie tracisz już opłaconego czasu.",
+        q: "Czy mogę zmienić plan?",
+        a: "Tak, na stronie cennika. Przejście na wyższy plan działa od razu i płacisz tylko różnicę za resztę bieżącego okresu. Przejście na niższy plan obowiązuje od następnego odnowienia, więc do tego czasu zachowujesz to, za co zapłaciłeś.",
       },
       {
         q: "Czy mogę dostać zwrot?",

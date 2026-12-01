@@ -81,7 +81,7 @@ const enLegal = {
   terms: {
     title: "Terms of Service",
     description: "The terms that govern your use of WipeClip.co, including acceptable use, content ownership, and liability.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: 'These Terms of Service ("Terms") govern your access to and use of WipeClip.co, including the website and the media-editing service it provides (the "Service"). WipeClip.co is a product of Codeplay Studios, operated by Surage Sampath Dananjaya Peries trading as Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka ("WipeClip.co", "we", "us", or "our"). By uploading a file or otherwise using the Service, you agree to these Terms. If you do not agree, do not use the Service.' },
       { h: "1. What the Service does" },
@@ -120,12 +120,12 @@ const enLegal = {
       { h: "6. Accounts" },
       { p: "Some features need an account. You are responsible for keeping access to your account (including the email or sign-in method you use) secure and for all activity under it. Tell us promptly at [support@wipeclip.co](mailto:support@wipeclip.co) if you believe your account has been used without your permission. One person may not create multiple accounts to obtain extra free credits or referral rewards." },
       { h: "7. Paid Plans, Credits & Refund Policy" },
-      { p: "WipeClip.co offers a free plan and paid plans (Lite, Starter and Pro), each sold as a one-time payment for 30 days or for 1 year. What each plan includes and costs is listed on the [pricing page](/pricing). The price shown at checkout, including any applicable taxes, is the price you pay. We may change prices or plan contents for future purchases; a change never affects a period you have already paid for." },
+      { p: "WipeClip.co offers a free plan and paid plans (Lite, Starter and Pro), each billed monthly or yearly. What each plan includes and costs is listed on the [pricing page](/pricing). The price shown at checkout, including any applicable taxes, is the price you pay. We may change prices or plan contents; we tell subscribers by email at least 30 days before a new price applies to their next renewal, and a change never affects a period you have already paid for." },
       {
         ul: [
           "**Billing:** Customers outside Sri Lanka buy through our online reseller Paddle.com, which is the Merchant of Record for those orders and also handles related customer service inquiries and returns; those purchases are subject to Paddle's buyer terms. Customers in Sri Lanka pay through Payments.lk (a Payable company) in Sri Lankan rupees (LKR), subject to Payments.lk's customer terms and privacy policy.",
-          "**Plans & Renewal:** Paid plans are prepaid for 30 days or 365 days and do not renew automatically. You are never charged again unless you choose to buy another period, so there is no subscription to cancel. Buying the same plan again before it ends adds the new period to the time left. When a plan ends, your account returns to the free plan; your projects and remaining AI credits are kept.",
-          "**Credits:** AI credits are used by the AI tools ({aiTools}); editing and exporting in the video editor never use credits. Credits included with a plan are added when you buy it and do not expire. Credits have no cash value and cannot be transferred, sold or exchanged for money, except as part of a refund under the Refund Policy. If an AI job fails due to an internal server error, the credits it used are returned to your balance automatically.",
+          "**Plans & Renewal:** Paid plans are subscriptions that renew automatically at the end of each monthly or yearly period until you cancel. You can cancel at any time from your profile; your plan then stays active until the end of the period you already paid for, and you are not charged again. Moving to a higher plan starts it straight away and charges the prorated difference for the rest of the period; moving to a lower plan takes effect at the next renewal. If a renewal payment fails, it is retried for a short time, after which the plan ends. When a plan ends, your account returns to the free plan; your projects and remaining AI credits are kept. In Sri Lanka, plans are instead one-time passes for 30 days or 365 days that do not renew automatically; buying the same pass again before it ends adds the new period to the time left.",
+          "**Credits:** AI credits are used by the AI tools ({aiTools}); editing and exporting in the video editor never use credits. Credits included with a plan are added when you buy it and at each renewal, and do not expire. Credits have no cash value and cannot be transferred, sold or exchanged for money, except as part of a refund under the Refund Policy. If an AI job fails due to an internal server error, the credits it used are returned to your balance automatically.",
           "**Refund Policy:** You can request a full refund of any paid purchase within 14 days of purchase, for any reason. After 14 days, refunds are at our discretion. A refunded plan ends and its remaining credits are removed. See the full [Refund Policy](/refund-policy). To request a refund, contact us at [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -164,9 +164,9 @@ const enLegal = {
   refund: {
     title: "Refund Policy",
     description: "WipeClip.co refund policy: a full refund of any paid plan within 14 days of purchase, for any reason.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "This policy covers every paid purchase on WipeClip.co: the Lite, Starter and Pro plans, sold as one-time payments for 30 days or 1 year. It forms part of our [Terms of Service](/terms)." },
+      { p: "This policy covers every paid purchase on WipeClip.co: the Lite, Starter and Pro plans, billed monthly or yearly (in Sri Lanka, sold as one-time passes). It forms part of our [Terms of Service](/terms)." },
       { h: "1. 14-day refund, no questions asked" },
       { p: "You can request a full refund of any paid purchase within 14 days of purchase, for any reason. We refund the full amount you paid, to the original payment method." },
       { h: "2. After 14 days" },
@@ -179,8 +179,8 @@ const enLegal = {
           "Your projects, and credits from other purchases, are not affected.",
         ],
       },
-      { h: "4. Plans don't renew automatically" },
-      { p: "Paid plans are prepaid for 30 days or 365 days and end on their own. You are never charged again unless you choose to buy another period, so there is nothing to cancel." },
+      { h: "4. Renewal and cancellation" },
+      { p: "Paid plans renew automatically at the end of each monthly or yearly period until you cancel. You can cancel at any time from your profile: the plan stays active until the end of the period you already paid for, and you are not charged again. The 14-day refund applies to each payment, including renewals. Passes sold in Sri Lanka don't renew and end on their own." },
       { h: "5. Failed jobs" },
       { p: "If an AI job fails because of a problem on our side, the credits it used are returned to your balance automatically. You don't need to request this." },
       { h: "6. How to request a refund" },

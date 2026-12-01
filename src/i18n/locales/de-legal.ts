@@ -79,7 +79,7 @@ const deLegal: LegalDict = {
   terms: {
     title: "Nutzungsbedingungen",
     description: "Die Bedingungen für die Nutzung von WipeClip.co, einschließlich zulässiger Nutzung, Eigentum an Inhalten und Haftung.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "Diese Nutzungsbedingungen („Bedingungen“) regeln deinen Zugang zu und deine Nutzung von WipeClip.co, einschließlich der Website und des darüber angebotenen Medienbearbeitungsdienstes (der „Dienst“). WipeClip.co ist ein Produkt von Codeplay Studios, betrieben von Surage Sampath Dananjaya Peries, handelnd als Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka („WipeClip.co“, „wir“, „uns“ oder „unser“). Indem du eine Datei hochlädst oder den Dienst anderweitig nutzt, stimmst du diesen Bedingungen zu. Wenn du nicht zustimmst, nutze den Dienst nicht." },
       { h: "1. Was der Dienst macht" },
@@ -118,12 +118,12 @@ const deLegal: LegalDict = {
       { h: "6. Konten" },
       { p: "Manche Funktionen brauchen ein Konto. Du bist dafür verantwortlich, den Zugang zu deinem Konto (einschließlich der verwendeten E-Mail oder Anmeldemethode) sicher zu halten, und für alle Aktivitäten darin. Informiere uns umgehend unter [support@wipeclip.co](mailto:support@wipeclip.co), wenn du glaubst, dass dein Konto ohne deine Erlaubnis genutzt wurde. Eine Person darf nicht mehrere Konten anlegen, um zusätzliche Gratis-Credits oder Empfehlungsprämien zu erhalten." },
       { h: "7. Bezahlte Pläne, Credits und Erstattungsrichtlinie" },
-      { p: "WipeClip.co bietet einen kostenlosen Plan und bezahlte Pläne (Lite, Starter und Pro), jeweils als Einmalzahlung für 30 Tage oder 1 Jahr. Was jeder Plan enthält und kostet, steht auf der [Preisseite](/pricing). Der an der Kasse angezeigte Preis einschließlich anfallender Steuern ist der Preis, den du zahlst. Wir können Preise oder Planinhalte für künftige Käufe ändern; eine Änderung betrifft nie einen bereits bezahlten Zeitraum." },
+      { p: "WipeClip.co bietet einen kostenlosen Plan und bezahlte Pläne (Lite, Starter und Pro), jeweils monatlich oder jährlich abgerechnet. Was jeder Plan enthält und kostet, steht auf der [Preisseite](/pricing). Der an der Kasse angezeigte Preis einschließlich anfallender Steuern ist der Preis, den du zahlst. Wir können Preise oder Planinhalte ändern; über einen neuen Preis informieren wir Abonnenten mindestens 30 Tage, bevor er für ihre nächste Verlängerung gilt, per E-Mail, und eine Änderung betrifft nie einen bereits bezahlten Zeitraum." },
       {
         ul: [
           "**Abrechnung:** Kunden außerhalb Sri Lankas kaufen über unseren Online-Wiederverkäufer Paddle.com, der für diese Bestellungen Merchant of Record ist und auch zugehörige Kundenanfragen und Rückgaben bearbeitet; diese Käufe unterliegen den Käuferbedingungen von Paddle. Kunden in Sri Lanka zahlen über Payments.lk (ein Unternehmen von Payable) in Sri-Lanka-Rupien (LKR), gemäß den Kundenbedingungen und der Datenschutzrichtlinie von Payments.lk.",
-          "**Pläne & Verlängerung:** Bezahlte Pläne sind für 30 oder 365 Tage vorausbezahlt und verlängern sich nicht automatisch. Du wirst nie erneut belastet, außer du kaufst selbst einen weiteren Zeitraum – es gibt also kein Abo zu kündigen. Kaufst du denselben Plan vor Ablauf erneut, wird der neue Zeitraum an die Restzeit angehängt. Endet ein Plan, wechselt dein Konto in den kostenlosen Plan; deine Projekte und verbleibenden KI-Credits bleiben erhalten.",
-          "**Credits:** KI-Credits werden von den KI-Tools verwendet ({aiTools}); Schneiden und Exportieren im Videoeditor kosten nie Credits. Mit einem Plan enthaltene Credits werden beim Kauf gutgeschrieben und verfallen nicht. Credits haben keinen Geldwert und können nicht übertragen, verkauft oder gegen Geld getauscht werden, außer im Rahmen einer Erstattung nach der Erstattungsrichtlinie. Schlägt ein KI-Auftrag wegen eines internen Serverfehlers fehl, werden die verwendeten Credits automatisch gutgeschrieben.",
+          "**Pläne & Verlängerung:** Bezahlte Pläne sind Abonnements, die sich am Ende jedes monatlichen oder jährlichen Zeitraums automatisch verlängern, bis du kündigst. Du kannst jederzeit in deinem Profil kündigen; dein Plan bleibt dann bis zum Ende des bereits bezahlten Zeitraums aktiv, und du wirst nicht erneut belastet. Ein Wechsel zu einem höheren Plan gilt sofort und berechnet die anteilige Differenz für den Rest des Zeitraums; ein Wechsel zu einem niedrigeren Plan gilt ab der nächsten Verlängerung. Schlägt eine Verlängerungszahlung fehl, wird sie kurze Zeit erneut versucht, danach endet der Plan. Endet ein Plan, wechselt dein Konto in den kostenlosen Plan; deine Projekte und verbleibenden KI-Credits bleiben erhalten. In Sri Lanka sind Pläne stattdessen Einmal-Pässe für 30 oder 365 Tage, die sich nicht automatisch verlängern; kaufst du denselben Pass vor Ablauf erneut, wird der neue Zeitraum an die Restzeit angehängt.",
+          "**Credits:** KI-Credits werden von den KI-Tools verwendet ({aiTools}); Schneiden und Exportieren im Videoeditor kosten nie Credits. Mit einem Plan enthaltene Credits werden beim Kauf und bei jeder Verlängerung gutgeschrieben und verfallen nicht. Credits haben keinen Geldwert und können nicht übertragen, verkauft oder gegen Geld getauscht werden, außer im Rahmen einer Erstattung nach der Erstattungsrichtlinie. Schlägt ein KI-Auftrag wegen eines internen Serverfehlers fehl, werden die verwendeten Credits automatisch gutgeschrieben.",
           "**Erstattungsrichtlinie:** Du kannst innerhalb von 14 Tagen nach dem Kauf ohne Angabe von Gründen eine volle Erstattung jedes bezahlten Kaufs verlangen. Nach 14 Tagen liegen Erstattungen in unserem Ermessen. Ein erstatteter Plan endet, und seine verbleibenden Credits werden entfernt. Siehe die vollständige [Erstattungsrichtlinie](/refund-policy). Für eine Erstattung kontaktiere uns unter [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const deLegal: LegalDict = {
   refund: {
     title: "Erstattungsrichtlinie",
     description: "Erstattungsrichtlinie von WipeClip.co: volle Erstattung jedes bezahlten Plans innerhalb von 14 Tagen nach dem Kauf, ohne Angabe von Gründen.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Diese Richtlinie gilt für jeden bezahlten Kauf bei WipeClip.co: die Pläne Lite, Starter und Pro, verkauft als Einmalzahlung für 30 Tage oder 1 Jahr. Sie ist Teil unserer [Nutzungsbedingungen](/terms)." },
+      { p: "Diese Richtlinie gilt für jeden bezahlten Kauf bei WipeClip.co: die Pläne Lite, Starter und Pro, monatlich oder jährlich abgerechnet (in Sri Lanka als Einmal-Pässe verkauft). Sie ist Teil unserer [Nutzungsbedingungen](/terms)." },
       { h: "1. Erstattung innerhalb von 14 Tagen, ohne Fragen" },
       { p: "Du kannst innerhalb von 14 Tagen nach dem Kauf ohne Angabe von Gründen eine volle Erstattung jedes bezahlten Kaufs verlangen. Wir erstatten den vollen gezahlten Betrag auf die ursprüngliche Zahlungsmethode." },
       { h: "2. Nach 14 Tagen" },
@@ -176,8 +176,8 @@ const deLegal: LegalDict = {
           "Deine Projekte und Credits aus anderen Käufen sind nicht betroffen.",
         ],
       },
-      { h: "4. Pläne verlängern sich nicht automatisch" },
-      { p: "Bezahlte Pläne sind für 30 oder 365 Tage vorausbezahlt und enden von selbst. Du wirst nie erneut belastet, außer du kaufst selbst einen weiteren Zeitraum – es gibt also nichts zu kündigen." },
+      { h: "4. Verlängerung und Kündigung" },
+      { p: "Bezahlte Pläne verlängern sich am Ende jedes monatlichen oder jährlichen Zeitraums automatisch, bis du kündigst. Du kannst jederzeit in deinem Profil kündigen: Der Plan bleibt bis zum Ende des bereits bezahlten Zeitraums aktiv, und du wirst nicht erneut belastet. Die 14-tägige Erstattung gilt für jede Zahlung, auch für Verlängerungen. In Sri Lanka verkaufte Pässe verlängern sich nicht und enden von selbst." },
       { h: "5. Fehlgeschlagene Aufträge" },
       { p: "Schlägt ein KI-Auftrag wegen eines Problems auf unserer Seite fehl, werden die verwendeten Credits automatisch deinem Guthaben gutgeschrieben. Du musst das nicht beantragen." },
       { h: "6. So beantragst du eine Erstattung" },

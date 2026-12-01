@@ -20,6 +20,14 @@ export interface PaddleTransaction {
   id: string;
   status: "draft" | "ready" | "billed" | "paid" | "completed" | "canceled" | "past_due";
   customer_id: string | null;
+  /** "web" (Paddle.js checkout), "api", "subscription_recurring" (a
+   * renewal), "subscription_update" (a plan change), "subscription_charge",
+   * "subscription_payment_method_change". */
+  origin?: string;
+  /** sub_..., set on every transaction that belongs to a subscription. */
+  subscription_id?: string | null;
+  /** The period a subscription transaction pays for. */
+  billing_period?: { starts_at: string; ends_at: string } | null;
   currency_code?: string;
   details?: { totals?: { grand_total?: string } } | null;
   custom_data: Record<string, unknown> | null;
@@ -109,6 +117,84 @@ function apiBase(environment: PaddleEnvironment): string {
  * live in env vars next to the keys they belong to. */
 export function priceIdFor(plan: PlanKey): string | undefined {
   return env(`PADDLE_PRICE_${plan.toUpperCase()}`);
+}
+
+/** The plan a Paddle price is for, by the PADDLE_PRICE_<PLAN> env vars. */
+export function planForPriceId(priceId: string | null | undefined, plans: readonly PlanKey[]): PlanKey | null {
+  if (!priceId) return null;
+  return plans.find((p) => priceIdFor(p) === priceId) ?? null;
+}
+
+/** The parts of a Paddle subscription the app reads. */
+export interface PaddleSubscription {
+  id: string;
+  status: "active" | "canceled" | "past_due" | "paused" | "trialing";
+  customer_id: string;
+  custom_data: Record<string, unknown> | null;
+  updated_at: string;
+  next_billed_at: string | null;
+  current_billing_period: { starts_at: string; ends_at: string } | null;
+  scheduled_change: { action: "cancel" | "pause" | "resume"; effective_at: string } | null;
+  items: { price?: { id: string } | null; price_id?: string; quantity: number }[];
+}
+
+export function getSubscription(id: string): Promise<PaddleSubscription> {
+  return request<PaddleSubscription>(`/subscriptions/${encodeURIComponent(id)}`, { method: "GET" });
+}
+
+/** Moves a subscription to another price. `prorated_immediately` charges
+ * (or credits) the difference now and starts the new plan at once;
+ * `full_next_billing_period` keeps the current plan until the next billing
+ * date and bills the new price from then. A failed charge leaves the
+ * subscription unchanged (Paddle's default on_payment_failure). */
+export function changeSubscriptionPrice(
+  id: string,
+  priceId: string,
+  mode: "prorated_immediately" | "full_next_billing_period"
+): Promise<PaddleSubscription> {
+  return request<PaddleSubscription>(`/subscriptions/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: { items: [{ price_id: priceId, quantity: 1 }], proration_billing_mode: mode },
+  });
+}
+
+/** Removes a scheduled cancellation, so the subscription renews again. */
+export function removeScheduledChange(id: string): Promise<PaddleSubscription> {
+  return request<PaddleSubscription>(`/subscriptions/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: { scheduled_change: null },
+  });
+}
+
+/** Cancels at the end of the period already paid for; access lasts until then. */
+export function cancelSubscription(id: string): Promise<PaddleSubscription> {
+  return request<PaddleSubscription>(`/subscriptions/${encodeURIComponent(id)}/cancel`, {
+    method: "POST",
+    body: { effective_from: "next_billing_period" },
+  });
+}
+
+/** A short-lived link into Paddle's customer portal (invoices, payment
+ * method, cancel). Made on demand and never stored. */
+export async function createPortalSession(
+  customerId: string,
+  subscriptionIds: string[]
+): Promise<{ overview: string; subscriptions: { id: string; cancel_subscription: string; update_subscription_payment_method: string }[] }> {
+  const data = await request<{
+    urls: {
+      general: { overview: string };
+      subscriptions?: { id: string; cancel_subscription: string; update_subscription_payment_method: string }[];
+    };
+  }>(`/customers/${encodeURIComponent(customerId)}/portal-sessions`, {
+    method: "POST",
+    body: { subscription_ids: subscriptionIds },
+  });
+  return { overview: data.urls.general.overview, subscriptions: data.urls.subscriptions ?? [] };
+}
+
+/** Price IDs on a subscription. */
+export function subscriptionPriceIds(sub: Pick<PaddleSubscription, "items">): string[] {
+  return (sub.items ?? []).map((i) => i.price?.id ?? i.price_id).filter((id): id is string => Boolean(id));
 }
 
 async function request<T>(path: string, init: { method: string; body?: unknown }): Promise<T> {

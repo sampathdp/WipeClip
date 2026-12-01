@@ -233,7 +233,26 @@ const nl: Dict = {
       billingPeriod: "Periode",
       days30: "30 dagen",
       year1: "1 jaar",
-      save: "Bespaar 25%+",
+      save: "Bespaar {percent}%+",
+      introSub: "De editor is voor altijd gratis. Betaalde abonnementen beginnen bij {price} per maand, altijd opzegbaar, en ontgrendelen premium overgangen, filters en effecten, hogere resoluties en meer AI-credits.",
+      monthly: "Maandelijks",
+      yearly: "Jaarlijks",
+      perMonth: "/ maand",
+      perYear: "/ jaar",
+      autoRenewMonth: "Wordt maandelijks verlengd tot je opzegt · {n} AI-credits per maand",
+      autoRenewYear: "Wordt jaarlijks verlengd tot je opzegt · {n} AI-credits per jaar",
+      manage: "Abonnement beheren",
+      switchTo: "Overstappen naar {plan}",
+      switching: "Bezig met overstappen…",
+      confirmNow: "Nu overstappen naar {plan}? Het nieuwe abonnement gaat meteen in, en het verschil voor de rest van deze factuurperiode wordt vandaag van je opgeslagen betaalmethode afgeschreven.",
+      confirmRenewal: "Op {date} overstappen naar {plan}? Tot dan houd je {current}, en vanaf die verlenging geldt de nieuwe prijs.",
+      yearlyBlocked: "Een jaarabonnement gaat pas na afloop van het jaar over op maandelijks: zet verlengen uit in je profiel en kies daarna een maandabonnement.",
+      switchedNow: "Klaar. Je hebt nu {plan}. Het kan een paar seconden duren voordat dat overal zichtbaar is.",
+      switchedLater: "Klaar. Je abonnement gaat op {date} over naar {plan}.",
+      changeFailed: "Je abonnement kon niet worden gewijzigd. Probeer het opnieuw.",
+      keepPlan: "{plan} houden",
+      confirmRevert: "{plan} houden? De wijziging die voor {date} gepland stond, vervalt, en er wordt niets afgeschreven.",
+      reverted: "Klaar. Je blijft op {plan}.",
       promoApplied: "Code {code} toegepast: {percent}% korting op {plans}",
       and: " en ",
       promoUntil: "Toegepast bij het afrekenen, één keer per account, tot {date}.",
@@ -268,6 +287,7 @@ const nl: Dict = {
       paygNote: " Werkt met elk abonnement, ook Gratis, en verandert je abonnement niet.",
       creditsViaWhatsapp: "Credits via WhatsApp",
       buyCredits: "Credits kopen",
+      footnoteSub: "Abonnementen worden automatisch verlengd tot je opzegt, wat je altijd in je profiel kunt doen; je houdt het abonnement tot het einde van de betaalde periode. AI-credits worden gebruikt door de AI-tools (achtergrond verwijderen, verscherpen); bewerken en exporteren kost nooit credits. Volledige terugbetaling binnen 14 dagen, zie ons {link}.",
       footnote: "Abonnementen zijn vooruitbetaald voor de getoonde periode en worden niet automatisch verlengd. Vroeg verlengen telt de tijd op bij je huidige abonnement. AI-credits worden gebruikt door de AI-tools (achtergrond verwijderen, verscherpen); bewerken en exporteren kost nooit credits. Volledige terugbetaling binnen 14 dagen, zie ons {link}.",
       refundPolicy: "terugbetalingsbeleid",
       checkoutLoadFailed: "Het afrekenen kon niet worden geladen. Controleer je verbinding of adblocker en probeer het opnieuw.",
@@ -361,6 +381,19 @@ const nl: Dict = {
       },
     },
     referral: { copy: "Link kopiëren", copied: "Gekopieerd!" },
+    subscription: {
+      renewsOn: "Wordt verlengd op {date}",
+      endsOn: "Verlengen staat uit. Je abonnement eindigt op {date}.",
+      switchesTo: "Gaat op {date} over naar {plan}",
+      paymentFailed: "Je laatste betaling is niet gelukt. Werk je betaalmethode bij om je abonnement te houden.",
+      changePlan: "Abonnement wijzigen",
+      billing: "Betaalmethode en facturen",
+      cancel: "Abonnement opzeggen",
+      confirmCancel: "Abonnement opzeggen? Het wordt niet verlengd, en je houdt je abonnement tot {date}.",
+      resume: "Abonnement behouden",
+      working: "Even geduld…",
+      failed: "Er ging iets mis. Probeer het opnieuw.",
+    },
   },
 
   meta: {
@@ -524,7 +557,7 @@ const nl: Dict = {
       },
       {
         q: "Is WipeClip gratis?",
-        a: "Ja. Opnemen en bewerken zijn gratis, met gratis credits die elke dag worden aangevuld. Optionele eenmalige passen, vanaf {price} voor {days} dagen, voegen premium overgangen, filters en effecten, exports tot 4K en meer credits toe. Passen worden niet automatisch verlengd.",
+        a: "Ja. Opnemen en bewerken zijn gratis, met gratis credits die elke dag worden aangevuld. Optionele abonnementen vanaf {price} per maand voegen premium overgangen, filters en effecten, exports tot 4K en meer credits toe. Altijd opzegbaar.",
       },
       { q: "Op welke computers werkt WipeClip?", a: "{systems}" },
       {
@@ -599,7 +632,7 @@ const nl: Dict = {
       whatValue: "Schermrecorder en video-editor",
       runsOn: "Werkt op",
       price: "Prijs",
-      priceValue: "Gratis; optionele passen vanaf {price}",
+      priceValue: "Gratis; optionele abonnementen vanaf {price} per maand",
       madeBy: "Gemaakt door",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Contact",
@@ -725,7 +758,7 @@ const nl: Dict = {
     faqs: [
       {
         q: "Is de WipeClip-app gratis?",
-        a: "Ja. De app is gratis te downloaden, en opnemen en bewerken is gratis. Inloggen ontgrendelt exports in volledige resolutie, die credits gebruiken zoals de rest van WipeClip. Gratis credits worden dagelijks aangevuld, en betaalde passen voegen premium effecten en 4K toe.",
+        a: "Ja. De app is gratis te downloaden, en opnemen en bewerken is gratis. Inloggen ontgrendelt exports in volledige resolutie, die credits gebruiken zoals de rest van WipeClip. Gratis credits worden dagelijks aangevuld, en betaalde abonnementen voegen premium effecten en 4K toe.",
       },
       { q: "Welke systemen worden ondersteund?", a: "{systems}" },
       {
@@ -910,20 +943,20 @@ const nl: Dict = {
   },
 
   pricingPage: {
-    title: "Prijzen: gratis video-editor, passen vanaf {price}",
+    title: "Prijzen: gratis video-editor, abonnementen vanaf {price}/maand",
     description:
-      "WipeClip is voor altijd gratis. Optionele eenmalige passen vanaf {price} voor 30 dagen voegen premium effecten, 4K-exports en meer AI-credits toe. Geen abonnement.",
+      "WipeClip is voor altijd gratis. Optionele abonnementen vanaf {price} per maand voegen premium effecten, 4K-exports en meer AI-credits toe. Altijd opzegbaar.",
     ogTitle: "Prijzen van WipeClip.co: gratis en betaalde abonnementen",
     ogDescription: "Gratis video-editor voor Windows en Mac. Upgrade voor premium effecten, 4K-exports en meer AI-credits.",
     faqTitle: "Vragen over prijzen",
     faqs: [
       {
         q: "Is WipeClip gratis?",
-        a: "Ja. De schermrecorder en video-editor zijn gratis te downloaden en te gebruiken, en elk account krijgt 2 gratis credits per dag. Betaalde passen zijn optioneel.",
+        a: "Ja. De schermrecorder en video-editor zijn gratis te downloaden en te gebruiken, en elk account krijgt 2 gratis credits per dag. Betaalde abonnementen zijn optioneel.",
       },
       {
         q: "Wat kosten de betaalde abonnementen?",
-        a: "Voor 30 dagen: Lite {lite}, Starter {starter}, Pro {pro}. Voor 1 jaar: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Dit zijn de catalogusprijzen in Amerikaanse dollars; de kaarten hierboven en het afrekenen tonen je prijs in je lokale valuta, zoals euro's, inclusief lokale belasting.",
+        a: "Maandelijks: Lite {lite}, Starter {starter}, Pro {pro}. Jaarlijks: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Dit zijn de catalogusprijzen in Amerikaanse dollars. In de eurozone gelden dezelfde bedragen in euro, inclusief btw; elders tonen de kaarten hierboven en de checkout je prijs in je lokale valuta, inclusief lokale belasting.",
       },
       {
         q: "Zijn de prijzen inclusief btw?",
@@ -931,15 +964,15 @@ const nl: Dict = {
       },
       {
         q: "Is dit een abonnement?",
-        a: "Nee. Elk abonnement is een eenmalige betaling voor 30 dagen of 1 jaar en wordt niet automatisch verlengd. Daarna gaat je account terug naar het gratis abonnement en kun je opnieuw kopen wanneer je wilt.",
+        a: "Ja. Abonnementen worden elke maand of elk jaar automatisch verlengd tot je opzegt. Opzeggen kost twee klikken in je profiel, en je houdt je abonnement tot het einde van de betaalde periode. In Sri Lanka zijn abonnementen eenmalige passen die niet worden verlengd.",
       },
       {
         q: "Wat voegen betaalde abonnementen toe?",
         a: "Premium overgangen, filters en effecten, karaoke-ondertitels, stemeffecten, automatisch ducken en webcamachtergrond vervangen (vanaf Lite); greenscreen, overvloeimodi, snelheidscurves, maskers, LUT's, curves, stabilisatie en GIF-, alleen-audio-, hoge-kwaliteits- en 60 fps-exports (vanaf Starter); 4K en eigen lettertypen (Pro); langere stemvertaling, onbeperkte audio-opschoning, concepten van lange opnames en meer credits voor de AI-tools. Opnemen, ondertitels in elke taal, 1080p-exports in de desktop-app, keyframes, voice-overs, geluidseffecten en dagelijks bewerken blijven gratis.",
       },
       {
-        q: "Wat gebeurt er als ik opnieuw koop voordat mijn abonnement afloopt?",
-        a: "Als je hetzelfde abonnement opnieuw koopt, worden de dagen achter je huidige pas geplakt, dus je verliest nooit tijd waarvoor je al hebt betaald.",
+        q: "Kan ik van abonnement wisselen?",
+        a: "Ja, via de prijspagina. Een hoger abonnement gaat meteen in, en je betaalt alleen het verschil voor de rest van de lopende periode. Een lager abonnement gaat in bij de volgende verlenging, dus tot dan houd je waarvoor je hebt betaald.",
       },
       {
         q: "Kan ik mijn geld terugkrijgen?",

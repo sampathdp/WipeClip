@@ -21,6 +21,7 @@ export type FunnelEvent =
   | "signup_completed"
   | "pricing_viewed"
   | "checkout_started"
+  | "subscription_change"
   | "purchase_completed";
 
 export type AnalyticsProperties = Record<string, string | number | boolean | null | undefined>;

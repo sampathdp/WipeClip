@@ -44,44 +44,66 @@ export const FREE_DAILY_CREDITS = 2;
 // Flat cost for the image tool - no resolution tiers, unlike video.
 export const IMAGE_CREDIT_COST = 1;
 
+/** AI credits that unlock one export with a paid tier's tools, for an
+ * account without that plan (/api/export): premium transitions, filters
+ * and effects, longer voice translation and, in the desktop app, any
+ * length. About a dollar's worth of credits at Lite - a one-off, while a
+ * plan stays cheaper for anyone who exports often. Unlocking the same
+ * project again within a day is free (export_unlocks). */
+export const EXPORT_UNLOCK_CREDITS: Record<Exclude<Tier, "free">, number> = {
+  lite: 10,
+  starter: 20,
+  pro: 40,
+};
+
 // Sri Lankan visitors pay through Payments.lk, which only charges in rupees:
 // amountCents is what its hosted checkout bills (whole cents of LKR - Rs.
 // 600 is 60000). Everyone else pays through Paddle, which bills the price
 // set in the Paddle catalog (PADDLE_PRICE_<PLAN>, see src/lib/paddle.ts);
-// usdCents records that price on the order and must match it, as must the
-// display-only priceLabel. Keep all of them in sync when changing any.
+// usdCents is that price's US dollar amount and must match it, as must the
+// display-only priceLabel. The Paddle prices also carry euro amounts for
+// the euro countries (scripts/paddle-prices.ts), which visitors there see,
+// VAT included, through Paddle.PricePreview. Keep all of them in sync when
+// changing any.
 //
-// Subscriptions (`tier` set) unlock that tier's editor features (see
-// src/lib/entitlements.ts) for `days` and grant their AI credits up front.
-// Payments.lk has no recurring billing, and the Paddle prices are one-time
-// (no billing cycle) to match, so each one is a pass that the customer
-// renews themselves; a renewal before expiry stacks on the time
-// left. Credit packs only add AI credits and never change the tier.
+// Plans (`tier` set) unlock that tier's editor features (see
+// src/lib/entitlements.ts) and grant their AI credits up front. Through
+// Paddle they are subscriptions on a monthly or yearly billing cycle that
+// Paddle renews until cancelled (src/lib/subscription.ts), each paid period
+// granting the credits again. Payments.lk has no recurring billing, so
+// there each one is a pass for `days` that the customer renews themselves;
+// a renewal before expiry stacks on the time left. Credit packs only add
+// AI credits and never change the tier.
 export const PLANS = {
   lite: {
     label: "Lite",
-    priceLabel: "$2.99",
-    usdCents: 299,
-    amountCents: 90000,
+    priceLabel: "$4.99",
+    usdCents: 499,
+    // Rs. 300, about one US dollar: the way in for Sri Lankan buyers.
+    amountCents: 30000,
     credits: 30,
+    // At Rs. 300, 30 credits would undercut the credit pack (Rs. 25 a
+    // credit) and make Lite a cheap way to buy credits; see creditsFor.
+    lkCredits: 10,
     tier: "lite",
     period: "month",
     days: 30,
   },
   lite_yearly: {
     label: "Lite",
-    priceLabel: "$24.99",
-    usdCents: 2499,
-    amountCents: 750000,
+    priceLabel: "$35.99",
+    usdCents: 3599,
+    amountCents: 220000,
     credits: 360,
+    lkCredits: 120,
     tier: "lite",
     period: "year",
     days: 365,
   },
   starter: {
     label: "Starter",
-    priceLabel: "$7.99",
-    usdCents: 799,
+    priceLabel: "$9.99",
+    usdCents: 999,
     amountCents: 240000,
     credits: 100,
     tier: "starter",
@@ -100,8 +122,8 @@ export const PLANS = {
   },
   pro: {
     label: "Pro",
-    priceLabel: "$16.99",
-    usdCents: 1699,
+    priceLabel: "$19.99",
+    usdCents: 1999,
     amountCents: 510000,
     credits: 300,
     tier: "pro",
@@ -110,8 +132,8 @@ export const PLANS = {
   },
   pro_yearly: {
     label: "Pro",
-    priceLabel: "$149.99",
-    usdCents: 14999,
+    priceLabel: "$139.99",
+    usdCents: 13999,
     amountCents: 4500000,
     credits: 3600,
     tier: "pro",
@@ -132,3 +154,12 @@ export function formatLkr(amountCents: number): string {
 }
 
 export type PlanKey = keyof typeof PLANS;
+
+/** AI credits a plan grants when bought through `gateway`. Payments.lk
+ * (Sri Lanka) sells Lite far below its Paddle price, so it grants fewer
+ * credits there (`lkCredits`), keeping each credit at or above the credit
+ * pack's rupee price per credit. */
+export function creditsFor(plan: PlanKey, gateway: "paddle" | "payments_lk"): number {
+  const p: { credits: number; lkCredits?: number } = PLANS[plan];
+  return gateway === "payments_lk" && p.lkCredits !== undefined ? p.lkCredits : p.credits;
+}

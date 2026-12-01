@@ -87,26 +87,37 @@ keys are set, everyone gets Payments.lk. Set `CHECKOUT_COUNTRY=US` (or
 `LK`) locally to test either path.
 
 1. In a Paddle **sandbox** account, create one product per plan and a
-   **one-time** USD price (no billing cycle) for each `PLANS` entry in
-   `src/lib/credits.ts`, at its `usdCents`. Put each price ID (`pri_...`)
-   in `PADDLE_PRICE_<PLAN>` (e.g. `PADDLE_PRICE_STARTER_YEARLY`).
+   USD price for each `PLANS` entry in `src/lib/credits.ts`, at its
+   `usdCents`. Put each price ID (`pri_...`) in `PADDLE_PRICE_<PLAN>`
+   (e.g. `PADDLE_PRICE_STARTER_YEARLY`). Lite, Starter and Pro are
+   **subscriptions**: once the products exist (with any price),
+   `scripts/paddle-prices.ts` creates their monthly and yearly recurring
+   prices, with the same amounts in euros for the euro countries and
+   `tax_mode: location` (VAT included in Europe), and prints the new
+   `PADDLE_PRICE_*` lines. Run it dry first, then with `--apply`. The
+   AI Credit Pack (`payg`) stays a one-time price.
 2. Developer tools -> Authentication: create an API key
-   (`pdl_sdbx_apikey_...`, needs transaction write) into `PADDLE_API_KEY`,
+   (`pdl_sdbx_apikey_...`, needs transaction, subscription, price and
+   customer portal session write) into `PADDLE_API_KEY`,
    and a client-side token (`test_...`) into `PADDLE_CLIENT_TOKEN`. Set
    `PADDLE_ENVIRONMENT=sandbox`; it is required once any Paddle key is set
    and must match both key prefixes, or the app errors instead of guessing.
 3. Developer tools -> Notifications: add a destination for
    `https://<your-domain>/api/webhooks/paddle` with the
-   `transaction.completed`, `adjustment.created` and `adjustment.updated`
-   events (the adjustment events take back credits on refunds and
-   chargebacks). Copy its secret key into
+   `transaction.completed`, `adjustment.created`, `adjustment.updated`
+   and every `subscription.*` event (the adjustment events take back
+   credits on refunds and chargebacks; the subscription events keep the
+   account's renewal date, cancellation and plan current). Copy its secret
+   key into
    `PADDLE_WEBHOOK_SECRET`.
 4. The webhook only accepts deliveries from Paddle's published IPs,
    fetched from `https://sandbox-api.paddle.com/ips` or
    `https://api.paddle.com/ips` (cached for an hour, never hard-coded).
    The real sender is found behind Cloudflare automatically (src/lib/clientIp.ts).
 5. Re-run `supabase/schema.sql` - it adds `payment_orders.provider`,
-   `payment_orders.currency` and `profiles.paddle_customer_id`.
+   `payment_orders.currency`, `profiles.paddle_customer_id`, the
+   `profiles.paddle_subscription_*` columns and
+   `grant_subscription_period`.
 6. Checkout -> Checkout settings: set the default payment link to your
    pricing page (sandbox accepts localhost).
 7. Test: with `CHECKOUT_COUNTRY=US`, sign in, open `/pricing`, buy a plan.
@@ -125,7 +136,36 @@ price overrides added to a price in Paddle appear on `/pricing`
 automatically. Live checkout also needs an approved
 domain and a default payment link on that domain.
 
-Paddle prices are one-time, matching the Payments.lk passes, so
+### Subscriptions
+
+Outside Sri Lanka, Lite, Starter and Pro are subscriptions that Paddle
+renews on its own (`src/lib/subscription.ts`). Access still comes from
+`profiles.plan` and `plan_expires_at`: the first payment and every
+renewal set the expiry to the end of the billing period Paddle charged
+for, plus 3 days of grace while Paddle retries a failed renewal, so a
+subscription that stops paying simply runs out. Renewals
+(`subscription_recurring`) and immediate plan changes
+(`subscription_update`) are recorded as `payment_orders` rows by the
+webhook, so refunds of them work like any other order.
+
+The profile page cancels (at the end of the paid period), resumes, and
+opens Paddle's customer portal for the payment method and invoices
+(`/api/subscription`). The pricing page changes plan: a higher tier or
+monthly-to-yearly starts at once and Paddle charges the prorated
+difference; a lower tier on the same cycle starts at the next renewal;
+yearly-to-monthly is refused until the year ends. A second checkout
+while a subscription is live is refused, so nobody pays twice.
+
+The pricing page reads whether the prices recur from
+`Paddle.PricePreview`, so it keeps showing pass wording until the
+`PADDLE_PRICE_*` vars point at recurring prices. Switching over:
+1. re-run `supabase/schema.sql`;
+2. add the `subscription.*` events to the webhook destination and the
+   API key permissions above;
+3. run `scripts/paddle-prices.ts --apply` and set the printed
+   `PADDLE_PRICE_*` values, then redeploy.
+The old one-time prices can then be archived in Paddle.
+
 `usdCents`, `priceLabel` and the Paddle catalog price must agree. Refunds
 are issued in the Paddle dashboard. An approved full refund or any
 chargeback takes back the order's credits and ends its pass (stopping at 0

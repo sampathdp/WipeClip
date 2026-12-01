@@ -79,7 +79,7 @@ const plLegal: LegalDict = {
   terms: {
     title: "Regulamin",
     description: "Zasady korzystania z WipeClip.co, w tym dopuszczalne użycie, własność treści i odpowiedzialność.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "Niniejszy Regulamin („Regulamin”) określa zasady dostępu do WipeClip.co i korzystania z niego, w tym ze strony internetowej i oferowanej przez nią usługi edycji multimediów („Usługa”). WipeClip.co jest produktem Codeplay Studios, prowadzonym przez Surage Sampath Dananjaya Peries działającego pod nazwą Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka („WipeClip.co”, „my” lub „nasz”). Przesyłając plik lub korzystając z Usługi w inny sposób, akceptujesz niniejszy Regulamin. Jeśli go nie akceptujesz, nie korzystaj z Usługi." },
       { h: "1. Co robi Usługa" },
@@ -118,12 +118,12 @@ const plLegal: LegalDict = {
       { h: "6. Konta" },
       { p: "Niektóre funkcje wymagają konta. Odpowiadasz za bezpieczeństwo dostępu do konta (w tym używanego e-maila lub metody logowania) i za wszystkie działania na nim. Niezwłocznie poinformuj nas pod adresem [support@wipeclip.co](mailto:support@wipeclip.co), jeśli uważasz, że ktoś użył twojego konta bez zgody. Jedna osoba nie może zakładać wielu kont, aby uzyskać dodatkowe darmowe kredyty lub nagrody za polecenia." },
       { h: "7. Płatne plany, kredyty i polityka zwrotów" },
-      { p: "WipeClip.co oferuje plan darmowy i plany płatne (Lite, Starter i Pro), każdy sprzedawany jako jednorazowa płatność na 30 dni lub na 1 rok. Zawartość i cena każdego planu są podane na [stronie cennika](/pricing). Cena pokazana przy płatności, wraz z obowiązującymi podatkami, jest ceną, którą płacisz. Możemy zmieniać ceny lub zawartość planów dla przyszłych zakupów; zmiana nigdy nie dotyczy już opłaconego okresu." },
+      { p: "WipeClip.co oferuje darmowy plan i płatne plany (Lite, Starter i Pro), rozliczane miesięcznie lub rocznie. Co zawiera i ile kosztuje każdy plan, podajemy na [stronie cennika](/pricing). Cena pokazana przy płatności, wraz z należnymi podatkami, to cena, którą płacisz. Możemy zmieniać ceny lub zawartość planów; informujemy subskrybentów e-mailem co najmniej 30 dni przed tym, jak nowa cena zacznie obowiązywać przy ich następnym odnowieniu, a zmiana nigdy nie dotyczy już opłaconego okresu." },
       {
         ul: [
           "**Rozliczenia:** klienci spoza Sri Lanki kupują przez naszego sprzedawcę internetowego Paddle.com, który jest Merchant of Record dla tych zamówień i obsługuje też związane z nimi zapytania klientów oraz zwroty; zakupy te podlegają warunkom dla kupujących Paddle. Klienci w Sri Lance płacą przez Payments.lk (spółkę Payable) w rupiach lankijskich (LKR), zgodnie z warunkami dla klientów i polityką prywatności Payments.lk.",
-          "**Plany i odnawianie:** płatne plany są opłacane z góry na 30 lub 365 dni i nie odnawiają się automatycznie. Nigdy nie obciążymy cię ponownie, chyba że sam kupisz kolejny okres, więc nie ma subskrypcji do anulowania. Ponowny zakup tego samego planu przed jego końcem dolicza nowy okres do pozostałego czasu. Po zakończeniu planu konto wraca do planu darmowego; projekty i pozostałe kredyty AI są zachowywane.",
-          "**Kredyty:** kredyty AI są używane przez narzędzia AI ({aiTools}); montaż i eksport w edytorze wideo nigdy nie zużywają kredytów. Kredyty dołączone do planu są dodawane przy zakupie i nie wygasają. Kredyty nie mają wartości pieniężnej i nie można ich przekazać, sprzedać ani wymienić na pieniądze, z wyjątkiem zwrotu zgodnie z polityką zwrotów. Jeśli zadanie AI nie powiedzie się z powodu wewnętrznego błędu serwera, wykorzystane kredyty automatycznie wracają na twoje saldo.",
+          "**Plany i odnawianie:** Płatne plany to subskrypcje, które odnawiają się automatycznie na koniec każdego okresu miesięcznego lub rocznego do czasu anulowania. Możesz anulować w każdej chwili w swoim profilu; plan pozostaje wtedy aktywny do końca już opłaconego okresu i nie zostaniesz ponownie obciążony. Przejście na wyższy plan działa od razu i nalicza proporcjonalną różnicę za resztę okresu; przejście na niższy plan obowiązuje od następnego odnowienia. Jeśli płatność za odnowienie się nie powiedzie, jest ponawiana przez krótki czas, po czym plan się kończy. Gdy plan się kończy, konto wraca do darmowego planu; twoje projekty i pozostałe kredyty AI zostają zachowane. Na Sri Lance plany są natomiast jednorazowymi przepustkami na 30 lub 365 dni, które nie odnawiają się automatycznie; ponowny zakup tej samej przepustki przed jej końcem dolicza nowy okres do pozostałego czasu.",
+          "**Kredyty:** kredyty AI są używane przez narzędzia AI ({aiTools}); montaż i eksport w edytorze wideo nigdy nie zużywają kredytów. Kredyty dołączone do planu są dodawane przy zakupie i przy każdym odnowieniu, i nie wygasają. Kredyty nie mają wartości pieniężnej i nie można ich przekazać, sprzedać ani wymienić na pieniądze, z wyjątkiem zwrotu zgodnie z polityką zwrotów. Jeśli zadanie AI nie powiedzie się z powodu wewnętrznego błędu serwera, wykorzystane kredyty automatycznie wracają na twoje saldo.",
           "**Polityka zwrotów:** możesz poprosić o pełny zwrot za każdy płatny zakup w ciągu 14 dni od zakupu, z dowolnego powodu. Po 14 dniach zwroty są według naszego uznania. Zwrócony plan kończy się, a jego pozostałe kredyty są usuwane. Zobacz pełną [politykę zwrotów](/refund-policy). Aby poprosić o zwrot, napisz do nas na adres [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const plLegal: LegalDict = {
   refund: {
     title: "Polityka zwrotów",
     description: "Polityka zwrotów WipeClip.co: pełny zwrot za każdy płatny plan w ciągu 14 dni od zakupu, z dowolnego powodu.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Ta polityka obejmuje każdy płatny zakup w WipeClip.co: plany Lite, Starter i Pro, sprzedawane jako jednorazowa płatność na 30 dni lub 1 rok. Stanowi część naszego [Regulaminu](/terms)." },
+      { p: "Ta polityka obejmuje każdy płatny zakup w WipeClip.co: plany Lite, Starter i Pro, rozliczane miesięcznie lub rocznie (na Sri Lance sprzedawane jako jednorazowe przepustki). Stanowi część naszego [Regulaminu](/terms)." },
       { h: "1. Zwrot w ciągu 14 dni, bez pytań" },
       { p: "Możesz poprosić o pełny zwrot za każdy płatny zakup w ciągu 14 dni od zakupu, z dowolnego powodu. Zwracamy pełną zapłaconą kwotę na pierwotną metodę płatności." },
       { h: "2. Po 14 dniach" },
@@ -176,8 +176,8 @@ const plLegal: LegalDict = {
           "Twoje projekty oraz kredyty z innych zakupów pozostają bez zmian.",
         ],
       },
-      { h: "4. Plany nie odnawiają się automatycznie" },
-      { p: "Płatne plany są opłacane z góry na 30 lub 365 dni i kończą się same. Nigdy nie obciążymy cię ponownie, chyba że sam kupisz kolejny okres, więc nie ma czego anulować." },
+      { h: "4. Odnawianie i anulowanie" },
+      { p: "Płatne plany odnawiają się automatycznie na koniec każdego okresu miesięcznego lub rocznego do czasu anulowania. Możesz anulować w każdej chwili w swoim profilu: plan pozostaje aktywny do końca już opłaconego okresu i nie zostaniesz ponownie obciążony. Zwrot w ciągu 14 dni dotyczy każdej płatności, także odnowień. Przepustki sprzedawane na Sri Lance nie odnawiają się i kończą się same." },
       { h: "5. Nieudane zadania" },
       { p: "Jeśli zadanie AI nie powiedzie się z powodu problemu po naszej stronie, wykorzystane kredyty automatycznie wracają na twoje saldo. Nie musisz o to prosić." },
       { h: "6. Jak poprosić o zwrot" },

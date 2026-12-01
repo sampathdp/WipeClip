@@ -79,7 +79,7 @@ const frLegal: LegalDict = {
   terms: {
     title: "Conditions d'utilisation",
     description: "Les conditions qui régissent votre utilisation de WipeClip.co, notamment l'usage autorisé, la propriété du contenu et la responsabilité.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "Les présentes conditions d'utilisation (les « Conditions ») régissent votre accès à WipeClip.co et son utilisation, y compris le site et le service de retouche multimédia qu'il propose (le « Service »). WipeClip.co est un produit de Codeplay Studios, exploité par Surage Sampath Dananjaya Peries sous le nom commercial Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka (« WipeClip.co », « nous » ou « notre »). En envoyant un fichier ou en utilisant le Service de toute autre manière, vous acceptez les présentes Conditions. Si vous ne les acceptez pas, n'utilisez pas le Service." },
       { h: "1. Ce que fait le Service" },
@@ -118,12 +118,12 @@ const frLegal: LegalDict = {
       { h: "6. Comptes" },
       { p: "Certaines fonctions nécessitent un compte. Vous êtes responsable de la sécurité de l'accès à votre compte (y compris l'e-mail ou la méthode de connexion que vous utilisez) et de toute activité qui y est menée. Prévenez-nous rapidement à [support@wipeclip.co](mailto:support@wipeclip.co) si vous pensez que votre compte a été utilisé sans votre autorisation. Une même personne ne peut pas créer plusieurs comptes pour obtenir des crédits gratuits ou des récompenses de parrainage supplémentaires." },
       { h: "7. Offres payantes, crédits et politique de remboursement" },
-      { p: "WipeClip.co propose une offre gratuite et des offres payantes (Lite, Starter et Pro), chacune vendue en paiement unique pour 30 jours ou 1 an. Le contenu et le prix de chaque offre figurent sur la [page des tarifs](/pricing). Le prix affiché au paiement, taxes applicables comprises, est le prix que vous payez. Nous pouvons modifier les prix ou le contenu des offres pour les achats futurs ; une modification n'affecte jamais une période déjà payée." },
+      { p: "WipeClip.co propose une offre gratuite et des offres payantes (Lite, Starter et Pro), chacune facturée au mois ou à l'année. Le contenu et le prix de chaque offre figurent sur la [page des tarifs](/pricing). Le prix affiché au paiement, taxes applicables comprises, est le prix que vous payez. Nous pouvons modifier les prix ou le contenu des offres ; nous prévenons les abonnés par e-mail au moins 30 jours avant qu'un nouveau prix s'applique à leur prochain renouvellement, et une modification n'affecte jamais une période déjà payée." },
       {
         ul: [
           "**Facturation :** les clients hors du Sri Lanka achètent via notre revendeur en ligne Paddle.com, Merchant of Record pour ces commandes, qui gère aussi les demandes de service client et les retours associés ; ces achats sont soumis aux conditions d'achat de Paddle. Les clients au Sri Lanka paient via Payments.lk (une société de Payable) en roupies srilankaises (LKR), selon les conditions clients et la politique de confidentialité de Payments.lk.",
-          "**Offres et renouvellement :** les offres payantes sont prépayées pour 30 ou 365 jours et ne se renouvellent pas automatiquement. Vous n'êtes jamais débité de nouveau, sauf si vous choisissez d'acheter une nouvelle période : il n'y a donc aucun abonnement à résilier. Racheter la même offre avant sa fin ajoute la nouvelle période au temps restant. À la fin d'une offre, votre compte repasse à l'offre gratuite ; vos projets et vos crédits IA restants sont conservés.",
-          "**Crédits :** les crédits IA servent aux outils IA ({aiTools}) ; le montage et l'export dans l'éditeur vidéo n'utilisent jamais de crédits. Les crédits inclus dans une offre sont ajoutés à l'achat et n'expirent pas. Les crédits n'ont aucune valeur monétaire et ne peuvent être ni transférés, ni vendus, ni échangés contre de l'argent, sauf dans le cadre d'un remboursement selon la politique de remboursement. Si un traitement IA échoue à cause d'une erreur interne du serveur, les crédits utilisés sont automatiquement recrédités.",
+          "**Offres et renouvellement :** les offres payantes sont des abonnements qui se renouvellent automatiquement à la fin de chaque période mensuelle ou annuelle, jusqu'à ce que vous les résiliiez. Vous pouvez résilier à tout moment depuis votre profil ; votre offre reste alors active jusqu'à la fin de la période déjà payée, et vous n'êtes plus débité. Passer à une offre supérieure l'active tout de suite et facture la différence au prorata pour le reste de la période ; passer à une offre inférieure prend effet au prochain renouvellement. Si le paiement d'un renouvellement échoue, il est retenté pendant une courte durée, après quoi l'offre prend fin. À la fin d'une offre, votre compte repasse à l'offre gratuite ; vos projets et vos crédits IA restants sont conservés. Au Sri Lanka, les offres sont à la place des pass à paiement unique pour 30 ou 365 jours, sans renouvellement automatique ; racheter le même pass avant sa fin ajoute la nouvelle période au temps restant.",
+          "**Crédits :** les crédits IA servent aux outils IA ({aiTools}) ; le montage et l'export dans l'éditeur vidéo n'utilisent jamais de crédits. Les crédits inclus dans une offre sont ajoutés à l'achat et à chaque renouvellement, et n'expirent pas. Les crédits n'ont aucune valeur monétaire et ne peuvent être ni transférés, ni vendus, ni échangés contre de l'argent, sauf dans le cadre d'un remboursement selon la politique de remboursement. Si un traitement IA échoue à cause d'une erreur interne du serveur, les crédits utilisés sont automatiquement recrédités.",
           "**Politique de remboursement :** vous pouvez demander le remboursement intégral de tout achat payant dans les 14 jours suivant l'achat, sans justification. Après 14 jours, les remboursements sont à notre discrétion. Une offre remboursée prend fin et ses crédits restants sont retirés. Voir la [politique de remboursement](/refund-policy) complète. Pour demander un remboursement, contactez-nous à [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const frLegal: LegalDict = {
   refund: {
     title: "Politique de remboursement",
     description: "Politique de remboursement de WipeClip.co : remboursement intégral de toute offre payante dans les 14 jours suivant l'achat, sans justification.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Cette politique couvre tout achat payant sur WipeClip.co : les offres Lite, Starter et Pro, vendues en paiement unique pour 30 jours ou 1 an. Elle fait partie de nos [Conditions d'utilisation](/terms)." },
+      { p: "Cette politique couvre tout achat payant sur WipeClip.co : les offres Lite, Starter et Pro, facturées au mois ou à l'année (au Sri Lanka, vendues en pass à paiement unique). Elle fait partie de nos [Conditions d'utilisation](/terms)." },
       { h: "1. Remboursement sous 14 jours, sans justification" },
       { p: "Vous pouvez demander le remboursement intégral de tout achat payant dans les 14 jours suivant l'achat, sans justification. Nous remboursons la totalité du montant payé, sur le moyen de paiement d'origine." },
       { h: "2. Après 14 jours" },
@@ -176,8 +176,8 @@ const frLegal: LegalDict = {
           "Vos projets, et les crédits issus d'autres achats, ne sont pas affectés.",
         ],
       },
-      { h: "4. Les offres ne se renouvellent pas automatiquement" },
-      { p: "Les offres payantes sont prépayées pour 30 ou 365 jours et se terminent d'elles-mêmes. Vous n'êtes jamais débité de nouveau, sauf si vous choisissez d'acheter une nouvelle période : il n'y a donc rien à résilier." },
+      { h: "4. Renouvellement et résiliation" },
+      { p: "Les offres payantes se renouvellent automatiquement à la fin de chaque période mensuelle ou annuelle, jusqu'à ce que vous les résiliiez. Vous pouvez résilier à tout moment depuis votre profil : l'offre reste active jusqu'à la fin de la période déjà payée, et vous n'êtes plus débité. Le remboursement sous 14 jours s'applique à chaque paiement, renouvellements compris. Les pass vendus au Sri Lanka ne se renouvellent pas et se terminent d'eux-mêmes." },
       { h: "5. Traitements échoués" },
       { p: "Si un traitement IA échoue à cause d'un problème de notre côté, les crédits utilisés sont automatiquement recrédités sur votre solde. Vous n'avez rien à demander." },
       { h: "6. Comment demander un remboursement" },

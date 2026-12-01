@@ -14,6 +14,7 @@ import { cameraPayload, pointerRows } from "./focusExport";
 import { maskRows } from "./masks";
 import { RING_SPRITE_R, pointerSprites } from "./pointerDraw";
 import type { Clip, MediaSource, Overlay, Project } from "./types";
+import type { Tier } from "@/lib/entitlements";
 import { sourceInput } from "./sourceFile";
 import { clipKeyTimeToLocal, expandCustomEases } from "./keyframes";
 import { clipSoundWire } from "./clipSound";
@@ -62,7 +63,9 @@ export async function exportProject(
   onProgress?: (p: RenderProgress) => void,
   output: ExportOutput = DEFAULT_OUTPUT,
   /** Desktop: leave the result on disk (a RenderedFile). */
-  keep = false
+  keep = false,
+  /** A paid tier unlocked for this export with AI credits. */
+  unlock?: Exclude<Tier, "free">
 ): Promise<Blob | RenderedFile> {
   const original = sources[originalId];
   const canvas = canvasSize(project.canvas.aspect, original.width, original.height);
@@ -331,7 +334,8 @@ export async function exportProject(
     resolution,
     signal,
     onProgress,
-    keep
+    keep,
+    unlock
   );
 }
 

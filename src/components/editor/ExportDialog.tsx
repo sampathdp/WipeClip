@@ -14,13 +14,14 @@ import {
   type Tier,
 } from "@/lib/entitlements";
 import { trackEvent } from "@/lib/analytics";
-import { PLANS } from "@/lib/credits";
+import { EXPORT_UNLOCK_CREDITS } from "@/lib/credits";
 import { DEFAULT_OUTPUT, exportProject, OUTPUT_EXT, VIDEO_OUTPUTS, type ExportOutput } from "@/lib/editor/exportProject";
 import { saveLastExport } from "@/lib/editor/projectStore";
 import { canvasSize, formatTime } from "@/lib/editor/timeline";
 import type { MediaSource, Project } from "@/lib/editor/types";
 import { ApiError, ContentBlockedError, PlanRequiredError, type RenderedFile, type RenderProgress, type Resolution } from "@/lib/toolsApi";
 import {
+  apiFetch,
   discardRenderedExport,
   EngineUnavailableError,
   IS_DESKTOP,
@@ -160,6 +161,34 @@ export default function ExportDialog({
   // is capped at 10 minutes for everyone (MAX_VIDEO_DURATION_SECONDS).
   const maxSeconds = IS_DESKTOP ? limits.maxExportSeconds : 10 * 60;
   const tooLong = maxSeconds !== null && total > maxSeconds + 0.5;
+  // Without the plan, AI credits can unlock this one export: the tier its
+  // premium features need, or Lite for its length in the desktop app (the
+  // website's 10-minute cloud limit is the same on every plan).
+  const needsPlan = premium.length > 0 || (tooLong && IS_DESKTOP);
+  const unlockTier: Exclude<Tier, "free"> | null = needsPlan
+    ? neededTier !== "free"
+      ? neededTier
+      : "lite"
+    : null;
+  const canUnlock = isSignedIn && unlockTier !== null && !(tooLong && !IS_DESKTOP);
+  const unlockCost = unlockTier ? EXPORT_UNLOCK_CREDITS[unlockTier] : 0;
+  /** The account's AI credits, read when an unlock is on offer; null until known. */
+  const [balance, setBalance] = useState<number | null>(null);
+  useEffect(() => {
+    if (!canUnlock) return;
+    let live = true;
+    apiFetch("/api/credits")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (live && d && typeof d.total === "number") setBalance(d.total);
+      })
+      .catch(() => {});
+    return () => {
+      live = false;
+    };
+  }, [canUnlock]);
+  /** The unlock the last export asked for, so "Try again" keeps it. */
+  const unlockRef = useRef<Exclude<Tier, "free"> | undefined>(undefined);
   const [state, setState] = useState<"setup" | "rendering" | "done" | "error">(initialResult ? "done" : "setup");
   const [error, setError] = useState<{ message: string; upgrade?: boolean } | null>(null);
   // A blob in memory, or (desktop, signed in) a file the engine left on disk.
@@ -184,7 +213,8 @@ export default function ExportDialog({
     };
   }, [result]);
 
-  const start = async () => {
+  const start = async (unlock?: Exclude<Tier, "free">) => {
+    unlockRef.current = unlock;
     setState("rendering");
     if (!exportFeedbackGiven()) setAskFeedback(true);
     setError(null);
@@ -215,8 +245,10 @@ export default function ExportDialog({
         output,
         // Kept on disk, so a long export never has to fit in memory. Signed
         // out it stays a blob, which saveLastExport keeps across the sign-in.
-        IS_DESKTOP && isSignedIn
+        IS_DESKTOP && isSignedIn,
+        unlock
       );
+      if (unlock) setBalance((b) => (b === null ? b : Math.max(0, b - unlockCost)));
       setResult(out instanceof Blob ? { blob: out, url: URL.createObjectURL(out) } : { file: out, url: await renderedExportUrl(out.path) });
       setState("done");
       void notifyIfAway("Export finished", `"${filename}" is ready to save in WipeClip.`);
@@ -355,9 +387,9 @@ export default function ExportDialog({
               </ul>
               <p className="mt-2 text-muted">
                 {neededTier === "lite"
-                  ? `Any paid plan (from Lite, ${PLANS.lite.priceLabel} for 30 days) exports them.`
-                  : `The ${TIER_LABELS[neededTier]} plan (${PLANS[neededTier === "starter" ? "starter" : "pro"].priceLabel} for 30 days) exports them.`}{" "}
-                Or swap them for free ones.
+                  ? "Any paid plan, from Lite, exports them."
+                  : `The ${TIER_LABELS[neededTier]} plan exports them.`}{" "}
+                Or swap them for free ones{canUnlock ? ", or use AI credits for this one export" : ""}.
               </p>
             </div>
           )}
@@ -368,19 +400,48 @@ export default function ExportDialog({
               </p>
               <p className="mt-2 text-muted">
                 {IS_DESKTOP
-                  ? `The free plan exports videos up to ${Math.round(maxSeconds / 60)} minutes. Any paid plan (from Lite, ${PLANS.lite.priceLabel} for 30 days) exports any length. Or trim it.`
+                  ? `The free plan exports videos up to ${Math.round(maxSeconds / 60)} minutes. Any paid plan, from Lite, exports any length. Or trim it.`
                   : `Exports on the website are up to ${Math.round(maxSeconds / 60)} minutes. Trim it, or use the free desktop app, where paid plans export any length.`}
               </p>
             </div>
           )}
-          {premium.length > 0 || (tooLong && IS_DESKTOP) ? (
-            <Link href="/pricing" className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold">
-              See plans
-            </Link>
+          {needsPlan ? (
+            <div className="space-y-2">
+              {canUnlock && unlockTier && (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => start(unlockTier)}
+                    disabled={balance !== null && balance < unlockCost}
+                    className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold disabled:opacity-50"
+                  >
+                    <ExportIcon width={16} height={16} /> Export with {unlockCost} credits
+                  </button>
+                  <p className="text-center text-xs text-muted">
+                    Unlocks {TIER_LABELS[unlockTier]} tools for this video only; exporting it again today is free.
+                    {balance !== null && ` You have ${balance} credit${balance === 1 ? "" : "s"}.`}
+                    {balance !== null && balance < unlockCost && (
+                      <>
+                        {" "}
+                        <Link href="/pricing" className="font-semibold text-accent underline">
+                          Get more credits
+                        </Link>
+                      </>
+                    )}
+                  </p>
+                </>
+              )}
+              <Link
+                href="/pricing"
+                className={`${canUnlock ? "btn-secondary" : "btn-primary"} flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold`}
+              >
+                See plans
+              </Link>
+            </div>
           ) : (
             <button
               type="button"
-              onClick={start}
+              onClick={() => start()}
               disabled={tooLong}
               className="btn-primary flex w-full items-center justify-center gap-2 rounded-full py-3 text-sm font-semibold disabled:opacity-50"
             >
@@ -497,7 +558,7 @@ export default function ExportDialog({
                 See plans
               </Link>
             ) : (
-              <button type="button" onClick={start} className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold">
+              <button type="button" onClick={() => start(unlockRef.current)} className="btn-primary rounded-full px-5 py-2.5 text-sm font-semibold">
                 Try again
               </button>
             )}

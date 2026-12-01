@@ -233,7 +233,26 @@ const es: Dict = {
       billingPeriod: "Periodo",
       days30: "30 días",
       year1: "1 año",
-      save: "Ahorra un 25 %+",
+      save: "Ahorra un {percent} %+",
+      introSub: "El editor es gratis para siempre. Los planes de pago empiezan en {price} al mes, sin permanencia, y desbloquean transiciones, filtros y efectos premium, más resolución y más créditos de IA.",
+      monthly: "Mensual",
+      yearly: "Anual",
+      perMonth: "/ mes",
+      perYear: "/ año",
+      autoRenewMonth: "Se renueva cada mes hasta que canceles · {n} créditos de IA cada mes",
+      autoRenewYear: "Se renueva cada año hasta que canceles · {n} créditos de IA cada año",
+      manage: "Gestionar suscripción",
+      switchTo: "Cambiar a {plan}",
+      switching: "Cambiando…",
+      confirmNow: "¿Cambiar a {plan} ahora? El nuevo plan empieza de inmediato y hoy se cobra a tu método de pago guardado la diferencia por lo que queda de este periodo de facturación.",
+      confirmRenewal: "¿Cambiar a {plan} el {date}? Mantienes {current} hasta entonces, y el nuevo precio se aplica desde esa renovación.",
+      yearlyBlocked: "Un plan anual pasa a mensual cuando termina el año: desactiva la renovación en tu perfil y después elige un plan mensual.",
+      switchedNow: "Hecho. Ya tienes {plan}. Puede tardar unos segundos en verse en todas partes.",
+      switchedLater: "Hecho. Tu plan cambia a {plan} el {date}.",
+      changeFailed: "No se pudo cambiar tu plan. Inténtalo de nuevo.",
+      keepPlan: "Mantener {plan}",
+      confirmRevert: "¿Mantener {plan}? Se anula el cambio de plan previsto para el {date} y no se cobra nada.",
+      reverted: "Hecho. Sigues con {plan}.",
       promoApplied: "Código {code} aplicado: {percent} % de descuento en {plans}",
       and: " y ",
       promoUntil: "Se aplica al pagar, una vez por cuenta, hasta el {date}.",
@@ -268,6 +287,7 @@ const es: Dict = {
       paygNote: " Funciona con cualquier plan, incluido el gratis, y no cambia tu plan.",
       creditsViaWhatsapp: "Conseguir créditos por WhatsApp",
       buyCredits: "Comprar créditos",
+      footnoteSub: "Los planes se renuevan automáticamente hasta que los canceles, cosa que puedes hacer desde tu perfil en cualquier momento; conservas el plan hasta el final del periodo pagado. Los créditos de IA los usan las herramientas de IA (quitar fondo, enfocar); editar y exportar nunca gasta créditos. Reembolso completo en 14 días, consulta nuestra {link}.",
       footnote: "Los planes se pagan por adelantado para el periodo indicado y no se renuevan automáticamente. Si renuevas antes, el tiempo se suma a tu plan actual. Los créditos de IA los usan las herramientas de IA (quitar fondo, enfocar); editar y exportar nunca gasta créditos. Reembolso completo en 14 días, consulta nuestra {link}.",
       refundPolicy: "política de reembolso",
       checkoutLoadFailed: "No se pudo cargar el pago. Revisa tu conexión o tu bloqueador de anuncios e inténtalo de nuevo.",
@@ -361,6 +381,19 @@ const es: Dict = {
       },
     },
     referral: { copy: "Copiar enlace", copied: "¡Copiado!" },
+    subscription: {
+      renewsOn: "Se renueva el {date}",
+      endsOn: "La renovación está desactivada. Tu plan termina el {date}.",
+      switchesTo: "Cambia a {plan} el {date}",
+      paymentFailed: "Tu último pago no se completó. Actualiza tu método de pago para conservar tu plan.",
+      changePlan: "Cambiar de plan",
+      billing: "Método de pago y facturas",
+      cancel: "Cancelar suscripción",
+      confirmCancel: "¿Cancelar tu suscripción? No se renovará y conservas tu plan hasta el {date}.",
+      resume: "Mantener mi suscripción",
+      working: "Un momento…",
+      failed: "Algo salió mal. Inténtalo de nuevo.",
+    },
   },
 
   meta: {
@@ -524,7 +557,7 @@ const es: Dict = {
       },
       {
         q: "¿WipeClip es gratis?",
-        a: "Sí. Grabar y editar es gratis, con créditos gratis que se renuevan cada día. Los pases opcionales de pago único, desde {price} por {days} días, añaden transiciones, filtros y efectos premium, exportaciones hasta 4K y más créditos. Los pases no se renuevan automáticamente.",
+        a: "Sí. Grabar y editar es gratis, con créditos gratis que se renuevan cada día. Los planes opcionales, desde {price} al mes, añaden transiciones, filtros y efectos premium, exportaciones hasta 4K y más créditos. Sin permanencia.",
       },
       { q: "¿En qué ordenadores funciona WipeClip?", a: "{systems}" },
       {
@@ -599,7 +632,7 @@ const es: Dict = {
       whatValue: "Grabador de pantalla y editor de vídeo",
       runsOn: "Funciona en",
       price: "Precio",
-      priceValue: "Gratis; pases opcionales desde {price}",
+      priceValue: "Gratis; planes opcionales desde {price} al mes",
       madeBy: "Creado por",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Contacto",
@@ -725,7 +758,7 @@ const es: Dict = {
     faqs: [
       {
         q: "¿La app de WipeClip es gratis?",
-        a: "Sí. Descargar, grabar y editar con la app es gratis. Iniciar sesión desbloquea las exportaciones en resolución completa, que usan créditos como el resto de WipeClip. Los créditos gratis se renuevan cada día, y los pases de pago añaden efectos premium y 4K.",
+        a: "Sí. Descargar, grabar y editar con la app es gratis. Iniciar sesión desbloquea las exportaciones en resolución completa, que usan créditos como el resto de WipeClip. Los créditos gratis se renuevan cada día, y los planes de pago añaden efectos premium y 4K.",
       },
       { q: "¿Qué sistemas son compatibles?", a: "{systems}" },
       {
@@ -910,20 +943,20 @@ const es: Dict = {
   },
 
   pricingPage: {
-    title: "Precios: editor de vídeo gratis, pases desde {price}",
+    title: "Precios: editor de vídeo gratis, planes desde {price}/mes",
     description:
-      "WipeClip es gratis para siempre. Los pases opcionales de pago único desde {price} por 30 días añaden efectos premium, exportaciones 4K y más créditos de IA. Sin suscripción.",
+      "WipeClip es gratis para siempre. Los planes opcionales desde {price} al mes añaden efectos premium, exportaciones en 4K y más créditos de IA. Sin permanencia.",
     ogTitle: "Precios de WipeClip.co: planes gratis y de pago",
     ogDescription: "Editor de vídeo gratis para Windows y Mac. Mejora para tener efectos premium, exportaciones 4K y más créditos de IA.",
     faqTitle: "Preguntas sobre precios",
     faqs: [
       {
         q: "¿WipeClip es gratis?",
-        a: "Sí. El grabador de pantalla y el editor de vídeo son gratis para descargar y usar, y cada cuenta recibe 2 créditos gratis al día. Los pases de pago son opcionales.",
+        a: "Sí. El grabador de pantalla y el editor de vídeo son gratis para descargar y usar, y cada cuenta recibe 2 créditos gratis al día. Los planes de pago son opcionales.",
       },
       {
         q: "¿Cuánto cuestan los planes de pago?",
-        a: "Por 30 días: Lite {lite}, Starter {starter}, Pro {pro}. Por 1 año: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Son los precios de lista en dólares estadounidenses; las tarjetas de arriba y el pago muestran tu precio en tu moneda local, como euros, con los impuestos locales incluidos.",
+        a: "Mensual: Lite {lite}, Starter {starter}, Pro {pro}. Anual: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Son los precios de lista en dólares estadounidenses. En la zona euro se aplican los mismos importes en euros, IVA incluido; en otros lugares, las tarjetas de arriba y el pago muestran tu precio en tu moneda local con los impuestos locales incluidos.",
       },
       {
         q: "¿Los precios incluyen el IVA?",
@@ -931,15 +964,15 @@ const es: Dict = {
       },
       {
         q: "¿Es una suscripción?",
-        a: "No. Cada plan es un pago único por 30 días o 1 año y no se renueva automáticamente. Cuando termina, tu cuenta vuelve al plan gratis y puedes volver a comprar cuando quieras.",
+        a: "Sí. Los planes se renuevan automáticamente cada mes o cada año hasta que los canceles. Cancelar lleva dos clics desde tu perfil, y conservas tu plan hasta el final del periodo pagado. En Sri Lanka, los planes son pases de pago único que no se renuevan.",
       },
       {
         q: "¿Qué añaden los planes de pago?",
         a: "Transiciones, filtros y efectos premium, subtítulos karaoke, efectos de voz, ducking automático y cambiar el fondo de la webcam (desde Lite); pantalla verde, modos de fusión, curvas de velocidad, máscaras, LUT, curvas, estabilización y exportaciones GIF, solo audio, alta calidad y 60 fps (desde Starter); 4K y fuentes personalizadas (Pro); traducción de voz más larga, limpieza de audio ilimitada, borradores de grabaciones largas y más créditos para las herramientas de IA. Grabar, los subtítulos en todos los idiomas, las exportaciones 1080p en la app de escritorio, los fotogramas clave, las voces en off, los efectos de sonido y la edición diaria siguen siendo gratis.",
       },
       {
-        q: "¿Qué pasa si vuelvo a comprar antes de que termine mi plan?",
-        a: "Comprar el mismo plan otra vez suma sus días al final de tu pase actual, así que nunca pierdes el tiempo que ya pagaste.",
+        q: "¿Puedo cambiar de plan?",
+        a: "Sí, desde la página de precios. Subir de plan lo activa de inmediato y solo pagas la diferencia por lo que queda del periodo actual. Bajar de plan se aplica en la próxima renovación, así que conservas lo que pagaste hasta entonces.",
       },
       {
         q: "¿Puedo pedir un reembolso?",

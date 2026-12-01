@@ -79,7 +79,7 @@ const itLegal: LegalDict = {
   terms: {
     title: "Termini di servizio",
     description: "I termini che regolano l'uso di WipeClip.co, compresi l'uso consentito, la proprietà dei contenuti e la responsabilità.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "I presenti Termini di servizio (i «Termini») regolano l'accesso e l'uso di WipeClip.co, compresi il sito web e il servizio di modifica multimediale che offre (il «Servizio»). WipeClip.co è un prodotto di Codeplay Studios, gestito da Surage Sampath Dananjaya Peries con la denominazione commerciale Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka («WipeClip.co», «noi» o «nostro»). Caricando un file o usando il Servizio in qualsiasi altro modo, accetti i presenti Termini. Se non li accetti, non usare il Servizio." },
       { h: "1. Cosa fa il Servizio" },
@@ -118,12 +118,12 @@ const itLegal: LegalDict = {
       { h: "6. Account" },
       { p: "Alcune funzioni richiedono un account. Sei responsabile della sicurezza dell'accesso al tuo account (compresi l'email o il metodo di accesso che usi) e di tutte le attività svolte con esso. Avvisaci tempestivamente a [support@wipeclip.co](mailto:support@wipeclip.co) se ritieni che il tuo account sia stato usato senza il tuo permesso. Una stessa persona non può creare più account per ottenere crediti gratuiti o premi di invito aggiuntivi." },
       { h: "7. Piani a pagamento, crediti e politica di rimborso" },
-      { p: "WipeClip.co offre un piano gratuito e piani a pagamento (Lite, Starter e Pro), ciascuno venduto come pagamento unico per 30 giorni o per 1 anno. Cosa include e quanto costa ogni piano è indicato nella [pagina dei prezzi](/pricing). Il prezzo mostrato al pagamento, comprese le imposte applicabili, è il prezzo che paghi. Possiamo modificare prezzi o contenuti dei piani per gli acquisti futuri; una modifica non riguarda mai un periodo già pagato." },
+      { p: "WipeClip.co offre un piano gratuito e piani a pagamento (Lite, Starter e Pro), ciascuno fatturato mensilmente o annualmente. Cosa include e quanto costa ogni piano è indicato nella [pagina dei prezzi](/pricing). Il prezzo mostrato al pagamento, imposte applicabili incluse, è il prezzo che paghi. Possiamo modificare i prezzi o i contenuti dei piani; avvisiamo gli abbonati via e-mail almeno 30 giorni prima che un nuovo prezzo si applichi al loro prossimo rinnovo, e una modifica non riguarda mai un periodo già pagato." },
       {
         ul: [
           "**Fatturazione:** i clienti fuori dallo Sri Lanka acquistano tramite il nostro rivenditore online Paddle.com, Merchant of Record per tali ordini, che gestisce anche le relative richieste di assistenza e i resi; tali acquisti sono soggetti ai termini per gli acquirenti di Paddle. I clienti in Sri Lanka pagano tramite Payments.lk (una società di Payable) in rupie dello Sri Lanka (LKR), secondo i termini per i clienti e l'informativa sulla privacy di Payments.lk.",
-          "**Piani e rinnovo:** i piani a pagamento sono prepagati per 30 o 365 giorni e non si rinnovano automaticamente. Non ti viene mai addebitato altro, a meno che tu non scelga di acquistare un altro periodo: non c'è quindi alcun abbonamento da disdire. Acquistare di nuovo lo stesso piano prima della scadenza aggiunge il nuovo periodo al tempo residuo. Alla scadenza di un piano, il tuo account torna al piano gratuito; i tuoi progetti e i crediti IA rimanenti vengono mantenuti.",
-          "**Crediti:** i crediti IA sono usati dagli strumenti IA ({aiTools}); montare ed esportare nell'editor video non usa mai crediti. I crediti inclusi in un piano vengono aggiunti all'acquisto e non scadono. I crediti non hanno valore in denaro e non possono essere trasferiti, venduti o scambiati con denaro, salvo nell'ambito di un rimborso secondo la politica di rimborso. Se un'elaborazione IA non riesce per un errore interno del server, i crediti usati vengono restituiti automaticamente al tuo saldo.",
+          "**Piani e rinnovo:** i piani a pagamento sono abbonamenti che si rinnovano automaticamente alla fine di ogni periodo mensile o annuale finché non li disdici. Puoi disdire in qualsiasi momento dal tuo profilo; il piano resta attivo fino alla fine del periodo già pagato e non ti viene addebitato altro. Passare a un piano superiore lo attiva subito e addebita la differenza proporzionale per il resto del periodo; passare a un piano inferiore vale dal rinnovo successivo. Se il pagamento di un rinnovo non va a buon fine, viene ritentato per un breve periodo, dopodiché il piano termina. Quando un piano termina, il tuo account torna al piano gratuito; i tuoi progetti e i crediti IA rimanenti vengono conservati. In Sri Lanka i piani sono invece pass a pagamento unico per 30 o 365 giorni che non si rinnovano automaticamente; riacquistare lo stesso pass prima della scadenza aggiunge il nuovo periodo al tempo rimanente.",
+          "**Crediti:** i crediti IA sono usati dagli strumenti IA ({aiTools}); montare ed esportare nell'editor video non usa mai crediti. I crediti inclusi in un piano vengono aggiunti all'acquisto e a ogni rinnovo, e non scadono. I crediti non hanno valore in denaro e non possono essere trasferiti, venduti o scambiati con denaro, salvo nell'ambito di un rimborso secondo la politica di rimborso. Se un'elaborazione IA non riesce per un errore interno del server, i crediti usati vengono restituiti automaticamente al tuo saldo.",
           "**Politica di rimborso:** puoi chiedere il rimborso completo di qualsiasi acquisto a pagamento entro 14 giorni dall'acquisto, per qualsiasi motivo. Dopo 14 giorni, i rimborsi sono a nostra discrezione. Un piano rimborsato termina e i suoi crediti rimanenti vengono rimossi. Consulta la [politica di rimborso](/refund-policy) completa. Per chiedere un rimborso, contattaci a [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const itLegal: LegalDict = {
   refund: {
     title: "Politica di rimborso",
     description: "Politica di rimborso di WipeClip.co: rimborso completo di qualsiasi piano a pagamento entro 14 giorni dall'acquisto, per qualsiasi motivo.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Questa politica riguarda ogni acquisto a pagamento su WipeClip.co: i piani Lite, Starter e Pro, venduti come pagamento unico per 30 giorni o 1 anno. Fa parte dei nostri [Termini di servizio](/terms)." },
+      { p: "Questa politica riguarda ogni acquisto a pagamento su WipeClip.co: i piani Lite, Starter e Pro, fatturati mensilmente o annualmente (in Sri Lanka, venduti come pass a pagamento unico). Fa parte dei nostri [Termini di servizio](/terms)." },
       { h: "1. Rimborso entro 14 giorni, senza domande" },
       { p: "Puoi chiedere il rimborso completo di qualsiasi acquisto a pagamento entro 14 giorni dall'acquisto, per qualsiasi motivo. Rimborsiamo l'intero importo pagato, sul metodo di pagamento originale." },
       { h: "2. Dopo 14 giorni" },
@@ -176,8 +176,8 @@ const itLegal: LegalDict = {
           "I tuoi progetti, e i crediti di altri acquisti, non sono interessati.",
         ],
       },
-      { h: "4. I piani non si rinnovano automaticamente" },
-      { p: "I piani a pagamento sono prepagati per 30 o 365 giorni e terminano da soli. Non ti viene mai addebitato altro, a meno che tu non scelga di acquistare un altro periodo: non c'è quindi nulla da disdire." },
+      { h: "4. Rinnovo e disdetta" },
+      { p: "I piani a pagamento si rinnovano automaticamente alla fine di ogni periodo mensile o annuale finché non li disdici. Puoi disdire in qualsiasi momento dal tuo profilo: il piano resta attivo fino alla fine del periodo già pagato e non ti viene addebitato altro. Il rimborso entro 14 giorni vale per ogni pagamento, rinnovi inclusi. I pass venduti in Sri Lanka non si rinnovano e terminano da soli." },
       { h: "5. Elaborazioni non riuscite" },
       { p: "Se un'elaborazione IA non riesce per un problema da parte nostra, i crediti usati vengono restituiti automaticamente al tuo saldo. Non devi richiederlo." },
       { h: "6. Come chiedere un rimborso" },

@@ -4,6 +4,8 @@ import { redirect } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import CopyReferralLink from "@/components/CopyReferralLink";
+import SubscriptionPanel from "@/components/SubscriptionPanel";
+import { SUBSCRIPTION_COLUMNS, subscriptionInfo } from "@/lib/subscription";
 import SignInClient from "@/app/sign-in/SignInClient";
 import PurchaseTracker from "@/app/welcome/PurchaseTracker";
 import { FREE_DAILY_CREDITS } from "@/lib/credits";
@@ -65,9 +67,13 @@ export async function ProfileView({ lang }: { lang: Lang }) {
     .select("plan, plan_expires_at, free_credits, paid_credits, created_at")
     .eq("id", user.id)
     .single();
+  // Read apart, so the page still shows the plan and credits on a database
+  // where supabase/schema.sql hasn't added these columns yet.
+  const { data: subscriptionRow } = await supabase.from("profiles").select(SUBSCRIPTION_COLUMNS).eq("id", user.id).maybeSingle();
 
   const t = getDict(lang).profile;
   const plan = profile ? effectivePlan(profile) : "free";
+  const subscription = subscriptionInfo(subscriptionRow);
   // The app-only Pro trial, shown while the account hasn't bought a plan.
   const trial = !!profile && plan === "free" && inTrial(profile.created_at);
   const free = profile?.free_credits ?? 0;
@@ -144,6 +150,10 @@ export async function ProfileView({ lang }: { lang: Lang }) {
                 {t.plan}
               </h2>
               <p className="mt-2 font-display text-3xl font-extrabold text-foreground">{t.plans[plan] ?? plan}</p>
+              {subscription ? (
+                <SubscriptionPanel initial={subscription} />
+              ) : (
+              <>
               <p className="mt-1 text-xs text-muted">
                 {trialEnds
                   ? fmt(t.trialUntil, { date: trialEnds })
@@ -156,6 +166,8 @@ export async function ProfileView({ lang }: { lang: Lang }) {
               <Link href={href("/pricing")} className="btn-secondary mt-auto rounded-full px-4 py-2 pt-2 text-center text-sm font-semibold">
                 {plan === "free" ? t.seePlans : t.managePlan}
               </Link>
+              </>
+              )}
             </section>
           </div>
 

@@ -96,6 +96,34 @@ alter table payment_orders add column if not exists currency text not null defau
 -- Retain as pwCustomer.
 alter table profiles add column if not exists paddle_customer_id text;
 
+-- Paddle subscriptions (src/lib/subscription.ts). Card buyers outside Sri
+-- Lanka subscribe monthly or yearly and Paddle renews them on its own; the
+-- webhook mirrors the subscription here. `plan` and `plan_expires_at` stay
+-- what grants access: every paid period sets the expiry to the end of the
+-- billing period plus a few days of grace, so a renewal that fails and is
+-- never recovered simply runs out. These columns only describe the
+-- subscription for the pricing and profile pages:
+--   paddle_subscription_id      sub_..., the account's latest subscription
+--   paddle_subscription_status  'active' | 'past_due' | 'paused' | 'canceled' | 'trialing'
+--   paddle_subscription_plan    the PLANS key its price is for (lite, starter_yearly, ...)
+--   paddle_subscription_cancel_at  when a scheduled cancellation takes effect, else null
+--   paddle_subscription_renews_at  next billing date, else null
+--   paddle_subscription_paid_plan  the PLANS key the current period was paid
+--                                  as; differs from _plan while a move to a
+--                                  lower plan waits for the renewal
+--   paddle_subscription_event_at   occurred_at of the last event applied, so
+--                                  an older event delivered late is ignored
+alter table profiles add column if not exists paddle_subscription_id text;
+alter table profiles add column if not exists paddle_subscription_status text;
+alter table profiles add column if not exists paddle_subscription_plan text;
+alter table profiles add column if not exists paddle_subscription_cancel_at timestamptz;
+alter table profiles add column if not exists paddle_subscription_renews_at timestamptz;
+alter table profiles add column if not exists paddle_subscription_event_at timestamptz;
+alter table profiles add column if not exists paddle_subscription_paid_plan text;
+create index if not exists profiles_paddle_subscription_id_idx on profiles (paddle_subscription_id);
+-- The subscription an order paid for (first payment, renewal or plan change).
+alter table payment_orders add column if not exists paddle_subscription_id text;
+
 -- Marketing email opt-out. Set by the unsubscribe link in every newsletter
 -- (/unsubscribe and the one-click /api/unsubscribe); scripts/send-newsletter.ts
 -- never sends to an account with marketing_opt_out = true. Service and
@@ -203,6 +231,22 @@ create table if not exists export_events (
 );
 create index if not exists export_events_created_at_idx on export_events (created_at);
 alter table export_events enable row level security;
+
+-- One export unlocked with AI credits instead of a plan (/api/export,
+-- EXPORT_UNLOCK_CREDITS in src/lib/credits.ts): the account may export
+-- this exact project (by the hash of its export JSON) with `tier`'s tools
+-- for a day. Exporting it again in that time - a retry after a failed
+-- render, another save - costs nothing more; unlocking a higher tier pays
+-- only the difference.
+create table if not exists export_unlocks (
+  user_id uuid not null references profiles (id) on delete cascade,
+  project_hash text not null,
+  tier text not null,
+  credits int not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, project_hash)
+);
+alter table export_unlocks enable row level security;
 
 -- New auth user -> profile row, so every signed-up account has a balance
 -- from the start without a separate onboarding step.
@@ -342,6 +386,41 @@ begin
 
   insert into credit_transactions (user_id, kind, amount, ls_event_id)
   values (p_user_id, 'grant_purchase', p_amount, p_event_id);
+end;
+$$;
+
+-- Grants one paid subscription period (first payment, renewal or upgrade).
+-- Idempotent on p_event_id, like grant_paid_credits. Unlike a pass, the
+-- tier runs until p_until (the end of the billing period Paddle charged
+-- for, plus grace) instead of adding days: renewals arrive right as the
+-- previous period ends, so adding days would drift. A pass of the same
+-- tier that still runs longer keeps its later expiry.
+create or replace function grant_subscription_period(p_user_id uuid, p_amount int, p_event_id text, p_plan text, p_until timestamptz)
+returns void
+language plpgsql
+security definer set search_path = public
+as $$
+begin
+  insert into processed_webhook_events (id) values (p_event_id)
+  on conflict (id) do nothing;
+
+  if not found then
+    return; -- already processed this exact event
+  end if;
+
+  update profiles
+  set paid_credits = paid_credits + p_amount,
+      plan_expires_at = case
+        when plan = p_plan and plan_expires_at > p_until then plan_expires_at
+        else p_until
+      end,
+      plan = p_plan
+  where id = p_user_id;
+
+  if p_amount > 0 then
+    insert into credit_transactions (user_id, kind, amount, ls_event_id)
+    values (p_user_id, 'grant_purchase', p_amount, p_event_id);
+  end if;
 end;
 $$;
 
@@ -594,6 +673,7 @@ revoke execute on function consume_credits(uuid, int, text) from public, anon, a
 revoke execute on function refund_credits(uuid, int, text) from public, anon, authenticated;
 revoke execute on function grant_paid_credits(uuid, int, text, text, int) from public, anon, authenticated;
 revoke execute on function revoke_paid_credits(uuid, int, text, boolean) from public, anon, authenticated;
+revoke execute on function grant_subscription_period(uuid, int, text, text, timestamptz) from public, anon, authenticated;
 revoke execute on function tag_last_transaction(uuid, text, text) from public, anon, authenticated;
 revoke execute on function ensure_referral_code(uuid) from public, anon, authenticated;
 revoke execute on function claim_referral(uuid, text) from public, anon, authenticated;
@@ -603,6 +683,7 @@ grant execute on function consume_credits(uuid, int, text) to service_role;
 grant execute on function refund_credits(uuid, int, text) to service_role;
 grant execute on function grant_paid_credits(uuid, int, text, text, int) to service_role;
 grant execute on function revoke_paid_credits(uuid, int, text, boolean) to service_role;
+grant execute on function grant_subscription_period(uuid, int, text, text, timestamptz) to service_role;
 grant execute on function tag_last_transaction(uuid, text, text) to service_role;
 grant execute on function ensure_referral_code(uuid) to service_role;
 grant execute on function claim_referral(uuid, text) to service_role;

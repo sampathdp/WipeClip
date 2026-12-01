@@ -169,7 +169,7 @@ const en = {
       },
       {
         q: "Is WipeClip free?",
-        a: "Yes. Recording and editing are free, with free credits that renew every day. Optional one-time passes, from {price} for {days} days, add premium transitions, filters and effects, exports up to 4K and more credits. Passes don't renew automatically.",
+        a: "Yes. Recording and editing are free, with free credits that renew every day. Optional plans, from {price} a month, add premium transitions, filters and effects, exports up to 4K and more credits. Cancel anytime.",
       },
       { q: "Which computers does WipeClip run on?", a: "{systems}" },
       {
@@ -244,7 +244,7 @@ const en = {
       whatValue: "Screen recorder and video editor",
       runsOn: "Runs on",
       price: "Price",
-      priceValue: "Free; optional passes from {price}",
+      priceValue: "Free; optional plans from {price} a month",
       madeBy: "Made by",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Contact",
@@ -370,7 +370,7 @@ const en = {
     faqs: [
       {
         q: "Is the WipeClip app free?",
-        a: "Yes. The app is free to download, record and edit with. Signing in unlocks full-resolution exports, which use credits like the rest of WipeClip. Free credits renew daily, and paid passes add premium effects and 4K.",
+        a: "Yes. The app is free to download, record and edit with. Signing in unlocks full-resolution exports, which use credits like the rest of WipeClip. Free credits renew daily, and paid plans add premium effects and 4K.",
       },
       { q: "Which systems are supported?", a: "{systems}" },
       {
@@ -555,20 +555,20 @@ const en = {
   },
 
   pricingPage: {
-    title: "Pricing: Free Video Editor, Passes From {price}",
+    title: "Pricing: Free Video Editor, Plans From {price}/Month",
     description:
-      "WipeClip is free forever. Optional one-time passes from {price} for 30 days add premium effects, 4K exports and more AI credits. No subscription.",
+      "WipeClip is free forever. Optional plans from {price} a month add premium effects, 4K exports and more AI credits. Cancel anytime.",
     ogTitle: "WipeClip.co Pricing: Free & Paid Plans",
     ogDescription: "Free video editor for Windows and Mac. Upgrade for premium effects, 4K exports and more AI credits.",
     faqTitle: "Pricing questions",
     faqs: [
       {
         q: "Is WipeClip free?",
-        a: "Yes. The screen recorder and video editor are free to download and use, and every account gets 2 free credits a day. Paid passes are optional.",
+        a: "Yes. The screen recorder and video editor are free to download and use, and every account gets 2 free credits a day. Paid plans are optional.",
       },
       {
         q: "How much do the paid plans cost?",
-        a: "For 30 days: Lite {lite}, Starter {starter}, Pro {pro}. For 1 year: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. These are the US dollar list prices; the cards above and checkout show your price in your local currency, such as euros or pounds, with any local tax included.",
+        a: "Monthly: Lite {lite}, Starter {starter}, Pro {pro}. Yearly: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. These are the US dollar list prices. In the euro area the same amounts apply in euros, VAT included; elsewhere the cards above and checkout show your price in your local currency with any local tax included.",
       },
       {
         q: "Do prices include VAT?",
@@ -576,15 +576,15 @@ const en = {
       },
       {
         q: "Is this a subscription?",
-        a: "No. Every plan is a one-time payment for 30 days or 1 year and doesn't renew automatically. When it ends, your account goes back to the free plan and you can buy again whenever you like.",
+        a: "Yes. Plans renew automatically every month or year until you cancel. Cancelling takes two clicks from your profile, and you keep your plan until the end of the period you paid for. In Sri Lanka, plans are one-time passes that don't renew.",
       },
       {
         q: "What do paid plans add?",
         a: "Premium transitions, filters and effects, karaoke captions, voice effects, auto-ducking and webcam background replace (from Lite); green screen, blend modes, speed curves, masks, LUTs, curves, stabilization, and GIF, audio-only, high-quality and 60 fps exports (from Starter); 4K and custom fonts (Pro); longer voice translation, unlimited audio clean up, Draft for long recordings and more credits for the AI tools. Recording, captions in every language, 1080p exports in the desktop app, keyframes, voiceovers, sound effects and everyday editing stay free.",
       },
       {
-        q: "What happens if I buy again before my plan ends?",
-        a: "Buying the same plan again adds its days to the end of your current pass, so you never lose the time you already paid for.",
+        q: "Can I change plans?",
+        a: "Yes, from the pricing page. Moving up starts the new plan straight away, and you only pay the difference for the rest of the current period. Moving down takes effect at your next renewal, so you keep what you paid for until then.",
       },
       {
         q: "Can I get a refund?",

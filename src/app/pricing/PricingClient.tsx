@@ -3,18 +3,21 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { initializePaddle, type Paddle } from "@paddle/paddle-js";
-import { formatCleanupLimit, formatLkr, FREE_DAILY_CREDITS, MAX_CLEANUP_SECONDS, PLANS, type PlanKey } from "@/lib/credits";
+import { creditsFor, formatCleanupLimit, formatLkr, FREE_DAILY_CREDITS, MAX_CLEANUP_SECONDS, PLANS, type PlanKey } from "@/lib/credits";
 import { FEATURE_TIER, LOOK_COUNTS, TIER_LIMITS, TIERS as TIER_ORDER, tierAtLeast, toTier, type Tier } from "@/lib/entitlements";
 import { createClient } from "@/lib/supabase/client";
 import { landingPagePath, trackEvent } from "@/lib/analytics";
 import { AI_CLEANUP_ENABLED } from "@/lib/features";
 import { TRIAL_DAYS } from "@/lib/launch";
+import { confirmAction } from "@/lib/platform";
+import { planChange, YEARLY_SAVING_PERCENT, type SubscriptionInfo } from "@/lib/subscriptionPlans";
 import { useI18n, useLocaleHref } from "@/i18n/client";
 import { fmt } from "@/i18n/format";
 import { rich } from "@/i18n/rich";
 import type { ClientMessages } from "@/i18n/types";
 
 type Billing = "month" | "year";
+type CreditGateway = Parameters<typeof creditsFor>[1];
 
 /** GET /api/checkout - which checkout this visitor gets (decided server
  * side by country) and, for Paddle, what Paddle.js needs. */
@@ -32,6 +35,9 @@ type CheckoutConfig = {
   promo: { percent: number; plans: PlanKey[]; endsAt: string } | null;
   /** Why the code sent as ?promo= can't be used (invalid, expired, already used). */
   promoError: string | null;
+  /** The signed-in account's live Paddle subscription: plan cards then
+   * offer a change of plan instead of a second checkout. */
+  subscription: SubscriptionInfo | null;
 };
 
 const PROMO_STORAGE_KEY = "wc_promo";
@@ -86,12 +92,15 @@ function loadPaddle(config: NonNullable<CheckoutConfig["paddle"]>): Promise<Padd
 /** Each plan's price as Paddle shows it in the visitor's country (local
  * currency and tax), keyed by plan. Paddle's own formatted strings, shown
  * as is - no price math or reformatting here. `taxed` is true when those
- * totals include sales tax or VAT (EU, UK and other VAT countries). */
+ * totals include sales tax or VAT (EU, UK and other VAT countries).
+ * `recurring` is whether the plans' prices have a billing cycle, i.e. are
+ * subscriptions (scripts/paddle-prices.ts) rather than one-time passes, so
+ * the page never promises one while charging the other. */
 async function localizedPrices(
   config: NonNullable<CheckoutConfig["paddle"]>,
-): Promise<{ totals: Partial<Record<PlanKey, string>>; taxed: boolean }> {
+): Promise<{ totals: Partial<Record<PlanKey, string>>; taxed: boolean; recurring: boolean | null }> {
   const byPrice = Object.entries(config.priceIds) as [PlanKey, string][];
-  if (byPrice.length === 0) return { totals: {}, taxed: false };
+  if (byPrice.length === 0) return { totals: {}, taxed: false, recurring: null };
   const paddle = await loadPaddle(config);
   const preview = await paddle.PricePreview({
     items: byPrice.map(([, priceId]) => ({ priceId, quantity: 1 })),
@@ -99,12 +108,14 @@ async function localizedPrices(
   });
   const totals: Partial<Record<PlanKey, string>> = {};
   let taxed = false;
+  let recurring: boolean | null = null;
   for (const item of preview.data.details.lineItems) {
     const plan = byPrice.find(([, id]) => id === item.price.id)?.[0];
     if (plan) totals[plan] = item.formattedTotals.total;
+    if (plan && PLANS[plan].tier) recurring = Boolean(item.price.billingCycle);
     if (Number(item.totals.tax) > 0) taxed = true;
   }
-  return { totals, taxed };
+  return { totals, taxed, recurring };
 }
 
 /** While online checkout is being set up, buyers message us on WhatsApp
@@ -129,7 +140,7 @@ type PricingMessages = ClientMessages["pricing"];
 /** Card copy per tier. Limits come from TIER_LIMITS so the page can't
  * drift from what /api/export actually enforces. The AI cleanup lines stay
  * English while that feature is off. */
-function tierCards(t: PricingMessages): { tier: Tier; tagline: string; popular?: boolean; features: string[] }[] {
+function tierCards(t: PricingMessages, gateway: CreditGateway): { tier: Tier; tagline: string; popular?: boolean; features: string[] }[] {
   return TIER_ORDER.map((tier) => {
     const copy = t.tiers[tier];
     const features = [...(tier === "free" ? [t.trial.feature] : []), ...copy.features].map((f) =>
@@ -137,7 +148,7 @@ function tierCards(t: PricingMessages): { tier: Tier; tagline: string; popular?:
         days: TRIAL_DAYS,
         res: res(TIER_LIMITS[tier].maxDesktopResolution),
         daily: FREE_DAILY_CREDITS,
-        credits: tier === "free" ? 0 : PLANS[tier].credits,
+        credits: tier === "free" ? 0 : creditsFor(tier, gateway),
         dub: Math.round((TIER_LIMITS[tier].maxDubSeconds ?? 0) / 60),
       }),
     );
@@ -156,7 +167,7 @@ const SUBSCRIPTION_KEYS: Record<Exclude<Tier, "free">, Record<Billing, PlanKey>>
   pro: { month: "pro", year: "pro_yearly" },
 };
 
-function comparison(t: PricingMessages): { label: string; values: Record<Tier, string | boolean> }[] {
+function comparison(t: PricingMessages, gateway: CreditGateway): { label: string; values: Record<Tier, string | boolean> }[] {
   const r = t.rows;
   const all = (n: number) => fmt(r.all, { n });
   const tr = t.trial.rows;
@@ -211,9 +222,9 @@ function comparison(t: PricingMessages): { label: string; values: Record<Tier, s
     label: r.credits,
     values: {
       free: fmt(r.perDay, { n: FREE_DAILY_CREDITS }),
-      lite: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.lite.credits }),
-      starter: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.starter.credits }),
-      pro: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.pro.credits }),
+      lite: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("lite", gateway) }),
+      starter: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("starter", gateway) }),
+      pro: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("pro", gateway) }),
     },
   },
   ...(AI_CLEANUP_ENABLED
@@ -249,13 +260,24 @@ export default function PricingClient({ children }: { children?: React.ReactNode
   const [userEmail, setUserEmail] = useState<string | null>(null);
   const [localPrices, setLocalPrices] = useState<Partial<Record<PlanKey, string>>>({});
   const [pricesTaxed, setPricesTaxed] = useState(false);
+  const [pricesRecurring, setPricesRecurring] = useState<boolean | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const [promoCode, setPromoCode] = useState<string | null>(null);
   const [promoInput, setPromoInput] = useState("");
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoChecking, setPromoChecking] = useState(false);
   const promo = promoCode ? checkoutConfig?.promo ?? null : null;
-  const showLkr = checkoutConfig?.gateway !== "paddle";
+  // Payments.lk (and its manual WhatsApp stand-in) charges rupees, so those
+  // visitors see rupee prices; set once the checkout config has answered.
+  const showLkr = checkoutConfig ? checkoutConfig.gateway !== "paddle" : false;
   const manualPayments = MANUAL_PAYMENTS_FLAG || checkoutConfig?.gateway === null;
+  // Paddle sells subscriptions, Payments.lk passes. The price preview has
+  // the last word: one-time Paddle prices still read as passes.
+  const subscriptions = checkoutConfig?.gateway === "paddle" && pricesRecurring !== false;
+  const subscription = checkoutConfig?.subscription ?? null;
+  const formatDay = (iso: string | null | undefined) =>
+    iso ? new Date(iso).toLocaleDateString(lang, { month: "long", day: "numeric", year: "numeric" }) : "";
+  const planName = (key: PlanKey) => `${PLANS[key].label} (${PLANS[key].period === "year" ? t.yearly : t.monthly})`;
 
   useEffect(() => {
     if (checkoutUrl) window.location.href = checkoutUrl;
@@ -284,9 +306,10 @@ export default function PricingClient({ children }: { children?: React.ReactNode
           // Until the preview answers (or if it fails), cards show the USD list price.
           if (c.paddle)
             localizedPrices(c.paddle)
-              .then(({ totals, taxed }) => {
+              .then(({ totals, taxed, recurring }) => {
                 setLocalPrices(totals);
                 setPricesTaxed(taxed);
+                setPricesRecurring(recurring);
               })
               .catch(() => {});
         })
@@ -405,8 +428,51 @@ export default function PricingClient({ children }: { children?: React.ReactNode
     }
   };
 
-  const tiers = tierCards(t);
-  const rows = comparison(t);
+  /** Moves the live subscription to another plan (/api/subscription), after
+   * the customer confirms what it costs and when it starts. */
+  const changePlan = async (key: PlanKey) => {
+    if (!subscription) return;
+    const kind = planChange(subscription, key);
+    if (kind === "same" || kind === "blocked") return;
+    const date = formatDay(subscription.cancelAt ?? subscription.renewsAt);
+    const question =
+      kind === "now"
+        ? fmt(t.confirmNow, { plan: planName(key) })
+        : kind === "revert"
+          ? fmt(t.confirmRevert, { plan: planName(key), date })
+          : fmt(t.confirmRenewal, { plan: planName(key), current: planName(subscription.paidPlan), date });
+    if (!(await confirmAction(question))) return;
+    trackEvent("subscription_change", { from: subscription.plan, to: key, kind });
+    setLoading(key);
+    setError(null);
+    setNotice(null);
+    try {
+      const res = await fetch("/api/subscription", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "change", plan: key }),
+      });
+      const data: { subscription?: SubscriptionInfo | null; error?: string } | null = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(data?.error ?? t.changeFailed);
+      setCheckoutConfig((c) => (c ? { ...c, subscription: data?.subscription ?? c.subscription } : c));
+      setNotice(
+        kind === "now"
+          ? fmt(t.switchedNow, { plan: planName(key) })
+          : kind === "revert"
+            ? fmt(t.reverted, { plan: planName(key) })
+            : fmt(t.switchedLater, { plan: planName(key), date }),
+      );
+    } catch (e) {
+      setError(e instanceof Error ? e.message : t.changeFailed);
+    } finally {
+      setLoading(null);
+    }
+  };
+
+  // Rupee buyers get the Payments.lk credit amounts (creditsFor).
+  const creditGateway: CreditGateway = showLkr ? "payments_lk" : "paddle";
+  const tiers = tierCards(t, creditGateway);
+  const rows = comparison(t, creditGateway);
   const planLabel = (key: PlanKey) => (key === "payg" ? t.paygLabel : PLANS[key].label);
 
   return (
@@ -429,7 +495,9 @@ export default function PricingClient({ children }: { children?: React.ReactNode
             {t.title}<span className="text-gradient">{t.titleHighlight}</span>
           </h1>
           <p className="mt-4 text-base sm:text-lg text-muted max-w-xl mx-auto">
-            {fmt(t.intro, { price: PLANS.lite.priceLabel })}
+            {subscriptions
+              ? fmt(t.introSub, { price: localPrices.lite ?? PLANS.lite.priceLabel })
+              : fmt(t.intro, { price: showLkr ? formatLkr(PLANS.lite.amountCents) : PLANS.lite.priceLabel })}
           </p>
           <div
             role="status"
@@ -454,8 +522,10 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                 onClick={() => setBilling(b)}
                 className={`rounded-full px-5 py-2 transition ${billing === b ? "bg-foreground text-background" : "text-muted hover:text-foreground"}`}
               >
-                {b === "month" ? t.days30 : t.year1}
-                {b === "year" && <span className="ml-1.5 text-[11px] font-bold text-emerald-500">{t.save}</span>}
+                {b === "month" ? (subscriptions ? t.monthly : t.days30) : subscriptions ? t.yearly : t.year1}
+                {b === "year" && (
+                  <span className="ml-1.5 text-[11px] font-bold text-emerald-500">{fmt(t.save, { percent: YEARLY_SAVING_PERCENT })}</span>
+                )}
               </button>
             ))}
           </div>
@@ -566,17 +636,35 @@ export default function PricingClient({ children }: { children?: React.ReactNode
 
                   <div className="mt-4">
                     <span className="font-mono text-3xl font-extrabold text-foreground">
-                      {key && plan ? (localPrices[key] ?? plan.priceLabel) : "$0"}
+                      {key && plan
+                        ? showLkr
+                          ? formatLkr(plan.amountCents)
+                          : (localPrices[key] ?? plan.priceLabel)
+                        : showLkr
+                          ? formatLkr(0)
+                          : "$0"}
                     </span>
-                    <span className="text-xs text-muted"> {plan ? (plan.period === "year" ? t.forYear : t.for30) : t.forever}</span>
+                    <span className="text-xs text-muted">
+                      {" "}
+                      {plan
+                        ? plan.period === "year"
+                          ? subscriptions
+                            ? t.perYear
+                            : t.forYear
+                          : subscriptions
+                            ? t.perMonth
+                            : t.for30
+                        : t.forever}
+                    </span>
                     {key && promo?.plans.includes(key) && (
                       <p className="mt-1 text-[11px] font-bold text-emerald-500">{fmt(t.offAtCheckout, { percent: promo.percent })}</p>
                     )}
                     {plan && (
                       <p className="mt-1 text-[11px] text-muted">
-                        {showLkr ? fmt(t.chargedAs, { amount: formatLkr(plan.amountCents) }) : ""}
                         {pricesTaxed ? t.inclTax : ""}
-                        {fmt(t.oneTime, { n: plan.credits })}
+                        {subscriptions
+                          ? fmt(plan.period === "year" ? t.autoRenewYear : t.autoRenewMonth, { n: creditsFor(key!, creditGateway) })
+                          : fmt(t.oneTime, { n: creditsFor(key!, creditGateway) })}
                       </p>
                     )}
                   </div>
@@ -596,7 +684,31 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                 </div>
 
                 <div className="mt-8">
-                  {key && plan ? (
+                  {key && plan && subscription && !manualPayments ? (
+                    (() => {
+                      // Subscribed: this card is the current plan or a change of plan.
+                      const kind = planChange(subscription, key);
+                      if (kind === "same") {
+                        return (
+                          <Link href={href("/profile")} className="btn-secondary block w-full rounded-full py-3 text-center text-xs font-bold">
+                            {t.manage}
+                          </Link>
+                        );
+                      }
+                      return (
+                        <>
+                          <button
+                            onClick={() => changePlan(key)}
+                            disabled={loading !== null || kind === "blocked"}
+                            className={`w-full rounded-full py-3 text-xs font-bold transition-all ${card.popular ? "btn-primary" : "btn-secondary"} disabled:opacity-50`}
+                          >
+                            {loading === key ? t.switching : fmt(kind === "revert" ? t.keepPlan : t.switchTo, { plan: plan.label })}
+                          </button>
+                          {kind === "blocked" && <p className="mt-2 text-center text-[11px] text-muted">{t.yearlyBlocked}</p>}
+                        </>
+                      );
+                    })()
+                  ) : key && plan ? (
                     <button
                       onClick={() => buy(key)}
                       disabled={loading !== null}
@@ -628,9 +740,12 @@ export default function PricingClient({ children }: { children?: React.ReactNode
               {rich(t.paygLine, {
                 label: t.paygLabel,
                 n: PLANS.payg.credits,
-                price: <span className="font-mono font-bold text-foreground">{localPrices.payg ?? PLANS.payg.priceLabel}</span>,
+                price: (
+                  <span className="font-mono font-bold text-foreground">
+                    {showLkr ? formatLkr(PLANS.payg.amountCents) : (localPrices.payg ?? PLANS.payg.priceLabel)}
+                  </span>
+                ),
               })}
-              {showLkr ? fmt(t.paygCharged, { amount: formatLkr(PLANS.payg.amountCents) }) : ""}
               {t.paygNote}
             </p>
           </div>
@@ -646,8 +761,10 @@ export default function PricingClient({ children }: { children?: React.ReactNode
         <p className="mx-auto mt-6 max-w-2xl text-center text-xs text-muted">
           {AI_CLEANUP_ENABLED ? (
             <>
-              Plans are prepaid for the period shown and don&apos;t renew automatically. Renewing early adds the time to
-              your current plan. AI credits are used by the AI tools (object cleanup, background removal, sharpening);
+              {subscriptions
+                ? "Plans renew automatically until you cancel, which you can do from your profile at any time; you keep the plan until the end of the period you paid for. "
+                : "Plans are prepaid for the period shown and don't renew automatically. Renewing early adds the time to your current plan. "}
+              AI credits are used by the AI tools (object cleanup, background removal, sharpening);
               editing and exporting never use credits. Video cleanup costs 1 credit per started minute at 720p, 2 at
               1080p and 4 at 4K; images cost 1 credit each. Full refund within 14 days, see our{" "}
               <Link href="/refund-policy" className="underline hover:text-foreground">
@@ -656,7 +773,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
               .
             </>
           ) : (
-            rich(t.footnote, {
+            rich(subscriptions ? t.footnoteSub : t.footnote, {
               link: (
                 <Link href={href("/refund-policy")} className="underline hover:text-foreground">
                   {t.refundPolicy}
@@ -667,6 +784,11 @@ export default function PricingClient({ children }: { children?: React.ReactNode
         </p>
 
         {error && <p className="mt-6 text-center text-sm font-medium text-rose-600">{error}</p>}
+        {notice && (
+          <p role="status" className="mt-6 text-center text-sm font-medium text-emerald-600">
+            {notice}
+          </p>
+        )}
 
         <section className="mx-auto mt-20 max-w-4xl" aria-labelledby="compare-heading">
           <h2 id="compare-heading" className="text-center font-display text-2xl font-extrabold tracking-tight text-foreground">

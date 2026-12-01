@@ -233,7 +233,26 @@ const de: Dict = {
       billingPeriod: "Laufzeit",
       days30: "30 Tage",
       year1: "1 Jahr",
-      save: "25 %+ sparen",
+      save: "{percent} %+ sparen",
+      introSub: "Der Editor ist dauerhaft kostenlos. Bezahlte Pläne gibt es ab {price} im Monat, jederzeit kündbar. Sie schalten Premium-Übergänge, Filter und Effekte, höhere Auflösungen und mehr KI-Credits frei.",
+      monthly: "Monatlich",
+      yearly: "Jährlich",
+      perMonth: "/ Monat",
+      perYear: "/ Jahr",
+      autoRenewMonth: "Verlängert sich monatlich bis zur Kündigung · {n} KI-Credits jeden Monat",
+      autoRenewYear: "Verlängert sich jährlich bis zur Kündigung · {n} KI-Credits jedes Jahr",
+      manage: "Abo verwalten",
+      switchTo: "Zu {plan} wechseln",
+      switching: "Wird gewechselt…",
+      confirmNow: "Jetzt zu {plan} wechseln? Der neue Plan gilt sofort, und deine gespeicherte Zahlungsmethode wird heute mit der Differenz für den Rest dieses Abrechnungszeitraums belastet.",
+      confirmRenewal: "Am {date} zu {plan} wechseln? Bis dahin behältst du {current}, und ab dieser Verlängerung gilt der neue Preis.",
+      yearlyBlocked: "Ein Jahresplan wechselt erst nach Ablauf des Jahres zu monatlich: Schalte die Verlängerung in deinem Profil aus und wähle dann einen Monatsplan.",
+      switchedNow: "Erledigt. Du nutzt jetzt {plan}. Es kann ein paar Sekunden dauern, bis das überall angezeigt wird.",
+      switchedLater: "Erledigt. Dein Plan wechselt am {date} zu {plan}.",
+      changeFailed: "Der Plan konnte nicht gewechselt werden. Versuch es noch einmal.",
+      keepPlan: "{plan} behalten",
+      confirmRevert: "{plan} behalten? Der für den {date} geplante Wechsel entfällt, und es wird nichts berechnet.",
+      reverted: "Erledigt. Du bleibst bei {plan}.",
       promoApplied: "Code {code} angewendet: {percent} % Rabatt auf {plans}",
       and: " und ",
       promoUntil: "Wird an der Kasse angewendet, einmal pro Konto, bis {date}.",
@@ -268,6 +287,7 @@ const de: Dict = {
       paygNote: " Funktioniert mit jedem Plan, auch Gratis, und ändert deinen Plan nicht.",
       creditsViaWhatsapp: "Credits über WhatsApp holen",
       buyCredits: "Credits kaufen",
+      footnoteSub: "Pläne verlängern sich automatisch, bis du kündigst. Das geht jederzeit in deinem Profil, und der Plan bleibt bis zum Ende des bezahlten Zeitraums aktiv. KI-Credits werden von den KI-Tools verwendet (Hintergrund entfernen, Schärfen); Schneiden und Exportieren kosten nie Credits. Volle Erstattung innerhalb von 14 Tagen, siehe unsere {link}.",
       footnote: "Pläne sind für den angegebenen Zeitraum vorausbezahlt und verlängern sich nicht automatisch. Eine frühe Verlängerung wird an deinen aktuellen Plan angehängt. KI-Credits werden von den KI-Tools verwendet (Hintergrund entfernen, Schärfen); Schneiden und Exportieren kosten nie Credits. Volle Erstattung innerhalb von 14 Tagen, siehe unsere {link}.",
       refundPolicy: "Erstattungsrichtlinie",
       checkoutLoadFailed: "Die Kasse konnte nicht geladen werden. Prüfe deine Verbindung oder deinen Werbeblocker und versuche es erneut.",
@@ -361,6 +381,19 @@ const de: Dict = {
       },
     },
     referral: { copy: "Link kopieren", copied: "Kopiert!" },
+    subscription: {
+      renewsOn: "Verlängert sich am {date}",
+      endsOn: "Die Verlängerung ist aus. Dein Plan endet am {date}.",
+      switchesTo: "Wechselt am {date} zu {plan}",
+      paymentFailed: "Deine letzte Zahlung ist nicht durchgegangen. Aktualisiere deine Zahlungsmethode, um deinen Plan zu behalten.",
+      changePlan: "Plan wechseln",
+      billing: "Zahlungsmethode und Rechnungen",
+      cancel: "Abo kündigen",
+      confirmCancel: "Abo kündigen? Es verlängert sich nicht mehr, und du behältst deinen Plan bis zum {date}.",
+      resume: "Abo behalten",
+      working: "Einen Moment…",
+      failed: "Etwas ist schiefgelaufen. Versuch es noch einmal.",
+    },
   },
 
   meta: {
@@ -524,7 +557,7 @@ const de: Dict = {
       },
       {
         q: "Ist WipeClip kostenlos?",
-        a: "Ja. Aufnehmen und Schneiden sind kostenlos, mit Gratis-Credits, die sich jeden Tag erneuern. Optionale Einmal-Pässe ab {price} für {days} Tage bringen Premium-Übergänge, Filter und Effekte, Exporte bis 4K und mehr Credits. Pässe verlängern sich nicht automatisch.",
+        a: "Ja. Aufnehmen und Schneiden sind kostenlos, mit Gratis-Credits, die sich jeden Tag erneuern. Optionale Pläne ab {price} im Monat bringen Premium-Übergänge, Filter und Effekte, Exporte bis 4K und mehr Credits. Jederzeit kündbar.",
       },
       { q: "Auf welchen Computern läuft WipeClip?", a: "{systems}" },
       {
@@ -599,7 +632,7 @@ const de: Dict = {
       whatValue: "Bildschirmrekorder und Videoeditor",
       runsOn: "Läuft auf",
       price: "Preis",
-      priceValue: "Kostenlos; optionale Pässe ab {price}",
+      priceValue: "Kostenlos; optionale Pläne ab {price} im Monat",
       madeBy: "Hersteller",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Kontakt",
@@ -725,7 +758,7 @@ const de: Dict = {
     faqs: [
       {
         q: "Ist die WipeClip-App kostenlos?",
-        a: "Ja. Herunterladen, aufnehmen und schneiden ist kostenlos. Mit einer Anmeldung erhältst du Exporte in voller Auflösung, die wie bei WipeClip üblich Credits verbrauchen. Gratis-Credits erneuern sich täglich, und bezahlte Pässe bringen Premium-Effekte und 4K.",
+        a: "Ja. Herunterladen, aufnehmen und schneiden ist kostenlos. Mit einer Anmeldung erhältst du Exporte in voller Auflösung, die wie bei WipeClip üblich Credits verbrauchen. Gratis-Credits erneuern sich täglich, und bezahlte Pläne bringen Premium-Effekte und 4K.",
       },
       { q: "Welche Systeme werden unterstützt?", a: "{systems}" },
       {
@@ -910,20 +943,20 @@ const de: Dict = {
   },
 
   pricingPage: {
-    title: "Preise: kostenloser Videoeditor, Pässe ab {price}",
+    title: "Preise: kostenloser Videoeditor, Pläne ab {price}/Monat",
     description:
-      "WipeClip ist dauerhaft kostenlos. Optionale Einmal-Pässe ab {price} für 30 Tage bringen Premium-Effekte, 4K-Exporte und mehr KI-Credits. Kein Abo.",
+      "WipeClip ist dauerhaft kostenlos. Optionale Pläne ab {price} im Monat bringen Premium-Effekte, 4K-Exporte und mehr KI-Credits. Jederzeit kündbar.",
     ogTitle: "WipeClip.co Preise: kostenlose und bezahlte Pläne",
     ogDescription: "Kostenloser Videoeditor für Windows und Mac. Upgrade für Premium-Effekte, 4K-Exporte und mehr KI-Credits.",
     faqTitle: "Fragen zu den Preisen",
     faqs: [
       {
         q: "Ist WipeClip kostenlos?",
-        a: "Ja. Bildschirmrekorder und Videoeditor sind kostenlos zum Herunterladen und Nutzen, und jedes Konto erhält 2 kostenlose Credits pro Tag. Bezahlte Pässe sind optional.",
+        a: "Ja. Bildschirmrekorder und Videoeditor sind kostenlos zum Herunterladen und Nutzen, und jedes Konto erhält 2 kostenlose Credits pro Tag. Bezahlte Pläne sind optional.",
       },
       {
         q: "Was kosten die bezahlten Pläne?",
-        a: "Für 30 Tage: Lite {lite}, Starter {starter}, Pro {pro}. Für 1 Jahr: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Das sind die Listenpreise in US-Dollar; die Karten oben und die Kasse zeigen deinen Preis in deiner Landeswährung, etwa Euro, inklusive lokaler Steuern.",
+        a: "Monatlich: Lite {lite}, Starter {starter}, Pro {pro}. Jährlich: Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Das sind die Listenpreise in US-Dollar. Im Euroraum gelten dieselben Beträge in Euro, inklusive Mehrwertsteuer; anderswo zeigen die Karten oben und die Kasse deinen Preis in deiner Landeswährung inklusive lokaler Steuern.",
       },
       {
         q: "Ist die Mehrwertsteuer enthalten?",
@@ -931,15 +964,15 @@ const de: Dict = {
       },
       {
         q: "Ist das ein Abo?",
-        a: "Nein. Jeder Plan ist eine Einmalzahlung für 30 Tage oder 1 Jahr und verlängert sich nicht automatisch. Danach wechselt dein Konto zurück in den kostenlosen Plan, und du kannst jederzeit wieder kaufen.",
+        a: "Ja. Pläne verlängern sich jeden Monat oder jedes Jahr automatisch, bis du kündigst. Die Kündigung dauert zwei Klicks in deinem Profil, und du behältst deinen Plan bis zum Ende des bezahlten Zeitraums. In Sri Lanka sind Pläne Einmal-Pässe, die sich nicht verlängern.",
       },
       {
         q: "Was bringen die bezahlten Pläne?",
         a: "Premium-Übergänge, Filter und Effekte, Karaoke-Untertitel, Stimmeffekte, Auto-Ducking und Webcam-Hintergrund ersetzen (ab Lite); Greenscreen, Mischmodi, Geschwindigkeitskurven, Masken, LUTs, Kurven, Stabilisierung sowie GIF-, Nur-Audio-, Hochqualitäts- und 60-fps-Exporte (ab Starter); 4K und eigene Schriften (Pro); längere Sprachübersetzung, unbegrenzte Audio-Bereinigung, Entwürfe für lange Aufnahmen und mehr Credits für die KI-Tools. Aufnahme, Untertitel in jeder Sprache, 1080p-Exporte in der Desktop-App, Keyframes, Voiceover, Soundeffekte und alltäglicher Schnitt bleiben kostenlos.",
       },
       {
-        q: "Was passiert, wenn ich vor Ablauf meines Plans erneut kaufe?",
-        a: "Kaufst du denselben Plan erneut, werden seine Tage an das Ende deines aktuellen Passes angehängt – du verlierst keine bereits bezahlte Zeit.",
+        q: "Kann ich den Plan wechseln?",
+        a: "Ja, auf der Preisseite. Ein höherer Plan gilt sofort, und du zahlst nur die Differenz für den Rest des laufenden Zeitraums. Ein niedrigerer Plan gilt ab der nächsten Verlängerung, bis dahin behältst du, was du bezahlt hast.",
       },
       {
         q: "Bekomme ich eine Erstattung?",

@@ -18,7 +18,7 @@ export type PromoNewsletterInput = {
   name: string | null;
   starter: { price: string; credits: number };
   pro: { price: string; credits: number };
-  /** Whether the yearly passes are discounted too (the promotion's plans). */
+  /** Whether the yearly plans are discounted too (the promotion's plans). */
   yearly: boolean;
   /** The code, also typeable on the pricing page. */
   code: string;
@@ -46,12 +46,12 @@ export function promoNewsletterSubject(i: Pick<PromoNewsletterInput, "percent" |
 export function renderPromoNewsletter(i: PromoNewsletterInput): { subject: string; html: string; text: string } {
   const subject = promoNewsletterSubject(i);
   const greeting = i.name ? `Hi ${i.name.split(" ")[0]},` : "Hi there,";
-  const preheader = `A thank-you for being with us: ${i.percent}% off a Starter or Pro pass until ${i.endsOn}. No subscription, no auto-renewal.`;
+  const preheader = `A thank-you for being with us: ${i.percent}% off your first payment for Starter or Pro until ${i.endsOn}. Cancel anytime.`;
 
   const terms = [
-    `${i.percent}% off the list price of one Starter or Pro pass (${i.yearly ? "30 days or 1 year" : "30 days"}), once per account.`,
+    `${i.percent}% off the first payment of a Starter or Pro plan (${i.yearly ? "monthly or yearly" : "monthly"}), once per account.`,
     `${i.existingOnly ? "For accounts created before this email was sent. " : ""}Buy by ${i.endsOn} (end of day, UTC) while signed in to your account, using the button in this email or by entering code ${i.code} on the pricing page.`,
-    "Passes are one-time payments with no automatic renewal. Taxes may apply depending on where you live and are shown at checkout.",
+    "Plans renew automatically at the list price until you cancel, which you can do from your profile at any time. Taxes may apply depending on where you live and are shown at checkout.",
     "Cannot be combined with other offers, exchanged for cash or applied to past purchases.",
     "Our Terms of Service and Refund Policy apply. We may end this offer early only if it is misused.",
   ];
@@ -59,10 +59,10 @@ export function renderPromoNewsletter(i: PromoNewsletterInput): { subject: strin
   const text = [
     greeting,
     "",
-    `Thank you for using WipeClip. As a thank-you to everyone who already has an account, Starter and Pro passes are ${i.percent}% off until ${i.endsOn}.`,
+    `Thank you for using WipeClip. As a thank-you to everyone who already has an account, your first payment for Starter or Pro is ${i.percent}% off until ${i.endsOn}.`,
     "",
-    `Starter (was ${i.starter.price} for 30 days): Full HD exports, all premium transitions, filters and effects, ${i.starter.credits} AI credits.`,
-    `Pro (was ${i.pro.price} for 30 days): everything in Starter, 4K Ultra HD exports and ${i.pro.credits} AI credits.`,
+    `Starter (usually ${i.starter.price} a month): Full HD exports, all premium transitions, filters and effects, ${i.starter.credits} AI credits.`,
+    `Pro (usually ${i.pro.price} a month): everything in Starter, 4K Ultra HD exports and ${i.pro.credits} AI credits.`,
     "",
     `Claim your discount: ${i.offerUrl}`,
     "",
@@ -117,13 +117,13 @@ export function renderPromoNewsletter(i: PromoNewsletterInput): { subject: strin
         <tr><td style="padding:16px 32px 0;font-size:15px;line-height:24px;color:#3f3f46;">
           <p style="margin:0 0 14px;">${esc(greeting)}</p>
           <p style="margin:0 0 14px;">Thank you for using WipeClip. As a thank-you to everyone who already has an account,
-          <strong>Starter and Pro passes are ${i.percent}% off until ${esc(i.endsOn)}</strong>.</p>
-          <p style="margin:0;">No subscription and no automatic renewal: you pay once and the pass is yours for its full period.</p>
+          <strong>your first payment for Starter or Pro is ${i.percent}% off until ${esc(i.endsOn)}</strong>.</p>
+          <p style="margin:0;">Plans renew automatically at the list price until you cancel, which takes two clicks from your profile.</p>
         </td></tr>
         <tr><td style="padding:20px 26px 0;">
           <table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr>
-            ${plan("Starter", `${i.starter.price} / 30 days`, ["Full HD exports", "All premium transitions, filters and effects", `${i.starter.credits} AI credits`])}
-            ${plan("Pro", `${i.pro.price} / 30 days`, ["Everything in Starter", "4K Ultra HD exports", `${i.pro.credits} AI credits`])}
+            ${plan("Starter", `${i.starter.price} / month`, ["Full HD exports", "All premium transitions, filters and effects", `${i.starter.credits} AI credits`])}
+            ${plan("Pro", `${i.pro.price} / month`, ["Everything in Starter", "4K Ultra HD exports", `${i.pro.credits} AI credits`])}
           </tr></table>
         </td></tr>
         <tr><td align="center" style="padding:24px 32px 8px;">

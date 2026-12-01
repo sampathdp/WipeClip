@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { PLANS, type PlanKey } from "@/lib/credits";
+import { creditsFor, PLANS, type PlanKey } from "@/lib/credits";
 import { checkRateLimit, rateLimitKeyFor } from "@/lib/rateLimit";
 import { effectivePlan } from "@/lib/plan";
 import { TIER_LABELS, TIERS, toTier } from "@/lib/entitlements";
@@ -9,6 +9,7 @@ import { createTransaction, getClientToken, PaddleError, paddleEnvironment, pric
 import { gatewayFor, visitorCountry } from "@/lib/checkoutGateway";
 import { currentPromo, discounted, promoBlockedReason, promoFor } from "@/lib/promo";
 import { edgeCountry, rememberCountry } from "@/lib/geo";
+import { SUBSCRIPTION_COLUMNS, subscriptionInfo, type SubscriptionInfo } from "@/lib/subscription";
 
 // Payments.lk requires customer.name (2 to 80 characters) whenever a
 // customer object is sent, and refuses the whole checkout otherwise. Send
@@ -53,11 +54,13 @@ async function checkPromoCode(code: string | null) {
  * Paddle.PricePreview's localized prices), the visitor's country from the
  * edge's geo header - null when there is none, so Paddle detects it from the
  * IP instead - and, for Paddle Retain, the signed-in user's Paddle customer
- * ID (ctm_...), once a purchase has recorded it. */
+ * ID (ctm_...), once a purchase has recorded it. Also the signed-in
+ * account's live subscription, if any, so the page offers a plan change
+ * instead of a second subscription. */
 export async function GET(request: NextRequest) {
   const gateway = gatewayFor(request);
   const { promo, promoError } = await checkPromoCode(request.nextUrl.searchParams.get("promo"));
-  if (gateway !== "paddle") return NextResponse.json({ gateway, paddle: null, promo, promoError });
+  if (gateway !== "paddle") return NextResponse.json({ gateway, paddle: null, promo, promoError, subscription: null });
 
   const priceIds: Partial<Record<PlanKey, string>> = {};
   for (const plan of Object.keys(PLANS) as PlanKey[]) {
@@ -66,14 +69,20 @@ export async function GET(request: NextRequest) {
   }
 
   let customerId: string | null = null;
+  let subscription: SubscriptionInfo | null = null;
   if (isSupabaseConfigured()) {
     const supabase = await createClient();
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (user) {
-      const { data } = await supabase.from("profiles").select("paddle_customer_id").eq("id", user.id).single();
+      const { data } = await supabase
+        .from("profiles")
+        .select(`paddle_customer_id, ${SUBSCRIPTION_COLUMNS}`)
+        .eq("id", user.id)
+        .single();
       customerId = data?.paddle_customer_id ?? null;
+      subscription = subscriptionInfo(data);
     }
   }
 
@@ -81,6 +90,7 @@ export async function GET(request: NextRequest) {
     gateway,
     promo,
     promoError,
+    subscription,
     paddle: {
       clientToken: getClientToken(),
       environment: paddleEnvironment(),
@@ -125,6 +135,7 @@ export async function POST(request: NextRequest) {
     );
   }
   const priceId = gateway === "paddle" ? priceIdFor(plan) : undefined;
+  const credits = creditsFor(plan, gateway);
   if (gateway === "paddle" && !priceId) {
     return NextResponse.json(
       { error: `Checkout isn't configured for this plan yet - set PADDLE_PRICE_${plan.toUpperCase()}.` },
@@ -132,7 +143,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const { amountCents, usdCents, credits, label, period, tier } = PLANS[plan];
+  const { amountCents, usdCents, label, period, tier } = PLANS[plan];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
   const admin = createServiceClient();
   // Where the buyer is as they press the pay button, kept on the order and
@@ -143,7 +154,19 @@ export async function POST(request: NextRequest) {
   // grant_paid_credits switches the account to the purchased tier, so a
   // lower pass bought during an active higher one would cut it short.
   if (tier) {
-    const { data: profile } = await admin.from("profiles").select("plan, plan_expires_at").eq("id", user.id).single();
+    const { data: profile } = await admin
+      .from("profiles")
+      .select(`plan, plan_expires_at, ${SUBSCRIPTION_COLUMNS}`)
+      .eq("id", user.id)
+      .single();
+    // A second checkout would start a second subscription billing next to
+    // the first: plan changes go through /api/subscription instead.
+    if (gateway === "paddle" && subscriptionInfo(profile)) {
+      return NextResponse.json(
+        { error: "You already have a subscription. Change its plan from the pricing page or your profile.", subscribed: true },
+        { status: 409 }
+      );
+    }
     const current = profile ? toTier(effectivePlan(profile)) : "free";
     if (TIERS.indexOf(current) > TIERS.indexOf(tier)) {
       const name = TIER_LABELS[current];

@@ -79,7 +79,7 @@ const esLegal: LegalDict = {
   terms: {
     title: "Términos del servicio",
     description: "Los términos que regulan tu uso de WipeClip.co, incluidos el uso aceptable, la propiedad del contenido y la responsabilidad.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "Estos Términos del servicio (los «Términos») regulan tu acceso y uso de WipeClip.co, incluido el sitio web y el servicio de edición multimedia que ofrece (el «Servicio»). WipeClip.co es un producto de Codeplay Studios, gestionado por Surage Sampath Dananjaya Peries con el nombre comercial Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka («WipeClip.co», «nosotros» o «nuestro»). Al subir un archivo o usar el Servicio de cualquier otro modo, aceptas estos Términos. Si no los aceptas, no uses el Servicio." },
       { h: "1. Qué hace el Servicio" },
@@ -118,12 +118,12 @@ const esLegal: LegalDict = {
       { h: "6. Cuentas" },
       { p: "Algunas funciones necesitan una cuenta. Eres responsable de mantener seguro el acceso a tu cuenta (incluido el correo o el método de inicio de sesión que uses) y de toda la actividad que se realice con ella. Avísanos cuanto antes en [support@wipeclip.co](mailto:support@wipeclip.co) si crees que se ha usado tu cuenta sin tu permiso. Una misma persona no puede crear varias cuentas para obtener créditos gratis o recompensas por invitación adicionales." },
       { h: "7. Planes de pago, créditos y política de reembolso" },
-      { p: "WipeClip.co ofrece un plan gratis y planes de pago (Lite, Starter y Pro), cada uno vendido como pago único por 30 días o por 1 año. Lo que incluye y cuesta cada plan figura en la [página de precios](/pricing). El precio que se muestra al pagar, con los impuestos aplicables, es el precio que pagas. Podemos cambiar los precios o el contenido de los planes para compras futuras; un cambio nunca afecta a un periodo que ya has pagado." },
+      { p: "WipeClip.co ofrece un plan gratuito y planes de pago (Lite, Starter y Pro), cada uno facturado mensual o anualmente. Lo que incluye y cuesta cada plan figura en la [página de precios](/pricing). El precio que se muestra al pagar, incluidos los impuestos aplicables, es el precio que pagas. Podemos cambiar los precios o el contenido de los planes; avisamos a los suscriptores por correo electrónico al menos 30 días antes de que un nuevo precio se aplique a su próxima renovación, y un cambio nunca afecta a un periodo que ya hayas pagado." },
       {
         ul: [
           "**Facturación:** los clientes fuera de Sri Lanka compran a través de nuestro revendedor en línea Paddle.com, que es el Merchant of Record de esos pedidos y también gestiona las consultas de atención al cliente y las devoluciones relacionadas; esas compras están sujetas a los términos de compra de Paddle. Los clientes en Sri Lanka pagan a través de Payments.lk (una empresa de Payable) en rupias de Sri Lanka (LKR), sujetos a los términos para clientes y la política de privacidad de Payments.lk.",
-          "**Planes y renovación:** los planes de pago se pagan por adelantado para 30 o 365 días y no se renuevan automáticamente. Nunca se te vuelve a cobrar salvo que decidas comprar otro periodo, así que no hay ninguna suscripción que cancelar. Comprar el mismo plan otra vez antes de que termine suma el nuevo periodo al tiempo restante. Cuando un plan termina, tu cuenta vuelve al plan gratis; tus proyectos y los créditos de IA restantes se conservan.",
-          "**Créditos:** los créditos de IA los usan las herramientas de IA ({aiTools}); editar y exportar en el editor de vídeo nunca gasta créditos. Los créditos incluidos en un plan se añaden al comprarlo y no caducan. Los créditos no tienen valor en efectivo y no se pueden transferir, vender ni cambiar por dinero, salvo como parte de un reembolso según la política de reembolso. Si un trabajo de IA falla por un error interno del servidor, los créditos que usó se devuelven automáticamente a tu saldo.",
+          "**Planes y renovación:** Los planes de pago son suscripciones que se renuevan automáticamente al final de cada periodo mensual o anual hasta que las canceles. Puedes cancelar en cualquier momento desde tu perfil; tu plan sigue activo hasta el final del periodo ya pagado y no se te vuelve a cobrar. Pasar a un plan superior lo activa de inmediato y cobra la diferencia proporcional por el resto del periodo; pasar a un plan inferior se aplica en la próxima renovación. Si falla el pago de una renovación, se reintenta durante un breve tiempo y después el plan termina. Cuando un plan termina, tu cuenta vuelve al plan gratuito; tus proyectos y los créditos de IA restantes se conservan. En Sri Lanka, los planes son en cambio pases de pago único por 30 o 365 días que no se renuevan automáticamente; si compras el mismo pase antes de que termine, el nuevo periodo se suma al tiempo restante.",
+          "**Créditos:** los créditos de IA los usan las herramientas de IA ({aiTools}); editar y exportar en el editor de vídeo nunca gasta créditos. Los créditos incluidos en un plan se añaden al comprarlo y en cada renovación, y no caducan. Los créditos no tienen valor en efectivo y no se pueden transferir, vender ni cambiar por dinero, salvo como parte de un reembolso según la política de reembolso. Si un trabajo de IA falla por un error interno del servidor, los créditos que usó se devuelven automáticamente a tu saldo.",
           "**Política de reembolso:** puedes pedir el reembolso completo de cualquier compra de pago en los 14 días siguientes a la compra, por cualquier motivo. Pasados 14 días, los reembolsos quedan a nuestra discreción. Un plan reembolsado termina y sus créditos restantes se retiran. Consulta la [política de reembolso](/refund-policy) completa. Para pedir un reembolso, escríbenos a [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const esLegal: LegalDict = {
   refund: {
     title: "Política de reembolso",
     description: "Política de reembolso de WipeClip.co: reembolso completo de cualquier plan de pago en los 14 días siguientes a la compra, por cualquier motivo.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Esta política se aplica a toda compra de pago en WipeClip.co: los planes Lite, Starter y Pro, vendidos como pago único por 30 días o 1 año. Forma parte de nuestros [Términos del servicio](/terms)." },
+      { p: "Esta política se aplica a toda compra de pago en WipeClip.co: los planes Lite, Starter y Pro, facturados mensual o anualmente (en Sri Lanka, vendidos como pases de pago único). Forma parte de nuestros [Términos del servicio](/terms)." },
       { h: "1. Reembolso en 14 días, sin preguntas" },
       { p: "Puedes pedir el reembolso completo de cualquier compra de pago en los 14 días siguientes a la compra, por cualquier motivo. Reembolsamos el importe íntegro que pagaste, al medio de pago original." },
       { h: "2. Después de 14 días" },
@@ -176,8 +176,8 @@ const esLegal: LegalDict = {
           "Tus proyectos, y los créditos de otras compras, no se ven afectados.",
         ],
       },
-      { h: "4. Los planes no se renuevan automáticamente" },
-      { p: "Los planes de pago se pagan por adelantado para 30 o 365 días y terminan solos. Nunca se te vuelve a cobrar salvo que decidas comprar otro periodo, así que no hay nada que cancelar." },
+      { h: "4. Renovación y cancelación" },
+      { p: "Los planes de pago se renuevan automáticamente al final de cada periodo mensual o anual hasta que los canceles. Puedes cancelar en cualquier momento desde tu perfil: el plan sigue activo hasta el final del periodo ya pagado y no se te vuelve a cobrar. El reembolso en 14 días se aplica a cada pago, incluidas las renovaciones. Los pases vendidos en Sri Lanka no se renuevan y terminan solos." },
       { h: "5. Trabajos fallidos" },
       { p: "Si un trabajo de IA falla por un problema de nuestra parte, los créditos que usó se devuelven automáticamente a tu saldo. No tienes que pedirlo." },
       { h: "6. Cómo pedir un reembolso" },

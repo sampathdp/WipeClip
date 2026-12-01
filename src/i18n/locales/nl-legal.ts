@@ -79,7 +79,7 @@ const nlLegal: LegalDict = {
   terms: {
     title: "Servicevoorwaarden",
     description: "De voorwaarden voor je gebruik van WipeClip.co, waaronder toegestaan gebruik, eigendom van inhoud en aansprakelijkheid.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
       { p: "Deze servicevoorwaarden (de „Voorwaarden”) regelen je toegang tot en gebruik van WipeClip.co, inclusief de website en de mediabewerkingsdienst die deze aanbiedt (de „Dienst”). WipeClip.co is een product van Codeplay Studios, beheerd door Surage Sampath Dananjaya Peries, handelend als Codeplay Studios, 115/A Gagabada Road, Hirana, Panadura, Sri Lanka („WipeClip.co”, „wij”, „ons” of „onze”). Door een bestand te uploaden of de Dienst op een andere manier te gebruiken, ga je akkoord met deze Voorwaarden. Ga je niet akkoord, gebruik de Dienst dan niet." },
       { h: "1. Wat de Dienst doet" },
@@ -118,12 +118,12 @@ const nlLegal: LegalDict = {
       { h: "6. Accounts" },
       { p: "Sommige functies vereisen een account. Je bent verantwoordelijk voor de beveiliging van de toegang tot je account (inclusief het e-mailadres of de inlogmethode die je gebruikt) en voor alle activiteit daarin. Laat het ons direct weten via [support@wipeclip.co](mailto:support@wipeclip.co) als je denkt dat je account zonder je toestemming is gebruikt. Eén persoon mag geen meerdere accounts aanmaken om extra gratis credits of uitnodigingsbeloningen te krijgen." },
       { h: "7. Betaalde abonnementen, credits en terugbetalingsbeleid" },
-      { p: "WipeClip.co biedt een gratis abonnement en betaalde abonnementen (Lite, Starter en Pro), elk verkocht als eenmalige betaling voor 30 dagen of 1 jaar. Wat elk abonnement bevat en kost, staat op de [prijspagina](/pricing). De prijs die bij het afrekenen wordt getoond, inclusief eventuele belastingen, is de prijs die je betaalt. We kunnen prijzen of de inhoud van abonnementen voor toekomstige aankopen wijzigen; een wijziging heeft nooit invloed op een periode die je al hebt betaald." },
+      { p: "WipeClip.co biedt een gratis abonnement en betaalde abonnementen (Lite, Starter en Pro), elk maandelijks of jaarlijks gefactureerd. Wat elk abonnement bevat en kost, staat op de [prijspagina](/pricing). De prijs die bij het afrekenen wordt getoond, inclusief toepasselijke belastingen, is de prijs die je betaalt. We kunnen prijzen of de inhoud van abonnementen wijzigen; we laten abonnees het minstens 30 dagen per e-mail weten voordat een nieuwe prijs voor hun volgende verlenging geldt, en een wijziging raakt nooit een periode die je al hebt betaald." },
       {
         ul: [
           "**Facturering:** klanten buiten Sri Lanka kopen via onze online wederverkoper Paddle.com, die voor die bestellingen de Merchant of Record is en ook de bijbehorende klantvragen en retouren afhandelt; die aankopen vallen onder de kopersvoorwaarden van Paddle. Klanten in Sri Lanka betalen via Payments.lk (een bedrijf van Payable) in Sri Lankaanse roepies (LKR), onder de klantvoorwaarden en het privacybeleid van Payments.lk.",
-          "**Abonnementen & verlenging:** betaalde abonnementen zijn vooruitbetaald voor 30 of 365 dagen en worden niet automatisch verlengd. Er wordt nooit opnieuw iets afgeschreven, tenzij je zelf een nieuwe periode koopt, dus er is geen abonnement om op te zeggen. Koop je hetzelfde abonnement opnieuw voordat het afloopt, dan wordt de nieuwe periode bij de resterende tijd opgeteld. Als een abonnement afloopt, gaat je account terug naar het gratis abonnement; je projecten en resterende AI-credits blijven behouden.",
-          "**Credits:** AI-credits worden gebruikt door de AI-tools ({aiTools}); bewerken en exporteren in de video-editor kost nooit credits. Credits bij een abonnement worden bij aankoop toegevoegd en verlopen niet. Credits hebben geen geldwaarde en kunnen niet worden overgedragen, verkocht of ingewisseld voor geld, behalve als onderdeel van een terugbetaling volgens het terugbetalingsbeleid. Als een AI-taak mislukt door een interne serverfout, worden de gebruikte credits automatisch teruggezet op je saldo.",
+          "**Abonnementen en verlenging:** Betaalde abonnementen worden aan het einde van elke maandelijkse of jaarlijkse periode automatisch verlengd tot je opzegt. Je kunt altijd opzeggen in je profiel; je abonnement blijft dan actief tot het einde van de al betaalde periode, en er wordt niets meer afgeschreven. Overstappen naar een hoger abonnement gaat meteen in en rekent het naar rato berekende verschil voor de rest van de periode; overstappen naar een lager abonnement gaat in bij de volgende verlenging. Als een verlengingsbetaling mislukt, wordt die een korte tijd opnieuw geprobeerd, waarna het abonnement eindigt. Als een abonnement eindigt, gaat je account terug naar het gratis abonnement; je projecten en resterende AI-credits blijven bewaard. In Sri Lanka zijn abonnementen in plaats daarvan eenmalige passen voor 30 of 365 dagen die niet automatisch worden verlengd; koop je dezelfde pas opnieuw voordat hij afloopt, dan wordt de nieuwe periode bij de resterende tijd opgeteld.",
+          "**Credits:** AI-credits worden gebruikt door de AI-tools ({aiTools}); bewerken en exporteren in de video-editor kost nooit credits. Credits bij een abonnement worden bij aankoop en bij elke verlenging toegevoegd en verlopen niet. Credits hebben geen geldwaarde en kunnen niet worden overgedragen, verkocht of ingewisseld voor geld, behalve als onderdeel van een terugbetaling volgens het terugbetalingsbeleid. Als een AI-taak mislukt door een interne serverfout, worden de gebruikte credits automatisch teruggezet op je saldo.",
           "**Terugbetalingsbeleid:** je kunt binnen 14 dagen na aankoop om welke reden dan ook een volledige terugbetaling van elke betaalde aankoop vragen. Na 14 dagen zijn terugbetalingen naar ons oordeel. Een terugbetaald abonnement stopt en de resterende credits worden verwijderd. Zie het volledige [terugbetalingsbeleid](/refund-policy). Neem voor een terugbetaling contact op via [support@wipeclip.co](mailto:support@wipeclip.co).",
         ],
       },
@@ -161,9 +161,9 @@ const nlLegal: LegalDict = {
   refund: {
     title: "Terugbetalingsbeleid",
     description: "Terugbetalingsbeleid van WipeClip.co: volledige terugbetaling van elk betaald abonnement binnen 14 dagen na aankoop, om welke reden dan ook.",
-    updated: "2026-10-21",
+    updated: "2026-12-01",
     blocks: [
-      { p: "Dit beleid geldt voor elke betaalde aankoop op WipeClip.co: de abonnementen Lite, Starter en Pro, verkocht als eenmalige betaling voor 30 dagen of 1 jaar. Het maakt deel uit van onze [Servicevoorwaarden](/terms)." },
+      { p: "Dit beleid geldt voor elke betaalde aankoop op WipeClip.co: de abonnementen Lite, Starter en Pro, maandelijks of jaarlijks gefactureerd (in Sri Lanka verkocht als eenmalige passen). Het maakt deel uit van onze [Servicevoorwaarden](/terms)." },
       { h: "1. Terugbetaling binnen 14 dagen, zonder vragen" },
       { p: "Je kunt binnen 14 dagen na aankoop om welke reden dan ook een volledige terugbetaling van elke betaalde aankoop vragen. We betalen het volledige bedrag terug via de oorspronkelijke betaalmethode." },
       { h: "2. Na 14 dagen" },
@@ -176,8 +176,8 @@ const nlLegal: LegalDict = {
           "Je projecten, en credits van andere aankopen, blijven ongewijzigd.",
         ],
       },
-      { h: "4. Abonnementen worden niet automatisch verlengd" },
-      { p: "Betaalde abonnementen zijn vooruitbetaald voor 30 of 365 dagen en stoppen vanzelf. Er wordt nooit opnieuw iets afgeschreven, tenzij je zelf een nieuwe periode koopt, dus er valt niets op te zeggen." },
+      { h: "4. Verlenging en opzegging" },
+      { p: "Betaalde abonnementen worden aan het einde van elke maandelijkse of jaarlijkse periode automatisch verlengd tot je opzegt. Je kunt altijd opzeggen in je profiel: het abonnement blijft actief tot het einde van de al betaalde periode, en er wordt niets meer afgeschreven. De terugbetaling binnen 14 dagen geldt voor elke betaling, ook voor verlengingen. In Sri Lanka verkochte passen worden niet verlengd en stoppen vanzelf." },
       { h: "5. Mislukte taken" },
       { p: "Als een AI-taak mislukt door een probleem aan onze kant, worden de gebruikte credits automatisch teruggezet op je saldo. Je hoeft daar niet om te vragen." },
       { h: "6. Zo vraag je een terugbetaling aan" },

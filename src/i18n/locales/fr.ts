@@ -233,7 +233,26 @@ const fr: Dict = {
       billingPeriod: "Période",
       days30: "30 jours",
       year1: "1 an",
-      save: "Économisez 25 %+",
+      save: "Économisez {percent} %+",
+      introSub: "L'éditeur est gratuit pour toujours. Les offres payantes commencent à {price} par mois, sans engagement, et débloquent transitions, filtres et effets premium, des résolutions plus élevées et plus de crédits IA.",
+      monthly: "Mensuel",
+      yearly: "Annuel",
+      perMonth: "/ mois",
+      perYear: "/ an",
+      autoRenewMonth: "Renouvelé chaque mois jusqu'à résiliation · {n} crédits IA chaque mois",
+      autoRenewYear: "Renouvelé chaque année jusqu'à résiliation · {n} crédits IA chaque année",
+      manage: "Gérer l'abonnement",
+      switchTo: "Passer à {plan}",
+      switching: "Changement…",
+      confirmNow: "Passer à {plan} maintenant ? La nouvelle offre démarre tout de suite, et la différence pour le reste de cette période de facturation est débitée aujourd'hui sur votre moyen de paiement enregistré.",
+      confirmRenewal: "Passer à {plan} le {date} ? Vous gardez {current} jusque-là, et le nouveau prix s'applique à partir de ce renouvellement.",
+      yearlyBlocked: "Une offre annuelle passe au mensuel à la fin de l'année : désactivez le renouvellement depuis votre profil, puis choisissez une offre mensuelle.",
+      switchedNow: "C'est fait. Vous êtes maintenant sur {plan}. L'affichage peut prendre quelques secondes à se mettre à jour.",
+      switchedLater: "C'est fait. Votre offre passe à {plan} le {date}.",
+      changeFailed: "Impossible de changer d'offre. Réessayez.",
+      keepPlan: "Garder {plan}",
+      confirmRevert: "Garder {plan} ? Le changement d'offre prévu le {date} est annulé, et rien n'est débité.",
+      reverted: "C'est fait. Vous restez sur {plan}.",
       promoApplied: "Code {code} appliqué : {percent} % de réduction sur {plans}",
       and: " et ",
       promoUntil: "Appliqué au paiement, une fois par compte, jusqu'au {date}.",
@@ -268,6 +287,7 @@ const fr: Dict = {
       paygNote: " Fonctionne avec toutes les offres, y compris Gratuit, et ne change pas votre offre.",
       creditsViaWhatsapp: "Obtenir des crédits via WhatsApp",
       buyCredits: "Acheter des crédits",
+      footnoteSub: "Les offres se renouvellent automatiquement jusqu'à ce que vous les résiliiez, ce que vous pouvez faire à tout moment depuis votre profil ; vous gardez l'offre jusqu'à la fin de la période payée. Les crédits IA servent aux outils IA (suppression d'arrière-plan, netteté) ; le montage et l'export n'utilisent jamais de crédits. Remboursement intégral sous 14 jours, voir notre {link}.",
       footnote: "Les offres sont prépayées pour la période indiquée et ne se renouvellent pas automatiquement. Un renouvellement anticipé s'ajoute à votre offre actuelle. Les crédits IA servent aux outils IA (suppression d'arrière-plan, netteté) ; le montage et l'export n'utilisent jamais de crédits. Remboursement intégral sous 14 jours, voir notre {link}.",
       refundPolicy: "politique de remboursement",
       checkoutLoadFailed: "Impossible de charger le paiement. Vérifiez votre connexion ou votre bloqueur de publicités et réessayez.",
@@ -361,6 +381,19 @@ const fr: Dict = {
       },
     },
     referral: { copy: "Copier le lien", copied: "Copié !" },
+    subscription: {
+      renewsOn: "Renouvellement le {date}",
+      endsOn: "Le renouvellement est désactivé. Votre offre se termine le {date}.",
+      switchesTo: "Passe à {plan} le {date}",
+      paymentFailed: "Votre dernier paiement n'est pas passé. Mettez à jour votre moyen de paiement pour garder votre offre.",
+      changePlan: "Changer d'offre",
+      billing: "Moyen de paiement et factures",
+      cancel: "Résilier l'abonnement",
+      confirmCancel: "Résilier votre abonnement ? Il ne sera pas renouvelé, et vous gardez votre offre jusqu'au {date}.",
+      resume: "Garder mon abonnement",
+      working: "Un instant…",
+      failed: "Une erreur s'est produite. Réessayez.",
+    },
   },
 
   meta: {
@@ -524,7 +557,7 @@ const fr: Dict = {
       },
       {
         q: "WipeClip est-il gratuit ?",
-        a: "Oui. L'enregistrement et le montage sont gratuits, avec des crédits gratuits renouvelés chaque jour. Des pass optionnels à paiement unique, à partir de {price} pour {days} jours, ajoutent transitions, filtres et effets premium, des exports jusqu'en 4K et plus de crédits. Les pass ne se renouvellent pas automatiquement.",
+        a: "Oui. L'enregistrement et le montage sont gratuits, avec des crédits gratuits renouvelés chaque jour. Des offres facultatives, dès {price} par mois, ajoutent transitions, filtres et effets premium, des exports jusqu'en 4K et plus de crédits. Sans engagement.",
       },
       { q: "Sur quels ordinateurs WipeClip fonctionne-t-il ?", a: "{systems}" },
       {
@@ -599,7 +632,7 @@ const fr: Dict = {
       whatValue: "Enregistreur d'écran et éditeur vidéo",
       runsOn: "Fonctionne sur",
       price: "Prix",
-      priceValue: "Gratuit ; pass optionnels dès {price}",
+      priceValue: "Gratuit ; offres facultatives dès {price} par mois",
       madeBy: "Créé par",
       madeByValue: "Codeplay Studios, Sri Lanka",
       contact: "Contact",
@@ -725,7 +758,7 @@ const fr: Dict = {
     faqs: [
       {
         q: "L'application WipeClip est-elle gratuite ?",
-        a: "Oui. L'application est gratuite à télécharger, pour enregistrer et monter. La connexion débloque les exports en pleine résolution, qui utilisent des crédits comme le reste de WipeClip. Les crédits gratuits se renouvellent chaque jour, et les pass payants ajoutent les effets premium et la 4K.",
+        a: "Oui. L'application est gratuite à télécharger, pour enregistrer et monter. La connexion débloque les exports en pleine résolution, qui utilisent des crédits comme le reste de WipeClip. Les crédits gratuits se renouvellent chaque jour, et les offres payantes ajoutent les effets premium et la 4K.",
       },
       { q: "Quels systèmes sont pris en charge ?", a: "{systems}" },
       {
@@ -910,20 +943,20 @@ const fr: Dict = {
   },
 
   pricingPage: {
-    title: "Tarifs : éditeur vidéo gratuit, pass dès {price}",
+    title: "Tarifs : éditeur vidéo gratuit, offres dès {price}/mois",
     description:
-      "WipeClip est gratuit pour toujours. Des pass optionnels à paiement unique dès {price} pour 30 jours ajoutent effets premium, exports 4K et plus de crédits IA. Sans abonnement.",
+      "WipeClip est gratuit pour toujours. Des offres facultatives dès {price} par mois ajoutent des effets premium, des exports 4K et plus de crédits IA. Sans engagement.",
     ogTitle: "Tarifs WipeClip.co : offres gratuites et payantes",
     ogDescription: "Éditeur vidéo gratuit pour Windows et Mac. Passez à une offre payante pour les effets premium, les exports 4K et plus de crédits IA.",
     faqTitle: "Questions sur les tarifs",
     faqs: [
       {
         q: "WipeClip est-il gratuit ?",
-        a: "Oui. L'enregistreur d'écran et l'éditeur vidéo sont gratuits à télécharger et à utiliser, et chaque compte reçoit 2 crédits gratuits par jour. Les pass payants sont facultatifs.",
+        a: "Oui. L'enregistreur d'écran et l'éditeur vidéo sont gratuits à télécharger et à utiliser, et chaque compte reçoit 2 crédits gratuits par jour. Les offres payantes sont facultatives.",
       },
       {
         q: "Combien coûtent les offres payantes ?",
-        a: "Pour 30 jours : Lite {lite}, Starter {starter}, Pro {pro}. Pour 1 an : Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Ce sont les prix catalogue en dollars américains ; les cartes ci-dessus et le paiement affichent votre prix dans votre devise locale, par exemple en euros, taxes locales comprises.",
+        a: "Mensuel : Lite {lite}, Starter {starter}, Pro {pro}. Annuel : Lite {liteYearly}, Starter {starterYearly}, Pro {proYearly}. Ce sont les prix catalogue en dollars américains. Dans la zone euro, les mêmes montants s'appliquent en euros, TVA comprise ; ailleurs, les cartes ci-dessus et le paiement affichent votre prix dans votre devise locale, taxes locales comprises.",
       },
       {
         q: "Les prix incluent-ils la TVA ?",
@@ -931,15 +964,15 @@ const fr: Dict = {
       },
       {
         q: "S'agit-il d'un abonnement ?",
-        a: "Non. Chaque offre est un paiement unique pour 30 jours ou 1 an et ne se renouvelle pas automatiquement. À la fin, votre compte repasse à l'offre gratuite et vous pouvez racheter quand vous voulez.",
+        a: "Oui. Les offres se renouvellent automatiquement chaque mois ou chaque année jusqu'à ce que vous les résiliiez. La résiliation se fait en deux clics depuis votre profil, et vous gardez votre offre jusqu'à la fin de la période payée. Au Sri Lanka, les offres sont des pass à paiement unique qui ne se renouvellent pas.",
       },
       {
         q: "Qu'apportent les offres payantes ?",
         a: "Transitions, filtres et effets premium, sous-titres karaoké, effets de voix, ducking automatique et remplacement du fond de webcam (dès Lite) ; fond vert, modes de fusion, courbes de vitesse, masques, LUT, courbes, stabilisation et exports GIF, audio seul, haute qualité et 60 i/s (dès Starter) ; 4K et polices personnalisées (Pro) ; traduction de la voix plus longue, nettoyage audio illimité, brouillons des longs enregistrements et plus de crédits pour les outils IA. L'enregistrement, les sous-titres dans toutes les langues, les exports 1080p dans l'application de bureau, les images clés, les voix off, les effets sonores et le montage courant restent gratuits.",
       },
       {
-        q: "Que se passe-t-il si je rachète avant la fin de mon offre ?",
-        a: "Racheter la même offre ajoute ses jours à la fin de votre pass actuel, vous ne perdez donc jamais le temps déjà payé.",
+        q: "Puis-je changer d'offre ?",
+        a: "Oui, depuis la page des tarifs. Passer à une offre supérieure l'active tout de suite, et vous ne payez que la différence pour le reste de la période en cours. Passer à une offre inférieure prend effet au prochain renouvellement : vous gardez ce que vous avez payé jusque-là.",
       },
       {
         q: "Puis-je être remboursé ?",
