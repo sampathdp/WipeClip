@@ -1,16 +1,21 @@
 {
-  "next": [
-    "A calmer editor: every tool is now one click away in the side rail, sorted into sections, and every panel folds into tidy sections with help behind a small (i) instead of long paragraphs. Sliders fit on one line - click a changed value to reset it - and checkboxes are switches.",
-    "Meet Clappy, your assistant: ask for edits in your own words - cut the pauses, add captions, change the look. Each request is one undo step, and it learns how you like your edits. Clappy walks along the bottom of the editor; click him to ask, or hide him from the menu.",
-    "Voiceover scripts: write a script line by line in the new Script tool and hear it in a voice from your project. Each line becomes its own clip on the timeline; edit a line and say it again to replace it.",
-    "Templates: a finished style in one click - look, transitions, opening title, ending and effects - and everything stays editable.",
-    "Multicam: add several cameras of the same moment, synced by their sound, then cut between them at the playhead or let the editor follow whoever is speaking.",
-    "Make music: background music made on your computer in the style you pick, exactly as long as your video, with its beats marked so you can cut clips to the beat.",
-    "Gaming Highlights Studio: bring in gameplay recordings and get their best moments as clips, ready to export in landscape, vertical or square.",
-    "Find in your video: describe what you're looking for and jump straight to it, searched on your computer.",
-    "More new tools: free stock photos and videos in Elements, color wheels and scopes in Adjust, motion tracking for layers, a Layers list, audio tracks with Basics, Voice and Music tabs, and Duplicate, Copy and Paste buttons in the timeline toolbar."
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.1.1",
+      "date": "2026-12-01",
+      "notes": [
+        "A calmer editor: every tool is now one click away in the side rail, sorted into sections, and every panel folds into tidy sections with help behind a small (i) instead of long paragraphs. Sliders fit on one line - click a changed value to reset it - and checkboxes are switches.",
+        "Meet Clappy, your assistant: ask for edits in your own words - cut the pauses, add captions, change the look. Each request is one undo step, and it learns how you like your edits. Clappy walks along the bottom of the editor; click him to ask, or hide him from the menu.",
+        "Voiceover scripts: write a script line by line in the new Script tool and hear it in a voice from your project. Each line becomes its own clip on the timeline; edit a line and say it again to replace it.",
+        "Templates: a finished style in one click - look, transitions, opening title, ending and effects - and everything stays editable.",
+        "Multicam: add several cameras of the same moment, synced by their sound, then cut between them at the playhead or let the editor follow whoever is speaking.",
+        "Make music: background music made on your computer in the style you pick, exactly as long as your video, with its beats marked so you can cut clips to the beat.",
+        "Gaming Highlights Studio: bring in gameplay recordings and get their best moments as clips, ready to export in landscape, vertical or square.",
+        "Find in your video: describe what you're looking for and jump straight to it, searched on your computer.",
+        "More new tools: free stock photos and videos in Elements, color wheels and scopes in Adjust, motion tracking for layers, a Layers list, audio tracks with Basics, Voice and Music tabs, and Duplicate, Copy and Paste buttons in the timeline toolbar."
+      ]
+    },
     {
       "version": "1.1.0",
       "date": "2026-11-20",
