@@ -1,8 +1,13 @@
 {
-  "next": [
-    "Better Sinhala captions: videos in Sinhala with English words mixed in are now recognized as Sinhala when the language is set to automatic, instead of coming out as an English translation. And English words said in Sinhala speech, like \"brands\", \"section\" or \"categories\", are written in English instead of Sinhala letters (with the graphics card option or Accurate turned on)."
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.1.3",
+      "date": "2026-12-01",
+      "notes": [
+        "Better Sinhala captions: videos in Sinhala with English words mixed in are now recognized as Sinhala when the language is set to automatic, instead of coming out as an English translation. And English words said in Sinhala speech, like \"brands\", \"section\" or \"categories\", are written in English instead of Sinhala letters (with the graphics card option or Accurate turned on)."
+      ]
+    },
     {
       "version": "1.1.2",
       "date": "2026-12-01",
