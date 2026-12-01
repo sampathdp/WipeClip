@@ -1,10 +1,15 @@
 {
-  "next": [
-    "Cleaner voice: Remove noise now uses a voice model on your computer, so it takes out traffic, chatter, keyboards and rain behind the voice, not only steady hum and hiss. It downloads once (277 MB) and can be cancelled.",
-    "Restore voice (AI): a new Clean up audio option that rebuilds a noisy, echoey or muffled recording as if it was made in a quiet studio. Compare with the original after.",
-    "Download audio: save an audio track's sound as an .m4a file from its panel."
-  ],
+  "next": [],
   "releases": [
+    {
+      "version": "1.1.4",
+      "date": "2026-12-01",
+      "notes": [
+        "Cleaner voice: Remove noise now uses a voice model on your computer, so it takes out traffic, chatter, keyboards and rain behind the voice, not only steady hum and hiss. It downloads once (277 MB) and can be cancelled.",
+        "Restore voice (AI): a new Clean up audio option that rebuilds a noisy, echoey or muffled recording as if it was made in a quiet studio. Compare with the original after.",
+        "Download audio: save an audio track's sound as an .m4a file from its panel."
+      ]
+    },
     {
       "version": "1.1.3",
       "date": "2026-12-01",
