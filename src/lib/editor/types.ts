@@ -1020,6 +1020,10 @@ export interface MediaSource {
   hasAudio: boolean;
   /** Set on sources that came from a desktop screen recording. */
   recording?: RecordingAttachment;
+  /** Desktop: `url` plays the engine's H.264 copy of this video, which the
+   * app couldn't decode itself (HEVC, phone HDR - src/lib/editor/
+   * playable.ts). `file`/`disk` stay the original, which the export reads. */
+  playable?: boolean;
 }
 
 /** A file that stays where it is on the user's disk (desktop app). */

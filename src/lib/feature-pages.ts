@@ -117,7 +117,7 @@ export const SINHALA_SUBTITLES: FeaturePage = {
   faqs: [
     {
       q: "Is the Sinhala subtitle generator free?",
-      a: "Yes. Making captions is free. The free plan exports videos up to 10 minutes long.",
+      a: "Yes. Making captions is free, and the desktop app exports videos of any length on every plan.",
     },
     {
       q: "Is my video uploaded to make the captions?",
@@ -281,7 +281,7 @@ export const AUTO_CAPTIONS: FeaturePage = {
   faqs: [
     {
       q: "Are the auto captions free?",
-      a: "Yes. Making captions is free. The free plan exports videos up to 10 minutes long.",
+      a: "Yes. Making captions is free, and the desktop app exports videos of any length on every plan.",
     },
     {
       q: "Which languages are supported?",

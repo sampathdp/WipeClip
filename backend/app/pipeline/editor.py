@@ -353,11 +353,28 @@ class MediaInfo:
     duration: float
     has_audio: bool
     audio_mono: bool = False  # its (first) audio stream is mono
+    # The video's colors as ffmpeg names them ("" when it doesn't say).
+    # An HDR transfer (hdr_transfer) needs tone mapping to look right in an
+    # SDR export or preview - many phones' default HLG video.
+    transfer: str = ""
+    primaries: str = ""
+    matrix: str = ""
+
+    @property
+    def hdr(self) -> bool:
+        return self.transfer in HDR_TRANSFERS
+
+
+# HLG (most phones) and PQ (HDR10 and similar).
+HDR_TRANSFERS = ("arib-std-b67", "smpte2084")
 
 
 _DURATION_RE = re.compile(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)")
 _VIDEO_STREAM_RE = re.compile(r"Stream #\d+:\d+[^:]*: Video: .*?(\d{2,5})x(\d{2,5})")
 _FPS_RE = re.compile(r"(\d+(?:\.\d+)?) fps")
+# "yuv420p10le(tv, bt2020nc/bt2020/arib-std-b67)": matrix/primaries/transfer.
+# ffmpeg prints a single name instead when all three are the same.
+_COLOR_RE = re.compile(r"\((?:tv|pc)(?:, (?:progressive|top first|bottom first|top coded first[^,)]*|bottom coded first[^,)]*))?, ([\w-]+)(?:/([\w-]+)/([\w-]+))?")
 _ROTATION_RE = re.compile(r"rotation of (-?\d+(?:\.\d+)?) degrees|rotate\s*:\s*(-?\d+)")
 
 
@@ -401,7 +418,19 @@ def probe_media(path: str) -> MediaInfo:
             width, height = height, width
 
     has_audio = re.search(r"Stream #\d+:\d+[^:]*: Audio:", text) is not None
-    return MediaInfo(width=width, height=height, fps=fps, duration=_duration_of(text), has_audio=has_audio, audio_mono=audio_is_mono(text))
+    color = _COLOR_RE.search(video_line)
+    matrix, primaries, transfer = (color.group(1), color.group(2) or color.group(1), color.group(3) or color.group(1)) if color else ("", "", "")
+    return MediaInfo(
+        width=width,
+        height=height,
+        fps=fps,
+        duration=_duration_of(text),
+        has_audio=has_audio,
+        audio_mono=audio_is_mono(text),
+        transfer=transfer,
+        primaries=primaries,
+        matrix=matrix,
+    )
 
 
 _AUDIO_LINE_RE = re.compile(r"Stream #\d+:\d+[^:]*: Audio: .*")

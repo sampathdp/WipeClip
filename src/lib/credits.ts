@@ -46,8 +46,7 @@ export const IMAGE_CREDIT_COST = 1;
 
 /** AI credits that unlock one export with a paid tier's tools, for an
  * account without that plan (/api/export): premium transitions, filters
- * and effects, longer voice translation and, in the desktop app, any
- * length. About a dollar's worth of credits at Lite - a one-off, while a
+ * and effects and the other premium tools. About a dollar's worth of credits at Lite - a one-off, while a
  * plan stays cheaper for anyone who exports often. Unlocking the same
  * project again within a day is free (export_unlocks). */
 export const EXPORT_UNLOCK_CREDITS: Record<Exclude<Tier, "free">, number> = {

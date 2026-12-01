@@ -791,6 +791,33 @@ export async function engineTts(
  * proxy.py), made by the engine if it isn't cached: its path, or null for
  * a video small enough to play as it is. `onProgress` gets 0..1. */
 export async function engineProxy(input: { path: string } | { key: string; file: File }, onProgress: (value: number) => void, signal?: AbortSignal): Promise<string | null> {
+  const body = await engineCopy("proxy", input, onProgress, signal, "Preview copy cancelled", "Couldn't make a preview copy of this video.");
+  const { needed, path } = body as { needed: boolean; path?: string };
+  return needed && path ? path : null;
+}
+
+/** Desktop app: a full-size H.264 copy of a video the app can't play
+ * itself (HEVC without the system's decoder, or 10-bit HDR from a phone,
+ * tone mapped), made by the engine if it isn't cached: its path. The
+ * export reads the original, except for HDR, where it reads this copy.
+ * `onProgress` gets 0..1. */
+export async function enginePlayable(input: { path: string } | { key: string; file: File }, onProgress: (value: number) => void, signal?: AbortSignal): Promise<string> {
+  const body = await engineCopy("playable", input, onProgress, signal, "Converting cancelled", "Couldn't convert this video so it can play.");
+  const { path } = body as { path?: string };
+  if (!path) throw new ApiError("Couldn't convert this video so it can play.", "playable_failed");
+  return path;
+}
+
+/** POSTs to the engine's /api/<kind>/make (a copy of a video, with
+ * progress under phase `kind`), sending the file only if asked. */
+async function engineCopy(
+  kind: "proxy" | "playable",
+  input: { path: string } | { key: string; file: File },
+  onProgress: (value: number) => void,
+  signal: AbortSignal | undefined,
+  cancelled: string,
+  failed: string
+): Promise<unknown> {
   const engine = await localEngine();
   if (!engine) throw new EngineUnavailableError();
   const jobId = crypto.randomUUID();
@@ -811,21 +838,20 @@ export async function engineProxy(input: { path: string } | { key: string; file:
     void fetch(job, { headers: engineHeaders(engine) })
       .then((r) => (r.ok ? r.json() : null))
       .then((p: { phase: string; progress: number | null } | null) => {
-        if (p?.phase === "proxy") onProgress(p.progress ?? 0);
+        if (p?.phase === kind) onProgress(p.progress ?? 0);
       })
       .catch(() => {});
   }, 700);
   try {
-    const send = (withFile: boolean) => fetch(`${engine.url}/api/proxy/make`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
+    const send = (withFile: boolean) => fetch(`${engine.url}/api/${kind}/make`, { method: "POST", body: form(withFile), headers: engineHeaders(engine), signal });
     let res = await send(false);
     if (res.status === 409) {
       const detail = (await res.clone().json().catch(() => null))?.detail;
       if (detail?.code === "need_file") res = await send(true);
     }
-    if (res.status === 409) throw new DOMException("Preview copy cancelled", "AbortError");
-    if (!res.ok) await throwApiError(res, "Couldn't make a preview copy of this video.");
-    const body = (await res.json()) as { needed: boolean; path?: string };
-    return body.needed && body.path ? body.path : null;
+    if (res.status === 409) throw new DOMException(cancelled, "AbortError");
+    if (!res.ok) await throwApiError(res, failed);
+    return await res.json();
   } finally {
     clearInterval(poll);
     signal?.removeEventListener("abort", cancel);

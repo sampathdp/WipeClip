@@ -78,7 +78,6 @@ type Quality = "low" | "standard" | "high";
 /** Bits per pixel per frame; H.264 screen content compresses well. */
 const QUALITY_BPP: Record<Quality, number> = { low: 0.04, standard: 0.07, high: 0.12 };
 const MIN_START_BYTES = 150 * 1024 * 1024;
-const EXPORT_MAX_MS = 10 * 60 * 1000;
 
 interface Source {
   stream: MediaStream;
@@ -1284,7 +1283,7 @@ export default function ScreenRecorder({
                       </p>
                     )}
                     <p className="text-xs text-muted">
-                      About {Math.max(1, Math.round(mbPerMin))} MB per minute. The editor opens recordings of any size and exports up to 10 minutes.
+                      About {Math.max(1, Math.round(mbPerMin))} MB per minute. The editor opens and exports recordings of any size and length.
                     </p>
                     <Toggle
                       checked={hideCursor && (platform !== "windows" || (useNative && !!nativeSupport?.cursorControl))}
@@ -1537,7 +1536,6 @@ export default function ScreenRecorder({
               </div>
               {source && <LivePreview stream={source.stream} className="mx-auto max-h-[45vh] w-full rounded-xl border border-border bg-black object-contain" />}
               <p className="break-all text-center text-xs text-muted">Saving to {outputPath}</p>
-              {elapsed > EXPORT_MAX_MS && <Note tone="warn">Past 10 minutes: the recording keeps saving, but the editor exports videos up to 10 minutes.</Note>}
               {warnings.map((w) => (
                 <Note key={w} tone="warn">
                   {w}

@@ -38,17 +38,12 @@ export interface TierLimits {
   /** Encoded smaller (more compression) to keep bandwidth costs down. */
   compactExport: boolean;
   /** Longest edit the desktop app exports, in seconds; null = no limit.
+   * No plan limits it: the desktop app renders on the user's own computer.
    * The website's cloud exports stay capped at 10 minutes for every tier. */
   maxExportSeconds: number | null;
-  /** Longest voice translation (dub.ts) an export may carry, in seconds
-   * of the translated track; null = no limit. Translating is free to try
-   * on any length; the export is where this is checked. */
-  maxDubSeconds: number | null;
   /** Full Clean up audio runs (CleanupDialog) per project; null = no limit.
    * One-click Enhance voice and noise reduction don't count. */
   cleanupRuns: number | null;
-  /** Longest timeline the Draft (draft.ts) is made for, in seconds; null = no limit. */
-  maxDraftSeconds: number | null;
 }
 
 export const TIER_LIMITS: Record<Tier, TierLimits> = {
@@ -60,10 +55,8 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     exportBranding: false,
     dailyExports: 5,
     compactExport: true,
-    maxExportSeconds: 10 * 60,
-    maxDubSeconds: 60,
+    maxExportSeconds: null,
     cleanupRuns: 1,
-    maxDraftSeconds: 5 * 60,
   },
   lite: {
     maxResolution: "1080p",
@@ -74,9 +67,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     dailyExports: 20,
     compactExport: false,
     maxExportSeconds: null,
-    maxDubSeconds: 10 * 60,
     cleanupRuns: null,
-    maxDraftSeconds: 5 * 60,
   },
   starter: {
     maxResolution: "1080p",
@@ -87,9 +78,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     dailyExports: 50,
     compactExport: false,
     maxExportSeconds: null,
-    maxDubSeconds: 30 * 60,
     cleanupRuns: null,
-    maxDraftSeconds: null,
   },
   pro: {
     maxResolution: "4k",
@@ -100,9 +89,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     dailyExports: 200,
     compactExport: false,
     maxExportSeconds: null,
-    maxDubSeconds: null,
     cleanupRuns: null,
-    maxDraftSeconds: null,
   },
 };
 
@@ -126,14 +113,6 @@ export function canExportAt(tier: Tier, resolution: Resolution, local = false): 
 /** Cheapest tier that exports at this resolution. */
 export function tierForResolution(resolution: Resolution, local = false): Tier {
   return TIERS.find((t) => canExportAt(t, resolution, local)) ?? "pro";
-}
-
-/** Cheapest tier whose voice translation limit covers `seconds`. */
-export function tierForDub(seconds: number): Tier {
-  return TIERS.find((t) => {
-    const max = TIER_LIMITS[t].maxDubSeconds;
-    return max === null || seconds <= max + 0.5;
-  }) ?? "pro";
 }
 
 // Everything not listed as free is premium, so a newly added transition,
@@ -179,7 +158,8 @@ export const PREMIUM = {
 export type PremiumKey = keyof typeof PREMIUM;
 
 /** The cheapest tier each premium tool is in. Premium transitions, filters
- * and effects are Lite; voice translation follows TIER_LIMITS.maxDubSeconds. */
+ * and effects are Lite. Voice translation and the Draft are on every plan,
+ * at any length. */
 export const FEATURE_TIER: Record<PremiumKey, Exclude<Tier, "free">> = {
   karaoke: "lite",
   ducking: "lite",
@@ -254,9 +234,7 @@ export interface PremiumCheckable {
     /** Webcam background (WebcamMatte), on video layers. */
     matte?: unknown;
   }[];
-  /** `dub`: an English voice track (or part of one) from voice
-   * translation (dub.ts), `duration` seconds long. */
-  audio?: { duck?: unknown; voice?: string; dub?: unknown; duration?: number; muted?: boolean }[];
+  audio?: { duck?: unknown; voice?: string }[];
   /** Export settings (payload; the export dialog adds them too). */
   format?: string;
   quality?: string;
@@ -276,16 +254,6 @@ function curvesUsed(look: PremiumCheckable["clips"][number]["look"]): boolean {
   if (Array.isArray(look?.curve)) return true;
   const c = look?.curves as Record<string, [number, number][]> | undefined;
   return !!c && Object.values(c).some((pts) => Array.isArray(pts) && pts.some((p) => Array.isArray(p) && Math.abs(p[0] - p[1]) > 1e-4));
-}
-
-/** Seconds of translated voice the project plays: every part of the English
- * voice tracks together, so splitting one doesn't change it. */
-export function dubSeconds(project: Pick<PremiumCheckable, "audio">): number {
-  let total = 0;
-  for (const a of project.audio ?? []) {
-    if (a?.dub && a.muted !== true && typeof a.duration === "number" && a.duration > 0) total += a.duration;
-  }
-  return total;
 }
 
 /** The premium features a project uses, deduped and in timeline order,
@@ -334,9 +302,6 @@ export function planFeaturesUsed(project: PremiumCheckable): PlanFeature[] {
     if (a?.duck) add("ducking");
     if (a?.voice && a.voice !== "none") add("voice");
   }
-  const dub = dubSeconds(project);
-  const dubTier = tierForDub(dub);
-  if (dubTier !== "free") used.set(`Voice translation of ${Math.ceil((dub - 0.5) / 60)} min`, dubTier);
   if (project.format === "gif") add("gif");
   if (project.format === "audio") add("audioOnly");
   if (project.format === "webm" || project.format === "hevc" || project.format === "prores") add("formats");

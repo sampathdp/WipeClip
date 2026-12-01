@@ -108,6 +108,36 @@ class LocalPathExportTest(unittest.TestCase):
         info = subprocess.run([get_ffmpeg_path(), "-hide_banner", "-i", out], capture_output=True, text=True).stderr
         self.assertIn("1920x1080", info)
 
+    def test_hdr_video_exports_tone_mapped(self) -> None:
+        # A phone's default video (10-bit HEVC, HLG) read as is comes out
+        # grey and flat; the export reads the tone mapped copy the editor
+        # plays instead, so both show the same colors.
+        src = os.path.join(self.dir.name, "phone.mov")
+        subprocess.run(
+            [get_ffmpeg_path(), "-y", "-loglevel", "error", "-f", "lavfi", "-i", "color=0xC08040:s=320x180:r=30:d=1",
+             "-vf", "format=yuv420p10le", "-c:v", "libx265", "-preset", "ultrafast",
+             "-x265-params", "log-level=error:colorprim=bt2020:transfer=arib-std-b67:colormatrix=bt2020nc", "-tag:v", "hvc1", src],
+            check=True,
+        )  # fmt: skip
+
+        def pixel(path: str) -> np.ndarray:
+            raw = subprocess.run(
+                [get_ffmpeg_path(), "-loglevel", "error", "-ss", "0.5", "-i", path, "-frames:v", "1", "-vf", "scale=1:1", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                capture_output=True, check=True,
+            ).stdout  # fmt: skip
+            return np.frombuffer(raw, np.uint8).astype(int)
+
+        with mock.patch.dict(os.environ, {"WIPECLIP_MATTE_DIR": os.path.join(self.dir.name, "cache")}):
+            res = self.export({"source_paths": json.dumps([src])}, [], project(1))
+            self.assertEqual(res.status_code, 200, res.text[:300])
+            out = os.path.join(self.dir.name, "hdr.mp4")
+            with open(out, "wb") as f:
+                f.write(res.content)
+            copy = main.proxy.playable_path(src)
+            self.assertTrue(copy.is_file(), "the export made the playable copy")
+            self.assertLess(np.abs(pixel(out) - pixel(str(copy))).max(), 8)
+            self.assertGreater(np.abs(pixel(out) - pixel(src)).max(), 15, "not read as is")
+
     def test_export_rejects_mismatched_lists(self) -> None:
         res = self.export({"source_paths": json.dumps([self.on_disk, None])}, [])
         self.assertEqual(res.status_code, 400)

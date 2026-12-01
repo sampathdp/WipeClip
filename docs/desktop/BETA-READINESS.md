@@ -88,7 +88,7 @@ Two problems were fixed in this pass:
 | AMD GPUs | AMF never tested, not used; export uses libx264. The recorder uses the Media Foundation encoder (hardware if the driver offers one), untested on AMD |
 | Intel-only GPU | Quick Sync available but not automatic; libx264 used |
 | < 16 GB RAM | Untested. Exports of timelines with many clips (> ~25 at 1080p) are expected to page (B2) |
-| HEVC sources on Windows | Need Microsoft's HEVC extension (playback); not tested |
+| HEVC sources on Windows | Converted to an H.264 copy on import when the WebView can't play them; phone HDR is tone mapped for preview and export (README, Codec differences). Conversion and export checked with a phone HLG clip; the in-app import flow still needs a manual run |
 | Multiple displays, display change while recording, 4K capture | Not run |
 | Screen readers | Not tested with NVDA, Narrator or VoiceOver |
 

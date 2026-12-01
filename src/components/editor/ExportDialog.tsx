@@ -400,8 +400,8 @@ export default function ExportDialog({
               </p>
               <p className="mt-2 text-muted">
                 {IS_DESKTOP
-                  ? `The free plan exports videos up to ${Math.round(maxSeconds / 60)} minutes. Any paid plan, from Lite, exports any length. Or trim it.`
-                  : `Exports on the website are up to ${Math.round(maxSeconds / 60)} minutes. Trim it, or use the free desktop app, where paid plans export any length.`}
+                  ? `Your plan exports videos up to ${Math.round(maxSeconds / 60)} minutes. Trim it, or upgrade to export any length.`
+                  : `Exports on the website are up to ${Math.round(maxSeconds / 60)} minutes. Trim it, or use the free desktop app, which exports any length on every plan.`}
               </p>
             </div>
           )}

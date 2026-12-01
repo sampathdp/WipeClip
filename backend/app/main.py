@@ -1342,6 +1342,11 @@ async def api_matte_render(
             job.phase, job.done, job.total = stage, value, 1.0
 
     try:
+        if info.hdr:
+            # Phone HDR: matted from the tone mapped copy the editor plays
+            # (proxy.py), or the person comes out grey and flat.
+            report("prepare", 0.0)
+            src = await proxy.sdr_source(src, info, cancel=job.cancel if job else None)
         length = info.duration if info.duration > 0 else duration
         out = await asyncio.to_thread(matte.render, src, info.width, info.height, info.fps, length, report, detail == "fine")
     except progress.Cancelled as exc:
@@ -1392,7 +1397,7 @@ async def api_proxy_make(
             job.done = seconds
 
     try:
-        out = await proxy.make_proxy(src, info.fps, report if job else None, job.cancel if job else None)
+        out = await proxy.make_proxy(src, info.fps, report if job else None, job.cancel if job else None, info)
     except progress.Cancelled as exc:
         raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Making the preview copy was cancelled."}) from exc
     except RuntimeError as exc:
@@ -1401,6 +1406,47 @@ async def api_proxy_make(
     finally:
         progress.finish(job_id)
     return {"needed": True, "path": str(out)}
+
+
+@app.post("/api/playable/make")
+async def api_playable_make(
+    path: Optional[str] = Form(None),
+    key: Optional[str] = Form(None, pattern=r"^[0-9a-f]{16,64}$"),
+    file: Optional[UploadFile] = File(None),
+    job_id: Optional[str] = Form(None),
+) -> dict:
+    """Desktop engine only: a full-size H.264 copy of a video the editor
+    can't play itself (app/pipeline/proxy.py make_playable) - HEVC without
+    the system's decoder, or 10-bit HDR from a phone, tone mapped to SDR -
+    made first if it isn't cached. The video is on disk (`path`) or held by
+    the editor (`key`, then `file`), as for /api/proxy/make. Answers the
+    copy's path and whether the video is HDR. Progress (seconds encoded out
+    of `total`) and cancel under `job_id`, phase "playable"."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    src = await _engine_video(path, key, file)
+    try:
+        info = await asyncio.to_thread(editor_pipeline.probe_media, src)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="This file has no video.") from exc
+    job = progress.start(job_id)
+    if job:
+        job.phase, job.total = "playable", max(0.1, info.duration)
+
+    def report(seconds: float) -> None:
+        if job:
+            job.done = seconds
+
+    try:
+        out = await proxy.make_playable(src, info, report if job else None, job.cancel if job else None)
+    except progress.Cancelled as exc:
+        raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Converting the video was cancelled."}) from exc
+    except RuntimeError as exc:
+        traceback.print_exc()
+        raise HTTPException(status_code=500, detail={"code": "playable_failed", "message": "Couldn't convert this video so it can play."}) from exc
+    finally:
+        progress.finish(job_id)
+    return {"path": str(out), "hdr": info.hdr}
 
 
 MATTE_FRAME_MAX_PIXELS = 512 * 512
@@ -1544,10 +1590,12 @@ async def api_video_process(
     if resolution not in RESOLUTION_HEIGHTS or quality not in ("standard", "pro"):
         raise HTTPException(status_code=403, detail="Invalid job ticket.")
     # The seconds of video the ticket paid for (credits are per started
-    # minute); local tickets carry none and get the server-wide ceiling.
+    # minute); local tickets carry none: no limit on the desktop engine (the
+    # user's own machine does the work), the server-wide ceiling otherwise.
     paid_seconds = job.get("maxSeconds")
+    max_seconds: Optional[float]
     if paid_seconds is None:
-        max_seconds = MAX_VIDEO_DURATION_SECONDS
+        max_seconds = None if LOCAL_MODE else MAX_VIDEO_DURATION_SECONDS
     elif isinstance(paid_seconds, (int, float)) and paid_seconds > 0:
         max_seconds = min(float(paid_seconds), MAX_VIDEO_DURATION_SECONDS)
     else:
@@ -1578,7 +1626,7 @@ async def _video_process(
     end: Optional[float],
     resolution: str,
     quality: str,
-    max_seconds: float = MAX_VIDEO_DURATION_SECONDS,
+    max_seconds: Optional[float] = MAX_VIDEO_DURATION_SECONDS,
     path: Optional[str] = None,
 ):
     if w < MIN_REGION_PX or h < MIN_REGION_PX:
@@ -1587,6 +1635,19 @@ async def _video_process(
     with tempfile.TemporaryDirectory() as tmp:
         in_path = await _receive_video(file, upload_id, tmp, path=path)
         out_path = os.path.join(tmp, "output.mp4")
+
+        if LOCAL_MODE:
+            # Phone HDR: cleaned from the tone mapped copy the editor plays
+            # (proxy.py), so the cleaned clip's colors match the rest.
+            try:
+                media = await asyncio.to_thread(editor_pipeline.probe_media, in_path)
+                if media.hdr:
+                    in_path = await proxy.sdr_source(in_path, media)
+            except ValueError:
+                pass  # probe_video below reports an unreadable file
+            except RuntimeError as exc:
+                traceback.print_exc()
+                raise HTTPException(status_code=500, detail="Couldn't convert this HDR video") from exc
 
         try:
             info, _ = video_pipeline.probe_video(in_path)
@@ -1611,14 +1672,14 @@ async def _video_process(
                 raise HTTPException(status_code=400, detail="Could not read that part of the video") from exc
             in_path = cut_path
 
-        if info.duration > MAX_VIDEO_DURATION_SECONDS:
+        if info.duration > MAX_VIDEO_DURATION_SECONDS and not LOCAL_MODE:
             raise HTTPException(
                 status_code=400,
                 detail=f"Video too long ({info.duration:.0f}s); max supported is {MAX_VIDEO_DURATION_SECONDS:.0f}s",
             )
         # A second of slack for container vs decoder duration differences.
         # Raising here refunds the ticket (see api_video_process).
-        if info.duration > max_seconds + 1.0:
+        if max_seconds is not None and info.duration > max_seconds + 1.0:
             raise HTTPException(
                 status_code=400,
                 detail=f"This video is longer ({info.duration:.0f}s) than the length it was charged for. Please try again.",
@@ -2436,6 +2497,15 @@ async def api_video_export(
                     raise HTTPException(status_code=400, detail="Video too long")
                 if kind != "path":
                     _assert_video_safe(path)
+                if LOCAL_MODE and info.hdr:
+                    # HDR (many phones' default video): read its tone mapped
+                    # copy, the one the editor previews, so the export's
+                    # colors aren't grey and flat. Made now if it isn't cached.
+                    try:
+                        path = await proxy.sdr_source(path, info, cancel=job.cancel if job else None)
+                    except RuntimeError as exc:
+                        traceback.print_exc()
+                        raise HTTPException(status_code=500, detail="Couldn't convert an HDR video for the export") from exc
                 source_paths.append(path)
                 if job:
                     job.check()

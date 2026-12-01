@@ -3,13 +3,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import {
   canExportAt,
-  dubSeconds,
   featuresAboveTier,
   planFeaturesUsed,
   PREMIUM,
   premiumFeaturesUsed,
   TIER_LIMITS,
-  tierForDub,
   tierForFeatures,
   tierForResolution,
   type PremiumCheckable,
@@ -79,19 +77,8 @@ test("a blurred webcam background is free; removing or replacing it is Lite", ()
   }
 });
 
-test("voice translation length follows the plan, however the voice is split", () => {
-  const voice = (duration: number, extra: object = {}) => ({ dub: true, duration, ...extra });
-  assert.equal(tierForDub(0), "free");
-  assert.equal(tierForDub(60), "free");
-  assert.equal(tierForDub(61), "lite");
-  assert.equal(tierForDub(10 * 60), "lite");
-  assert.equal(tierForDub(10 * 60 + 1), "starter");
-  assert.equal(tierForDub(31 * 60), "pro");
-  assert.deepEqual(premiumFeaturesUsed(base({ audio: [voice(45)] })), []);
-  // Three 40 s parts are two minutes of translated voice.
-  assert.deepEqual(planFeaturesUsed(base({ audio: [voice(40), voice(40), voice(40)] })), [{ name: "Voice translation of 2 min", tier: "lite" }]);
-  // Muted parts don't play, and tracks that aren't translated don't count.
-  assert.equal(dubSeconds({ audio: [voice(300, { muted: true }), { duration: 300 }, voice(30)] }), 30);
+test("no plan limits how long a desktop export is", () => {
+  for (const tier of ["free", "lite", "starter", "pro"] as const) assert.equal(TIER_LIMITS[tier].maxExportSeconds, null);
 });
 
 test("the desktop app exports higher than the website", () => {

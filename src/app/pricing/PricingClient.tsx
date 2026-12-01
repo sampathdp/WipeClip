@@ -149,7 +149,6 @@ function tierCards(t: PricingMessages, gateway: CreditGateway): { tier: Tier; ta
         res: res(TIER_LIMITS[tier].maxDesktopResolution),
         daily: FREE_DAILY_CREDITS,
         credits: tier === "free" ? 0 : creditsFor(tier, gateway),
-        dub: Math.round((TIER_LIMITS[tier].maxDubSeconds ?? 0) / 60),
       }),
     );
     // The cleanup lines follow the credits line, which is last except on
@@ -175,7 +174,6 @@ function comparison(t: PricingMessages, gateway: CreditGateway): { label: string
   const from = (needed: Tier) => Object.fromEntries(TIER_ORDER.map((tier) => [tier, tierAtLeast(tier, needed)])) as Record<Tier, boolean>;
   const per = (fn: (tier: Tier) => string) => Object.fromEntries(TIER_ORDER.map((tier) => [tier, fn(tier)])) as Record<Tier, string>;
   const looks = (c: { all: number; free: number }) => per((tier) => (tier === "free" ? fmt(r.basic, { n: c.free }) : all(c.all)));
-  const minutes = (seconds: number | null) => (seconds === null ? r.noLimit : fmt(r.upToMinutes, { n: Math.round(seconds / 60) }));
   return [
   { label: fmt(tr.trial, { days: TRIAL_DAYS }), values: { free: true, lite: true, starter: true, pro: true } },
   { label: tr.recorder, values: { free: true, lite: true, starter: true, pro: true } },
@@ -189,7 +187,7 @@ function comparison(t: PricingMessages, gateway: CreditGateway): { label: string
   { label: tr.proTools, values: from(FEATURE_TIER.chromaKey) },
   { label: tr.outputs, values: from(FEATURE_TIER.gif) },
   { label: tr.customFonts, values: from(FEATURE_TIER.customFont) },
-  { label: tr.translate, values: per((tier) => minutes(TIER_LIMITS[tier].maxDubSeconds)) },
+  { label: tr.translate, values: { free: true, lite: true, starter: true, pro: true } },
   {
     label: tr.cleanup,
     values: per((tier) => {
@@ -197,7 +195,7 @@ function comparison(t: PricingMessages, gateway: CreditGateway): { label: string
       return n === null ? tr.unlimited : fmt(tr.perVideo, { n });
     }),
   },
-  { label: tr.draft, values: per((tier) => minutes(TIER_LIMITS[tier].maxDraftSeconds)) },
+  { label: tr.draft, values: { free: true, lite: true, starter: true, pro: true } },
   { label: r.resolution, values: per((tier) => res(TIER_LIMITS[tier].maxDesktopResolution)) },
   { label: r.webResolution, values: per((tier) => res(TIER_LIMITS[tier].maxResolution)) },
   {

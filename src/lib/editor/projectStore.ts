@@ -131,8 +131,21 @@ async function withDb<T>(fn: (db: IDBDatabase) => Promise<T>): Promise<T> {
 }
 
 function toMeta(s: MediaSource): SourceMeta {
-  const { id, kind, duration, width, height, fps, hasAudio, disk } = s;
-  return { id, kind, duration, width, height, fps, hasAudio, name: sourceName(s), type: sourceType(s), size: sourceSize(s), ...(disk ? { disk } : {}) };
+  const { id, kind, duration, width, height, fps, hasAudio, disk, playable } = s;
+  return {
+    id,
+    kind,
+    duration,
+    width,
+    height,
+    fps,
+    hasAudio,
+    name: sourceName(s),
+    type: sourceType(s),
+    size: sourceSize(s),
+    ...(disk ? { disk } : {}),
+    ...(playable ? { playable } : {}),
+  };
 }
 
 /** A recorded source's capture details and interaction events, stored once

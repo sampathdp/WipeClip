@@ -139,12 +139,14 @@ The editor plays video in the OS WebView, so what opens depends on the OS, as it
 | | Windows (WebView2 / Chromium) | macOS (WKWebView / Safari) |
 |---|---|---|
 | H.264 MP4 / MOV | yes | yes |
-| HEVC | only with the HEVC Video Extensions from the Microsoft Store | yes |
+| HEVC, incl. 10-bit HDR from phones | converted on import (below); plays directly with the HEVC Video Extensions from the Microsoft Store | yes |
 | VP9 / WebM | yes | macOS 11.3+; varies |
 | AV1 | yes | Apple Silicon M3+ only |
 | WebGPU (faster captions) | yes | macOS 26+; otherwise WASM fallback |
 
-Unsupported files fail at import with the existing "can't play this video's format" message. Nothing is transcoded silently.
+A video the WebView can't decode isn't refused: the local engine converts it once to a full-size H.264 copy (`/api/playable/make`, `make_playable` in `backend/app/pipeline/proxy.py`, `src/lib/editor/playable.ts`), with a "Converting this video so it can play… n%" progress, and the editor plays that copy. The source still points at the original (`MediaSource.playable` marks it), so reopening a project finds the copy again, or makes it again if the cache was cleared. Copies live in the matte cache and share its size limit.
+
+HDR video (HLG or PQ: many phones record 10-bit HEVC with HLG by default) is tone mapped to SDR BT.709 in that copy (zscale + `tonemap=mobius`). The export, background removal and AI cleanup read the same copy for an HDR source, so what plays is what exports; read as is, HDR comes out grey and flat. On Windows the conversion runs at roughly half real time on a laptop CPU (1080p, tone mapped); without tone mapping it is close to real time. The website has no engine and still shows the "can't play this video's format" message.
 
 ## Troubleshooting
 

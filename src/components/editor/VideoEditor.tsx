@@ -30,7 +30,6 @@ import {
   normalizedWaveform,
   MAX_WAVE_FILE_BYTES,
   loadAudioMeta,
-  loadVideoMeta,
   normalizeImage,
   type ThumbnailStrip,
   type Waveform,
@@ -55,6 +54,7 @@ import { createProjectFile, PROJECT_FILE_EXT, ProjectFileError, projectFileName,
 import { rasterKey, useOverlayRasters } from "@/lib/editor/rasters";
 import { sourceFile, sourceInput, sourceName, sourceSize } from "@/lib/editor/sourceFile";
 import { chooseVideoOnDisk, diskMediaUrl, matteUrl, openDiskMedia } from "@/lib/platform/media";
+import { convertingLabel, openPlayable, playableInput, restorePlayable } from "@/lib/editor/playable";
 import { getStickerDef, stickerThumbSrc } from "@/lib/editor/stickers";
 import { DEFAULT_TEXT } from "@/lib/editor/textRaster";
 import {
@@ -982,6 +982,8 @@ export default function VideoEditor({
       setPhase("probing");
       try {
         const opened = await readProjectFile(file);
+        // Maybe made on a computer that plays its videos and this one doesn't.
+        await restorePlayable(opened.sources, (v) => setOpening(convertingLabel(v)), true);
         await clearLastExport();
         setPendingExport(null);
         startProject(opened.sources, opened.project, newProjectInfo(opened.name));
@@ -1045,14 +1047,19 @@ export default function VideoEditor({
         // Browser decode check (codec support, display size, exact
         // duration) and the server's own validation + content screening,
         // in parallel. The server check is the one that counts.
-        const [meta, probe] = await Promise.all([loadVideoMeta(url), probeVideo(input)]);
+        // A video the desktop app can't decode (phone HDR, HEVC) is
+        // converted to a copy it plays (playable.ts).
+        const [opened, probe] = await Promise.all([openPlayable(playableInput(input), url, (v) => setOpening(convertingLabel(v))), probeVideo(input)]);
         URL.revokeObjectURL(probe.previewUrl);
+        const { meta } = opened;
+        if (opened.playable && file) URL.revokeObjectURL(url);
         const src: MediaSource = {
           id: newId("src"),
           kind: "original",
           file,
           ...(file ? {} : { disk: input as DiskMedia }),
-          url,
+          url: opened.url,
+          ...(opened.playable ? { playable: true } : {}),
           duration: meta.duration,
           width: meta.width,
           height: meta.height,
@@ -1082,6 +1089,8 @@ export default function VideoEditor({
         setInfo(null);
         setPhase("import");
         void refreshRecents();
+      } finally {
+        setOpening(null);
       }
     },
     [startProject, keepForRecovery, saveNow, refreshRecents, openProjectFile]
@@ -1150,17 +1159,21 @@ export default function VideoEditor({
         for (const [i, v] of h.videos.entries()) {
           const file = v.input instanceof File ? v.input : null;
           const url = file ? URL.createObjectURL(file) : await diskMediaUrl((v.input as DiskMedia).path);
-          const [meta, probe] = await Promise.all([loadVideoMeta(url), probeVideo(v.input)]).catch((e) => {
+          const [opened, probe] = await Promise.all([openPlayable(playableInput(v.input), url, (p) => setOpening(convertingLabel(p))), probeVideo(v.input)]).catch((e) => {
             if (file) URL.revokeObjectURL(url);
             throw e;
           });
+          setOpening(null);
           URL.revokeObjectURL(probe.previewUrl);
+          const { meta } = opened;
+          if (opened.playable && file) URL.revokeObjectURL(url);
           made.push({
             id: newId(i === 0 ? "src" : "take"),
             kind: i === 0 ? "original" : "take",
             file,
             ...(file ? {} : { disk: v.input as DiskMedia }),
-            url,
+            url: opened.url,
+            ...(opened.playable ? { playable: true } : {}),
             duration: meta.duration,
             width: meta.width,
             height: meta.height,
@@ -1253,8 +1266,9 @@ export default function VideoEditor({
         trackEvent("file_selected", { tool: TOOL });
         return null;
       } catch (e) {
+        setOpening(null);
         made.forEach((src) => {
-          if (src.file) URL.revokeObjectURL(src.url);
+          if (src.file && !src.playable) URL.revokeObjectURL(src.url);
         });
         console.error("[editor] studio import failed", e);
         const message =
@@ -1329,6 +1343,18 @@ export default function VideoEditor({
         saved.sources.forEach((s) => s.file && URL.revokeObjectURL(s.url));
         setImportError({ message: `"${saved.info.name}" can't open until its videos are found. Open it again to look for them.` });
         return;
+      }
+      // Videos played through a converted copy (playable.ts): the copy,
+      // made again if it was cleared from the cache.
+      try {
+        await restorePlayable(saved.sources, (v) => setBusy(convertingLabel(v)));
+      } catch (e) {
+        console.error("[editor] converting failed", e);
+        saved.sources.forEach((s) => s.file && URL.revokeObjectURL(s.url));
+        setImportError({ message: e instanceof ApiError || e instanceof EngineUnavailableError ? e.message : `Couldn't convert a video in "${saved.info.name}" so it can play. Try opening it again.` });
+        return;
+      } finally {
+        setBusy(null);
       }
       startProject(saved.sources, saved.project, saved.info);
     },
@@ -1492,15 +1518,19 @@ export default function VideoEditor({
       if (!disk) return;
       setBusy("Adding background video…");
       try {
-        const url = await diskMediaUrl(disk.path);
-        const [meta, probe] = await Promise.all([loadVideoMeta(url), probeVideo(disk)]);
+        const [opened, probe] = await Promise.all([
+          diskMediaUrl(disk.path).then((url) => openPlayable(playableInput(disk), url, (v) => setBusy(convertingLabel(v)))),
+          probeVideo(disk),
+        ]);
         URL.revokeObjectURL(probe.previewUrl);
+        const { meta } = opened;
         const src: MediaSource = {
           id: newId("lyr"),
           kind: "layer",
           file: null,
           disk,
-          url,
+          url: opened.url,
+          ...(opened.playable ? { playable: true } : {}),
           duration: meta.duration,
           width: meta.width,
           height: meta.height,
@@ -2114,13 +2144,16 @@ export default function VideoEditor({
       setBusy("Adding video layer…");
       const url = URL.createObjectURL(file);
       try {
-        const [meta, probe] = await Promise.all([loadVideoMeta(url), probeVideo(file)]);
+        const [opened, probe] = await Promise.all([openPlayable(playableInput(file), url, (v) => setBusy(convertingLabel(v))), probeVideo(file)]);
         URL.revokeObjectURL(probe.previewUrl);
+        const { meta } = opened;
+        if (opened.playable) URL.revokeObjectURL(url);
         const src: MediaSource = {
           id: newId("lyr"),
           kind: "layer",
           file,
-          url,
+          url: opened.url,
+          ...(opened.playable ? { playable: true } : {}),
           duration: meta.duration,
           width: meta.width,
           height: meta.height,
@@ -2336,16 +2369,8 @@ export default function VideoEditor({
         audio: [...p.audio.map((a) => (muted.has(a.id) ? { ...a, muted: true } : a)), background.clip, voice.clip],
       }));
       setSelection({ kind: "audio", id: voice.clip.id });
-      const dubMax = TIER_LIMITS[tier].maxDubSeconds;
-      const overPlan = dubMax !== null && lay.total > dubMax + 0.5;
       const found = dubReportMessage(res.report);
-      say(
-        `Added the ${dubLanguageLabel(dubTarget)} voice and the background as audio tracks; the original speech is muted. Undo to go back.` +
-          (found ? ` ${found}` : "") +
-          (overPlan
-            ? ` Your ${TIER_LABELS[tier]} plan exports up to ${dubMax >= 60 ? `${Math.round(dubMax / 60)} min` : `${dubMax} s`} of translated voice; listen to it all here, and upgrade to export it.`
-            : "")
-      );
+      say(`Added the ${dubLanguageLabel(dubTarget)} voice and the background as audio tracks; the original speech is muted. Undo to go back.` + (found ? ` ${found}` : ""));
     } catch (e) {
       if ((e as Error)?.name === "AbortError") {
         say("Voice translation cancelled. Nothing was changed.");
@@ -2358,7 +2383,7 @@ export default function VideoEditor({
       setBusy(null);
       setDubbing(false);
     }
-  }, [project, lay, sources, addSource, apply, say, tier, voiceForDub, dubTarget]);
+  }, [project, lay, sources, addSource, apply, say, voiceForDub, dubTarget]);
 
   /** Cuts the transcript words `indices` out of the video (one undo step);
    * captions, if any, are rebuilt from the words that are left. */
@@ -3686,8 +3711,6 @@ export default function VideoEditor({
   // --- tutorial tools (Phase 3) ------------------------------------------------
   const [cleanupOpen, setCleanupOpen] = useState(false);
   const tutorial = useTutorialTools({
-    maxDraftSeconds: TIER_LIMITS[tier].maxDraftSeconds,
-    planLabel: TIER_LABELS[tier],
     onOpenCleanup: () => setCleanupOpen(true),
     project,
     lay,
@@ -4736,7 +4759,7 @@ export default function VideoEditor({
                       </span>
                       <span className="text-base font-semibold text-foreground">Drop a video here, or click to browse</span>
                       <span className="mt-1 text-xs text-muted sm:text-sm">
-                        {IS_DESKTOP ? "MP4, MOV, WebM · any size and length, edited where it is · free plan exports up to 10 minutes" : "MP4, MOV, WebM · up to 300MB · up to 10 minutes"}
+                        {IS_DESKTOP ? "MP4, MOV, WebM · any size and length, edited where it is" : "MP4, MOV, WebM · up to 300MB · up to 10 minutes"}
                       </span>
                     </button>
                     <p className="mt-2 text-center text-xs text-muted">
