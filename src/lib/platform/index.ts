@@ -140,11 +140,12 @@ export function isLowEndMachine(): Promise<boolean> {
 export type SaveResult ={ status: "saved"; path: string } | { status: "cancelled" };
 
 /** Saves an exported video, with kind "project" a project file
- * (.wipeclip), or with kind "image" a PNG (the image tools). Website: the usual browser download. Desktop: the OS save
+ * (.wipeclip), with kind "image" a PNG (the image tools), or with kind
+ * "audio" an .m4a (an audio track's sound). Website: the usual browser download. Desktop: the OS save
  * dialog picks the destination first, then the bytes are written beside it
  * under a temporary name and renamed into place, so a failed write never
  * leaves a half-written file under the chosen name. */
-export async function saveExportFile(blob: Blob, suggestedName: string, kind: "video" | "project" | "image" = "video"): Promise<SaveResult> {
+export async function saveExportFile(blob: Blob, suggestedName: string, kind: "video" | "project" | "image" | "audio" = "video"): Promise<SaveResult> {
   if (!IS_DESKTOP) {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");

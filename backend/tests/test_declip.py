@@ -124,7 +124,7 @@ class RepairedCopyTest(unittest.TestCase):
         self.assertEqual(res.status_code, 200, res.text[:300])
         self.assertGreater(float(res.headers["x-clean-gain"]), 1.3)
         with mock.patch.object(main, "LOCAL_MODE", True):
-            plain = TestClient(main.app).post("/api/audio/clean", data={"path": self.src, "start": "0", "end": "25", "denoise": "0.5", "level": "false"})
+            plain = TestClient(main.app).post("/api/audio/clean", data={"path": self.src, "start": "0", "end": "25", "denoise": "0.5", "level": "false", "denoiser": "basic"})
         self.assertEqual(float(plain.headers["x-clean-gain"]), 1.0)
 
 

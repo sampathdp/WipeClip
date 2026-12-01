@@ -268,7 +268,7 @@ class TrackCleanupTest(unittest.TestCase):
 
     def test_cleaned_copy_lines_up_and_is_quieter_between_clicks(self) -> None:
         out = os.path.join(self.dir.name, "clean.m4a")
-        asyncio.run(audio_clean.clean_audio(self.src, out, 0.0, 4.0, 0.6, False))
+        asyncio.run(audio_clean.clean_audio(self.src, out, 0.0, 4.0, 0.6, False, denoiser="basic"))
         before, after = audio_of(self.src), audio_of(out)
         self.assertAlmostEqual(len(after) / RATE, len(before) / RATE, delta=0.025)
         for t0, t1 in zip(clicks(before), clicks(after)):
@@ -279,7 +279,7 @@ class TrackCleanupTest(unittest.TestCase):
 
     def test_engine_accepts_an_audio_file(self) -> None:
         with mock.patch.object(main, "LOCAL_MODE", True):
-            res = TestClient(main.app).post("/api/audio/clean", data={"path": self.src, "start": "0", "end": "4", "denoise": "0.4", "level": "false"})
+            res = TestClient(main.app).post("/api/audio/clean", data={"path": self.src, "start": "0", "end": "4", "denoise": "0.4", "level": "false", "denoiser": "basic"})
         self.assertEqual(res.status_code, 200, res.text[:300])
         self.assertEqual(res.headers["content-type"], "audio/mp4")
 

@@ -456,6 +456,9 @@ export interface AudioCleanup {
   isolated?: boolean;
   /** The voice removed: only music and other sound kept (the separator). */
   voiceRemoved?: boolean;
+  /** The voice rebuilt by the restoration model (voice_enhance.py restore):
+   * noise and echo taken out with it. */
+  restored?: boolean;
   /** Linear gain the copy plays at: a repaired copy is scaled under full
    * scale, and this brings it back to the original's level. Absent = 1. */
   gain?: number;

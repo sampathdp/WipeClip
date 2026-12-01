@@ -28,9 +28,10 @@ test("every option is in a group, ids are unique, defaults are real options", ()
   assert.ok(!DEFAULT_CLEANUP.includes("stutters"), "a repeat can be deliberate: off by default");
   assert.ok(!DEFAULT_CLEANUP.includes("background"), "slow, and a download: off by default");
   assert.ok(!DEFAULT_CLEANUP.includes("echo"), "colors a dry recording a little: off by default");
+  assert.ok(!DEFAULT_CLEANUP.includes("restore"), "slow, and can change the voice: off by default");
   assert.deepEqual(
     CLEANUP_OPTIONS.filter((o) => o.engine).map((o) => o.id),
-    ["noise", "clipping", "mouth", "wind", "echo", "background"]
+    ["noise", "clipping", "mouth", "wind", "echo", "background", "restore"]
   );
 });
 

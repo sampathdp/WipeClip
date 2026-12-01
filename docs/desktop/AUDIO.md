@@ -75,7 +75,7 @@
 
 **Enhance voice** (one click), each part one undo step:
 1. The "Enhance voice" tone preset.
-2. Desktop app only: Medium noise reduction, unless the track already has a cleaned copy.
+2. Desktop app only: Strong noise reduction by the voice model (see Noise removal by a voice model, below), unless the track already has a cleaned copy.
 3. The mix's loudness measured again: -16 LUFS, or the target already chosen.
 
 The message says what was done, and if the noise reduction failed.
@@ -227,12 +227,13 @@ The message says what was done, and if the noise reduction failed.
 
 | Group | Option | What runs | Default |
 |---|---|---|---|
-| Clean the sound (desktop app) | Remove noise | `afftdn`, Medium | on |
+| Clean the sound (desktop app) | Remove noise | The voice model (`voice_enhance.py`), Strong; `afftdn` when it can't be downloaded | on |
 | | Fix clipping | `repair_clipping` | on |
 | | Remove mouth sounds | `adeclick` (new) | on |
 | | Remove wind noise | 120 Hz low cut, 4-pole, instead of the gentle 70 Hz one (new) | off |
 | | Remove echo (Light / Medium / Strong) | WPE + late reverb suppression (new, `dereverb.py`) | off |
 | | Remove background audio | The voice separator, voice kept (new) | off |
+| | Restore voice (AI) | The restoration model (`voice_enhance.restore`), instead of Remove noise and Remove echo (1 December 2026) | off |
 | Voice | Studio sound | The "Enhance voice" tone preset | on |
 | | Normalize | -16 LUFS (or the chosen target) | on |
 | | Remove breaths | Breaths turned down 18 dB (new, `breaths.ts`) | on |
@@ -332,6 +333,123 @@ The separator check was run here with the model downloaded to a scratch folder.
 - Backend: `backend/tests/test_cleanup_options.py` (5 tests).
 
 **Manual tests still required:** Clean up audio on a real recording with breaths, lip smacks and "aaa" sounds, in Sinhala and in English, in the desktop app. Listen to each change and export.
+
+## Noise removal by a voice model (1 December 2026)
+
+**Why:** "Remove noise" used ffmpeg's FFT denoiser (`afftdn`). It only subtracts a steady noise floor, and on real noise it barely did anything (below). It's replaced by a speech-enhancement model. An optional restoration model rebuilds the voice for the cleanest result.
+
+### Models compared
+
+All run on the CPU with onnxruntime and numpy (no PyTorch). All have licences that allow commercial use.
+
+| Model | Kind | Size | Licence | Result |
+|---|---|---|---|---|
+| MossFormer2_SE_48K (ClearerVoice-Studio), ONNX export | A mask on the input's own spectrum, 48 kHz | 277 MB | Apache-2.0 | **Chosen: Remove noise** |
+| Sidon v0.1, int8 ONNX export | Voice features predicted clean, then re-synthesized at 48 kHz | 300 MB | MIT | **Chosen: Restore voice (AI)** |
+| DPDFNet (8 blocks, 48 kHz) | Streaming, DeepFilterNet2-style | 15 MB | Apache-2.0 | Not finished: 0.84× real time on one thread, frame by frame |
+| DeepFilterNet3 | Streaming | 8 MB | MIT / Apache-2.0 | Reference only (its published outputs): the ONNX graph needs its whole front-end rebuilt |
+| `afftdn` (before) | A steady noise floor subtracted | — | — | Kept as the offline fallback |
+
+### Measured
+
+**Noise:** a multilingual evaluation set (Apache-2.0) of real noise recordings mixed with speech:
+- French, German and Spanish;
+- nine noise types: airport, car, office, pub, rain, restaurant, street, subway, train;
+- 0, 5 and 10 dB SNR.
+
+That's 81 clips of 20 s, scored at 16 kHz against the clean speech.
+
+| | PESQ (wb) | ESTOI | SI-SDR | DNSMOS SIG | BAK | OVRL |
+|---|---|---|---|---|---|---|
+| Noisy input | 1.26 | 0.640 | 0.2 dB | 2.05 | 1.68 | 1.57 |
+| `afftdn`, Medium (before) | 1.31 | 0.637 | -0.5 dB | 2.07 | 1.76 | 1.62 |
+| DeepFilterNet3 (reference) | 2.41 | 0.800 | 12.6 dB | 3.03 | 4.02 | 2.73 |
+| **Voice model**, no floor | **2.47** | **0.827** | 12.2 dB | 2.98 | 3.83 | 2.64 |
+| Clean speech | 4.64 | 1.000 | — | 3.23 | 3.99 | 2.90 |
+
+**Strengths** are floors on the mask: Light 14.5, Medium 23 and Strong 33 dB, as `afftdn`'s reduction was. At 5 dB SNR (27 clips):
+
+| | PESQ | ESTOI | BAK | OVRL |
+|---|---|---|---|---|
+| Medium | 2.37 | 0.821 | 3.30 | 2.56 |
+| **Strong** (the default now) | 2.53 | 0.839 | 3.58 | 2.61 |
+| No floor | 2.51 | 0.842 | 3.84 | 2.69 |
+
+Medium leaves audible noise. So Clean up audio, Enhance voice and a clip's Clean up audio now use Strong. Light and Medium stay in the Audio panel, for keeping some room tone.
+
+**Restoration** on 39 of those clips. It re-synthesizes the voice, so PESQ and SI-SDR (which compare waveforms) don't apply; the PESQ library also crashes on some of its outputs.
+
+| | ESTOI | DNSMOS SIG | BAK | OVRL |
+|---|---|---|---|---|
+| Noisy input | 0.632 | 2.09 | 1.68 | 1.58 |
+| Voice model | **0.817** | 2.99 | 3.78 | 2.63 |
+| **Restoration** | 0.750 | **3.38** | **4.04** | **3.08** |
+| Clean speech | 1.000 | 3.24 | 3.99 | 2.92 |
+
+**Echo:** the same clean speech in simulated rooms (0.4, 0.7 and 1.0 s), with noise at 10 dB (9 clips):
+
+| | ESTOI | SIG | BAK | OVRL |
+|---|---|---|---|---|
+| Input | 0.537 | 1.76 | 1.61 | 1.43 |
+| `afftdn` | 0.535 | 1.82 | 1.74 | 1.47 |
+| Voice model | 0.579 | 2.69 | 3.53 | 2.29 |
+| **Restoration** | **0.753** | **3.43** | **4.00** | **3.12** |
+
+What this means:
+- The restoration model rates above the clean recordings themselves on DNSMOS: it outputs studio-like speech.
+- Its lower ESTOI on noise means some sounds aren't rebuilt exactly. The voice can also sound slightly different (the export's own check: speaker similarity 0.79). So it's an option, not the default, and its hint says to compare with Original.
+- The voice model keeps the recording's own voice (it only turns parts of the spectrum down), so it's the default.
+
+**Timing:**
+- The voice model's copy lines up at lag 0.
+- The restored voice came back 7.5 ms late (39 clips: median 7.5 ms, std 1.3 ms), from the authors' 10 ms padding. That's taken off; two clips checked after the fix were within 3 ms (loudness envelopes). The test allows 3 ms.
+
+**Speed and memory** (i7-9750H, 6 threads, measured while other benchmarks ran, so upper bounds):
+
+| | Speed | Memory |
+|---|---|---|
+| Voice model | 0.33× real time alone, 0.58× under load (10 min: about 3–6 min) | About 1 GB (10 s windows) |
+| Restoration | 1.4–1.6× real time (10 min: about 15 min) | 1.7 GB peak (10 s windows; 2.9 GB at 20 s) |
+
+### How it runs
+
+`backend/app/pipeline/voice_enhance.py`:
+
+- **Voice model:**
+  - Kaldi fbank (60 bins, 40/8 ms Hamming frames) with deltas, in numpy. Checked against kaldi-native-fbank: within 1e-3 on log energies.
+  - The mask (961 bins) multiplies the STFT. It comes from the channels' mean and is applied to each channel, so stereo keeps its image.
+  - 10 s windows, cross-faded over 1 s.
+- **Restoration:**
+  - w2v-BERT 2.0's feature extractor in numpy, checked against transformers' `SeamlessM4TFeatureExtractor` (within 3e-6).
+  - 10 s windows with 1 s of context either side.
+  - Neighbouring windows are two different renditions of the voice. They're joined by a 10 ms cross-fade at the quietest moment within 0.5 s of the boundary, not blended (that would sound phasey).
+  - Mono out, the same on every channel.
+- **Downloads:** each model on first use (`speech.ensure_model`), pinned to a revision and checked against its sha256. `GET /api/audio/models` reports `denoiser` and `restorer` (ready, size). The Clean up dialog says when one will be downloaded.
+- **Order in the copy:** clipping repair → background removal → the voice model or restoration → echo removal (skipped with restoration) → the ffmpeg chain (mouth clicks, wind, high-pass; no `afftdn`) → scaled under full scale.
+- **No length limit:** on its own (without background or echo removal), either model reads and writes the file through memory maps.
+- **Loudness:** the staged path now honours `level` (a clip's Clean up audio asks for -16 LUFS). Before, `level` was ignored whenever repair, echo or background removal ran.
+- **Progress and cancel:** stages "denoise" and "restore" under the job id, like "separate" and "echo".
+- **Offline:** if the voice model can't be downloaded (`model_download`), the editor makes the copy again with `denoiser=basic` (`afftdn`) and says so. Restoration has no fallback; its error is shown.
+- **One heavy model at a time:** both take the engine's speech lock, with speech recognition, voice translation and the separator.
+
+### Tests
+
+`backend/tests/test_voice_enhance.py`, 12 tests:
+- **Plumbing, with stand-in models:** strength range; window joins (a mask of one gives the input back across 25 s, stereo, into a memmap); the floor; short and empty input; restoration windows join without gaps or steps; silence.
+- **Loudness** on the staged path.
+- **With the models downloaded** (skipped otherwise):
+  - noise out, at lag 0;
+  - the voice model beats `afftdn` by more than 3 dB;
+  - the restored copy lines up within 3 ms, with the hiss in pauses 15 dB lower, and echo removal skipped.
+
+Tests that check the FFT denoiser itself (`test_audio_clean`, `test_audio_mix`, `test_declip`) now ask for `denoiser=basic`. A pure tone isn't speech to the voice model.
+
+### Manual tests still required
+
+1. Remove noise and Restore voice on real recordings in French, German and Spanish: a laptop microphone in a café, a phone in the street, an echoey room. Compare Cleaned and Original, export, and check lip sync.
+2. First-use downloads on a slow connection, and cancel during a download.
+3. Offline first use: the basic noise reduction message.
+4. A 30-minute recording on a low-end laptop: time and memory.
 
 ## How preview and export stay the same
 
@@ -471,7 +589,7 @@ The desktop app bundles its engine, so it's consistent.
 
 ## Limitations
 
-- Noise reduction handles steady noise only. It doesn't separate voices, music or one-off sounds.
+- Noise reduction (the voice model) takes out noise behind the voice, steady or not. Other voices and music are only partly removed: Remove background audio is for those.
 - Noise reduction can't be cancelled once started.
 - Noise reduction needs the desktop app.
 - The loudness measurement leaves voice effects out.

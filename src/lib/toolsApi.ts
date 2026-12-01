@@ -420,8 +420,9 @@ export async function exportEditorProject(
 }
 
 /** Desktop app: a cleaned copy of a clip's sound for source seconds
- * `start`..`end` (background noise reduced, loudness evened out - see
- * backend/app/pipeline/audio_clean.py), as AAC. Runs on the local engine
+ * `start`..`end` (background noise taken out by the voice model, loudness
+ * evened out - see backend/app/pipeline/audio_clean.py and
+ * voice_enhance.py), as AAC. Runs on the local engine
  * only, free like the import check. */
 export async function cleanAudio(
   input: MediaInput,
@@ -439,9 +440,16 @@ export async function cleanAudio(
     isolate?: boolean;
     /** The opposite: everything but the voice (music and other sound). */
     removeVoice?: boolean;
+    /** How noise is taken out: "neural" (the voice model, downloaded on
+     * first use; the default) or "basic" (ffmpeg's FFT denoiser, steady
+     * noise only - the fallback when the model can't be downloaded). */
+    denoiser?: "neural" | "basic";
+    /** Rebuild the voice with the restoration model (downloaded on first
+     * use): noise and echo go with it, so `denoise` and `echo` are skipped. */
+    restore?: boolean;
   },
   signal?: AbortSignal,
-  /** The slow stages: "download" (the separator model), "separate", "echo". */
+  /** The slow stages: "download" (a model, first use only), "denoise", "restore", "separate", "echo". */
   onProgress?: (stage: CleanStage, value: number) => void
 ): Promise<{ blob: Blob; gain: number }> {
   const engine = await localEngine();
@@ -459,8 +467,11 @@ export async function cleanAudio(
   if (opts.echo) body.append("echo", String(Math.max(1, Math.min(3, Math.round(opts.echo)))));
   if (opts.isolate) body.append("isolate", "true");
   if (opts.removeVoice) body.append("remove_voice", "true");
+  const neural = opts.denoise > 0 && opts.denoiser !== "basic";
+  if (opts.denoise > 0) body.append("denoiser", neural ? "neural" : "basic");
+  if (opts.restore) body.append("restore", "true");
   // The slow stages report progress and can be cancelled under a job id.
-  const slow = !!(opts.echo || opts.isolate || opts.removeVoice);
+  const slow = !!(opts.echo || opts.isolate || opts.removeVoice || neural || opts.restore);
   const jobId = slow ? crypto.randomUUID() : null;
   if (jobId) body.append("job_id", jobId);
   const job = jobId ? `${engine.url}/api/jobs/${jobId}` : null;
@@ -472,7 +483,7 @@ export async function cleanAudio(
           void fetch(job, { headers: engineHeaders(engine) })
             .then((r) => (r.ok ? r.json() : null))
             .then((p: { phase: string; progress: number | null } | null) => {
-              if (p && ["download", "separate", "echo"].includes(p.phase)) onProgress(p.phase as CleanStage, p.progress ?? 0);
+              if (p && (CLEAN_STAGES as readonly string[]).includes(p.phase)) onProgress(p.phase as CleanStage, p.progress ?? 0);
             })
             .catch(() => {});
         }, 700)
@@ -491,15 +502,40 @@ export async function cleanAudio(
   }
 }
 
-export type CleanStage = "download" | "separate" | "echo";
+export const CLEAN_STAGES = ["download", "denoise", "restore", "separate", "echo"] as const;
+export type CleanStage = (typeof CLEAN_STAGES)[number];
 
-/** Desktop app: whether the voice separation model (background removal)
- * is on this machine yet, and its download size. null without the engine. */
-export async function engineAudioModels(): Promise<{ separator: { ready: boolean; sizeMb: number } } | null> {
+/** Desktop app: a file's sound for source seconds `start`..`end`, as an
+ * AAC .m4a blob to save ("Download audio" on an audio track). Local engine
+ * only. */
+export async function extractAudioFile(input: MediaInput, start: number, end: number, signal?: AbortSignal): Promise<Blob> {
+  const engine = await localEngine();
+  if (!engine) throw new ApiError("Saving audio runs on this computer and needs the WipeClip desktop app's engine.", "engine_required");
+  const body = new FormData();
+  if (isDisk(input)) body.append("path", input.path);
+  else body.append("file", input);
+  body.append("start", start.toFixed(3));
+  body.append("end", end.toFixed(3));
+  const res = await fetch(`${engine.url}/api/audio/extract`, { method: "POST", body, headers: engineHeaders(engine), signal });
+  if (!res.ok) await throwApiError(res, "This audio couldn't be saved.");
+  return res.blob();
+}
+
+/** Desktop app: whether the models Clean up audio downloads on first use
+ * are on this machine yet, and their download sizes: the voice separation
+ * model (background removal) and the voice model (noise removal; absent
+ * from an older engine). null without the engine. */
+export async function engineAudioModels(): Promise<EngineAudioModels | null> {
   const engine = await optionalEngine().catch(() => null);
   if (!engine) return null;
   const res = await fetch(`${engine.url}/api/audio/models`, { headers: engineHeaders(engine) }).catch(() => null);
-  return res?.ok ? ((await res.json()) as { separator: { ready: boolean; sizeMb: number } }) : null;
+  return res?.ok ? ((await res.json()) as EngineAudioModels) : null;
+}
+
+export interface EngineAudioModels {
+  separator: { ready: boolean; sizeMb: number };
+  denoiser?: { ready: boolean; sizeMb: number };
+  restorer?: { ready: boolean; sizeMb: number };
 }
 
 /** The engine's NVIDIA graphics card support (speech.py gpu_status). */

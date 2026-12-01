@@ -19,6 +19,7 @@ export type CleanupOption =
   | "wind"
   | "echo"
   | "background"
+  | "restore"
   | "studio"
   | "normalize"
   | "breaths"
@@ -37,7 +38,13 @@ export interface CleanupOptionDef {
 }
 
 export const CLEANUP_OPTIONS: CleanupOptionDef[] = [
-  { id: "noise", label: "Remove noise", hint: "Steady background noise: fans, hum, hiss, room tone.", group: "sound", engine: true },
+  {
+    id: "noise",
+    label: "Remove noise",
+    hint: "Background noise behind the voice: fans, hum, hiss, traffic, chatter, keyboards, rain. A voice model on this computer keeps the voice and takes the rest out.",
+    group: "sound",
+    engine: true,
+  },
   { id: "clipping", label: "Fix clipping", hint: "Rebuilds peaks flattened when the recording was too loud.", group: "sound", engine: true },
   { id: "mouth", label: "Remove mouth sounds", hint: "Clicks and lip smacks.", group: "sound", engine: true },
   { id: "wind", label: "Remove wind noise", hint: "Wind and low rumble (also thins a very deep voice a little).", group: "sound", engine: true },
@@ -52,6 +59,13 @@ export const CLEANUP_OPTIONS: CleanupOptionDef[] = [
     id: "background",
     label: "Remove background audio",
     hint: "Keeps only the voice: music, TV, traffic and other sounds behind it are taken out. Slow: about 1.5 times the track's length.",
+    group: "sound",
+    engine: true,
+  },
+  {
+    id: "restore",
+    label: "Restore voice (AI)",
+    hint: "Rebuilds the voice as if recorded in a quiet studio: noise, echo and a muffled or thin microphone fixed together (it replaces Remove noise and Remove echo). Slower, about 1.5 times the track's length, and the voice can sound slightly different: compare with Original after.",
     group: "sound",
     engine: true,
   },

@@ -1,5 +1,8 @@
 """Clean up audio (app/pipeline/audio_clean.py, /api/audio/clean) on a real
 signal: steady noise under a speech-like tone, with a noise-only stretch.
+This is the FFT denoiser (`denoiser="basic"`, the offline fallback): a pure
+tone isn't speech to the voice model, which tests/test_voice_enhance.py
+checks on speech.
 
 Run from the backend folder:  python -m unittest tests.test_audio_clean
 """
@@ -77,7 +80,7 @@ class AudioCleanTest(unittest.TestCase):
     def test_reduces_noise_and_levels_loudness(self) -> None:
         out = os.path.join(self.dir.name, "clean.m4a")
         with open(out, "wb") as f:
-            f.write(self.clean(denoise="1", level="true"))
+            f.write(self.clean(denoise="1", level="true", denoiser="basic"))
         def snr(p: str) -> float:
             return rms(samples(p, 2.0, 2.0)) / rms(samples(p, 0.3, 0.6))
 

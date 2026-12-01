@@ -119,7 +119,7 @@ from app.config import (
     RESOLUTION_HEIGHTS,
     SHARPEN_AMOUNT_PRESETS,
 )
-from app.pipeline import activity, audio_clean, dub, encoders, fetch, gameplay, io_utils, matte, moderation, proxy, recognize, scenes, speech, track, tts
+from app.pipeline import activity, audio_clean, dub, encoders, fetch, gameplay, io_utils, matte, moderation, proxy, recognize, scenes, speech, track, tts, voice_enhance
 from app.pipeline import editor as editor_pipeline
 from app.pipeline import video as video_pipeline
 from app.queue import get_queue
@@ -449,6 +449,8 @@ async def api_audio_clean(
     echo: int = Form(0, ge=0, le=3),
     isolate: bool = Form(False),
     remove_voice: bool = Form(False),
+    denoiser: str = Form("neural", pattern="^(neural|basic)$"),
+    restore: bool = Form(False),
     job_id: Optional[str] = Form(None),
 ):
     """Desktop engine only: a cleaned copy of a clip's or an audio track's
@@ -459,10 +461,15 @@ async def api_audio_clean(
     the import check: it runs on the user's own machine. The cloud backend
     refuses it; the recording never leaves the device.
 
-    `echo` (1-3) reduces reverb, `isolate` keeps only the voice (downloads
-    the separator model first if needed), `remove_voice` keeps everything
-    but the voice (music and sound). Those are slow: progress and
-    cancel under `job_id`, phase "download", "separate" or "echo".
+    `denoise` > 0 takes the noise out with the voice model
+    (app/pipeline/voice_enhance.py, downloaded first if needed), or with
+    ffmpeg's FFT denoiser when `denoiser` is "basic". `echo` (1-3) reduces
+    reverb, `isolate` keeps only the voice (downloads the separator model
+    first if needed), `remove_voice` keeps everything but the voice (music
+    and sound). `restore` rebuilds the voice with the restoration model
+    (voice_enhance.restore, downloaded first if needed), which takes out
+    noise and echo itself. Those are slow: progress and cancel under
+    `job_id`, phase "download", "denoise", "restore", "separate" or "echo".
     """
     if not LOCAL_MODE:
         raise HTTPException(status_code=404, detail="Not available here.")
@@ -474,7 +481,8 @@ async def api_audio_clean(
         in_path = await _receive_video(file, None, tmp, path=path, suffixes=_VIDEO_SUFFIXES | _AUDIO_SUFFIXES)
         out_path = os.path.join(tmp, "clean.m4a")
         separate = isolate or remove_voice
-        job = progress.start(job_id) if (echo or separate) else None
+        neural = denoise > 0 and denoiser == "neural"
+        job = progress.start(job_id) if (echo or separate or neural or restore) else None
 
         def report(stage: str, value: float) -> None:
             if job:
@@ -482,13 +490,14 @@ async def api_audio_clean(
                 job.phase, job.done, job.total = stage, value, 1.0
 
         try:
-            if separate:
-                # The separator shares the machine with speech recognition
-                # and voice translation: one heavy model at a time.
+            if separate or neural or restore:
+                # The separator and the voice model share the machine with
+                # speech recognition and voice translation: one heavy model
+                # at a time.
                 async with _speech_lock:
-                    gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice)
+                    gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice, denoiser, restore)
             else:
-                gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice)
+                gain = await audio_clean.clean_audio(in_path, out_path, start, end, denoise, level, repair, wind, mouth, echo, isolate, report, remove_voice, denoiser, restore)
         except progress.Cancelled as exc:
             raise HTTPException(status_code=409, detail={"code": "cancelled", "message": "Cleaning up was cancelled."}) from exc
         except audio_clean.TooLong as exc:
@@ -500,7 +509,7 @@ async def api_audio_clean(
             traceback.print_exc()
             raise HTTPException(
                 status_code=502,
-                detail={"code": "model_download", "message": "The voice separation model couldn't be downloaded. Check your connection and try again."},
+                detail={"code": "model_download", "message": "The voice model couldn't be downloaded. Check your connection and try again."},
             ) from exc
         except RuntimeError as exc:
             traceback.print_exc()
@@ -515,6 +524,44 @@ async def api_audio_clean(
         # plays it this much louder (AudioCleanup.gain).
         res.headers["X-Clean-Gain"] = f"{gain:.6f}"
         return res
+
+
+@app.post("/api/audio/extract")
+async def api_audio_extract(
+    file: Optional[UploadFile] = File(None),
+    path: Optional[str] = Form(None),
+    start: float = Form(0.0, ge=0),
+    end: float = Form(..., gt=0),
+):
+    """Desktop engine only: the sound of a file (a video or an audio track)
+    for source seconds `start`..`end`, as an AAC .m4a file the user can
+    save - "Download audio" on an audio track. Plain copy of the sound, no
+    processing; free like the other local audio tools."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not available here.")
+    if end <= start:
+        raise HTTPException(status_code=400, detail="Invalid range")
+    with tempfile.TemporaryDirectory() as tmp:
+        in_path = await _receive_video(file, None, tmp, path=path, suffixes=_VIDEO_SUFFIXES | _AUDIO_SUFFIXES)
+        out_path = os.path.join(tmp, "audio.m4a")
+        try:
+            await video_pipeline._run_ffmpeg(
+                [
+                    "-y",
+                    "-ss", f"{start:.3f}",
+                    "-i", in_path,
+                    "-t", f"{end - start:.3f}",
+                    "-map", "0:a:0",
+                    "-vn", "-sn", "-dn",
+                    "-c:a", "aac", "-b:a", "192k",
+                    "-movflags", "+faststart",
+                    out_path,
+                ]
+            )
+        except RuntimeError as exc:
+            traceback.print_exc()
+            raise HTTPException(status_code=400, detail="This audio couldn't be saved. The file may have no sound, or a format that can't be read.") from exc
+        return _stream_result(out_path, "audio/mp4")
 
 
 _DECODE_RATES = {8000, 16000, 22050, 24000, 44100, 48000}
@@ -736,11 +783,17 @@ MAX_DUB_SECONDS = 30 * 60
 
 @app.get("/api/audio/models")
 def api_audio_models() -> dict:
-    """Desktop engine only: whether the voice separation model that
-    background removal uses is on this machine, and its download size."""
+    """Desktop engine only: whether the models Clean up audio downloads on
+    first use are on this machine, and their download sizes: the voice
+    separation model (background removal), the voice model (noise removal)
+    and the restoration model (voice restore; app/pipeline/voice_enhance.py)."""
     if not LOCAL_MODE:
         raise HTTPException(status_code=404, detail="Not available here.")
-    return {"separator": {"ready": speech.is_ready(dub.SEPARATOR), "sizeMb": dub.SEPARATOR.size_mb}}
+    return {
+        "separator": {"ready": speech.is_ready(dub.SEPARATOR), "sizeMb": dub.SEPARATOR.size_mb},
+        "denoiser": {"ready": speech.is_ready(voice_enhance.DENOISER), "sizeMb": voice_enhance.DENOISER.size_mb},
+        "restorer": {"ready": speech.is_ready(voice_enhance.RESTORER), "sizeMb": voice_enhance.RESTORER.size_mb},
+    }
 
 
 @app.get("/api/dub/models")

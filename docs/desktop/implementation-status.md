@@ -179,7 +179,7 @@ Details: [AUDIO.md](AUDIO.md).
 
 **Known limitations.**
 
-- Noise reduction: steady noise only, desktop only, can't be cancelled while running.
+- Noise reduction: desktop only. It runs a voice model (downloaded once, 277 MB) and can be cancelled; offline on first use it falls back to the FFT denoiser (steady noise only). Restore voice (AI) is slower (about 1.5× real time) and can change the voice slightly. See AUDIO.md, "Noise removal by a voice model".
 - Loudness reads up to about 1.5 LU low on broadband or wide-stereo content (voice within 0.1 LU).
 - The preview limiter has no look-ahead.
 - Webcam layouts clear the layer's keyframes.

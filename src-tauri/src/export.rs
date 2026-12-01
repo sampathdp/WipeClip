@@ -44,12 +44,14 @@ struct SaveKind {
 const VIDEO: SaveKind = SaveKind { title: "Save exported video", filter: "MP4 video", ext: "mp4", fallback: "wipeclip-export" };
 const PROJECT: SaveKind = SaveKind { title: "Save project file", filter: "WipeClip project", ext: "wipeclip", fallback: "project" };
 const IMAGE: SaveKind = SaveKind { title: "Save image", filter: "PNG image", ext: "png", fallback: "image" };
+const AUDIO: SaveKind = SaveKind { title: "Save audio", filter: "M4A audio", ext: "m4a", fallback: "audio" };
 
 fn save_kind(kind: Option<&str>) -> Result<&'static SaveKind, String> {
     match kind.unwrap_or("video") {
         "video" => Ok(&VIDEO),
         "project" => Ok(&PROJECT),
         "image" => Ok(&IMAGE),
+        "audio" => Ok(&AUDIO),
         _ => Err("Unknown file kind.".into()),
     }
 }

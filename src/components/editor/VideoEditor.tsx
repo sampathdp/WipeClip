@@ -113,10 +113,12 @@ import {
   type DubModels,
   type DubVoice,
   engineAudioModels,
+  type EngineAudioModels,
   engineDubModels,
   engineMatte,
   engineProxy,
   enginePeaks,
+  extractAudioFile,
   ModelNeededError,
   probeVideo,
 } from "@/lib/toolsApi";
@@ -190,7 +192,7 @@ import {
 import { ANALYSIS_RATE } from "@/lib/editor/audioAnalysis";
 import { renderProgramMix } from "@/lib/editor/programMix";
 import { LOUDNESS_TARGETS, measureLoudness, normalizationGain } from "@/lib/editor/loudness";
-import { liveSolo, masterOf, mixKey, smoothCutsOn, toggleSolo, withCleanup } from "@/lib/editor/mix";
+import { liveSolo, masterOf, mixKey, playedSourceId, smoothCutsOn, toggleSolo, withCleanup } from "@/lib/editor/mix";
 import { applyCamLayout, placeWebcam, relayoutWebcams, screenAspectOf, screenForLayout } from "@/lib/editor/webcamLayout";
 import MixerPanel from "./MixerPanel";
 import { saveTextFile } from "@/lib/platform";
@@ -325,6 +327,14 @@ const MAX_AUDIO_BYTES = 50 * 1024 * 1024;
 const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 const EMPTY: Project = { clips: [], overlays: [], audio: [], effects: [], canvas: DEFAULT_CANVAS };
 const RATES = [0.5, 1, 1.5, 2];
+/** Clean up audio's slow engine stages, as the busy message says them. */
+const CLEAN_STAGE_LABEL: Record<CleanStage, string> = {
+  download: "Downloading the voice model (first time only)",
+  denoise: "Removing background noise",
+  restore: "Restoring the voice",
+  separate: "Removing background audio",
+  echo: "Removing echo",
+};
 
 type Tool =
   | "text"
@@ -2746,9 +2756,36 @@ export default function VideoEditor({
       // independently editable track - same sound, nothing doubled.
       apply((p) => ({ ...updateClip(p, clipId, { volume: 0 }), audio: [...p.audio, clip] }));
       setSelection({ kind: "audio", id: clip.id });
-      say("Audio extracted to its own track.");
+      say(IS_DESKTOP ? "Audio extracted to its own track. Use Download audio in its panel to save it as a file." : "Audio extracted to its own track.");
     },
     [lay, apply, say]
+  );
+
+  /** Desktop: saves an audio track's sound (the part on the timeline, from
+   * its cleaned copy when that's what plays) as an .m4a where the user
+   * picks - e.g. after Detach audio. Volume, fades and effects aren't
+   * applied: it's the sound itself. */
+  const downloadTrackAudio = useCallback(
+    async (audioId: string) => {
+      const a = project.audio.find((x) => x.id === audioId);
+      const src = a && sources[playedSourceId(a, sources)];
+      if (!a || !src) return;
+      setPlaying(false);
+      setBusy("Preparing audio…");
+      try {
+        const blob = await extractAudioFile(sourceInput(src), a.offset, a.offset + a.duration);
+        setBusy(null);
+        const base = (a.label || sourceName(sources[a.sourceId] ?? src).replace(/\.[^.]+$/, "") || "audio").trim();
+        const res = await saveExportFile(blob, `${base}.m4a`, "audio");
+        if (res.status === "saved") say("Audio saved.");
+      } catch (e) {
+        console.error("[editor] audio download failed", e);
+        say(e instanceof Error && e.message ? e.message : "This audio couldn't be saved.");
+      } finally {
+        setBusy(null);
+      }
+    },
+    [project.audio, sources, say]
   );
 
   /** Desktop: the clip's sound, cleaned up on the local engine (noise
@@ -2771,7 +2808,15 @@ export default function VideoEditor({
       setPlaying(false);
       setBusy("Cleaning up audio…");
       try {
-        const { blob } = await cleanAudio(sourceInput(src), laid.clip.start, laid.clip.end, { denoise: 0.6, level: true });
+        const input = sourceInput(src);
+        const onProgress = (stage: CleanStage, v: number) => setBusy(`${CLEAN_STAGE_LABEL[stage]}… ${Math.round(v * 100)}%`);
+        const { blob } = await cleanAudio(input, laid.clip.start, laid.clip.end, { denoise: 0.8, level: true }, undefined, onProgress).catch((e: unknown) => {
+          // Offline on first use: the FFT denoiser instead of the voice model.
+          if (e instanceof ApiError && e.code === "model_download") {
+            return cleanAudio(input, laid.clip.start, laid.clip.end, { denoise: 0.6, level: true, denoiser: "basic" }, undefined, onProgress);
+          }
+          throw e;
+        });
         const file = new File([blob], `clean-${sourceName(src).replace(/.[^.]+$/, "")}.m4a`, { type: "audio/mp4" });
         const cleaned: MediaSource = {
           id: newId("snd"),
@@ -2825,6 +2870,7 @@ export default function VideoEditor({
         echo?: number;
         isolate?: boolean;
         removeVoice?: boolean;
+        restore?: boolean;
       } = {},
       run: {
         signal?: AbortSignal;
@@ -2837,8 +2883,22 @@ export default function VideoEditor({
       const duration = src.duration > 0 ? src.duration : a.offset + a.duration;
       setPlaying(false);
       setCleaningTrack(audioId);
+      // Noise removal runs the voice model now, so it reports progress too.
+      const ownBusy = !run.onProgress;
+      const onProgress = run.onProgress ?? ((stage: CleanStage, v: number) => setBusy(`${CLEAN_STAGE_LABEL[stage]}… ${Math.round(v * 100)}%`));
+      let basic = false;
       try {
-        const { blob, gain } = await cleanAudio(sourceInput(src), 0, duration, { denoise: strength, level: false, repair, ...extra }, run.signal, run.onProgress);
+        const input = sourceInput(src);
+        const opts = { denoise: strength, level: false, repair, ...extra };
+        const { blob, gain } = await cleanAudio(input, 0, duration, opts, run.signal, onProgress).catch((e: unknown) => {
+          // Offline on first use: the voice model can't be downloaded. The
+          // FFT denoiser still takes out steady noise; the message says so.
+          if (strength > 0 && !extra.restore && e instanceof ApiError && e.code === "model_download") {
+            basic = true;
+            return cleanAudio(input, 0, duration, { ...opts, denoiser: "basic" }, run.signal, onProgress);
+          }
+          throw e;
+        });
         const file = new File([blob], `clean-${sourceName(src).replace(/.[^.]+$/, "")}.m4a`, { type: "audio/mp4" });
         const cleaned: MediaSource = {
           id: newId("snd"),
@@ -2855,16 +2915,18 @@ export default function VideoEditor({
         const parts = project.audio.filter((x) => x.sourceId === a.sourceId).length;
         apply((p) => ({ ...p, audio: p.audio.map((x) => (x.sourceId === a.sourceId ? withCleanup(x, cleaned.id, strength, { ...(repair ? { repairGain: gain } : { gain }), ...extra }) : x)) }));
         const what = [
-          strength > 0 && "background noise reduced",
+          strength > 0 && !extra.restore && "background noise reduced",
           repair && "distortion repaired",
           extra.mouth && "mouth clicks removed",
           extra.wind && "wind and rumble cut",
           extra.echo && "echo reduced",
           extra.isolate && "background removed",
           extra.removeVoice && "voice removed",
+          extra.restore && "voice restored (noise and echo removed)",
         ].filter(Boolean) as string[];
         const sentence = what.length ? what.join(", ").replace(/^./, (c) => c.toUpperCase()) : "Cleaned";
-        say(`${sentence}${parts > 1 ? ` on all ${parts} parts of this track` : ""}. Switch to Original in the panel to compare; undo removes it.`);
+        const fallback = basic ? " The voice model couldn't be downloaded, so the basic noise reduction was used: connect and run it again for the full cleanup." : "";
+        say(`${sentence}${parts > 1 ? ` on all ${parts} parts of this track` : ""}. Switch to Original in the panel to compare; undo removes it.${fallback}`);
         return true;
       } catch (e) {
         if ((e as Error)?.name === "AbortError") {
@@ -2876,6 +2938,7 @@ export default function VideoEditor({
         return false;
       } finally {
         setCleaningTrack(null);
+        if (ownBusy) setBusy(null);
       }
     },
     [project.audio, sources, apply, say, addSource]
@@ -3188,11 +3251,7 @@ export default function VideoEditor({
       const duration = src.duration > 0 ? src.duration : a.offset + a.duration;
       setPlaying(false);
       setCleaningTrack(audioId);
-      const STAGE: Record<CleanStage, string> = {
-        download: "Downloading the voice separation model",
-        separate: "Separating voice and music",
-        echo: "Removing echo",
-      };
+      const STAGE: Record<CleanStage, string> = { ...CLEAN_STAGE_LABEL, separate: "Separating voice and music" };
       const onProgress = (stage: CleanStage, v: number) => setBusy(`${STAGE[stage]}… ${Math.round(v * 100)}%`);
       setBusy("Separating voice and music…");
       try {
@@ -3374,7 +3433,7 @@ export default function VideoEditor({
         // null: not tried (browser version, or already cleaned).
         // With the clipping repair: it only redraws flattened peaks (a clean
         // recording comes out the same), so it costs nothing to include.
-        const denoised = IS_DESKTOP && !a.clean ? await cleanTrack(audioId, 0.5, true) : null;
+        const denoised = IS_DESKTOP && !a.clean ? await cleanTrack(audioId, 0.8, true) : null;
         const current = masterOf(project).loudness;
         setMeasureNext({ target: current === "off" ? "voice" : current, denoised });
       } finally {
@@ -3738,11 +3797,11 @@ export default function VideoEditor({
   const [cleanupStage, setCleanupStage] = useState<{ stage: "edit" | "measure"; job: CleanupJob } | null>(null);
   const cleanupVoices = useMemo(() => voiceTracks(project.audio, sources), [project.audio, sources]);
   const cleanupCtrl = useRef<AbortController | null>(null);
-  const [separatorModel, setSeparatorModel] = useState<{ ready: boolean; sizeMb: number } | null>(null);
+  const [cleanupModels, setCleanupModels] = useState<EngineAudioModels | null>(null);
   useEffect(() => {
     if (!cleanupOpen || !IS_DESKTOP) return;
     let live = true;
-    void engineAudioModels().then((m) => live && setSeparatorModel(m?.separator ?? null));
+    void engineAudioModels().then((m) => live && setCleanupModels(m));
     return () => {
       live = false;
     };
@@ -3800,18 +3859,23 @@ export default function VideoEditor({
       // One copy per file (a microphone split by cuts is one file).
       const files = [...new Map(cleanupVoices.map((a) => [a.sourceId, a])).values()];
       const engineFix =
-        IS_DESKTOP && ["noise", "clipping", "mouth", "wind", "echo", "background"].some((k) => chosen.has(k as CleanupOption));
+        IS_DESKTOP && ["noise", "clipping", "mouth", "wind", "echo", "background", "restore"].some((k) => chosen.has(k as CleanupOption));
       if (engineFix) {
-        const STAGE: Record<CleanStage, string> = { download: "Downloading the voice separation model", separate: "Removing background audio", echo: "Removing echo" };
         for (const [i, a] of files.entries()) {
           const of = files.length > 1 ? ` (${i + 1} of ${files.length})` : "";
           setCleanupBusy(`Cleaning the sound${of}…`);
           const ok = await cleanTrack(
             a.id,
-            chosen.has("noise") ? 0.5 : 0,
+            chosen.has("noise") ? 0.8 : 0,
             chosen.has("clipping"),
-            { wind: chosen.has("wind"), mouth: chosen.has("mouth"), echo: chosen.has("echo") ? echo : 0, isolate: chosen.has("background") },
-            { signal: ctrl.signal, onProgress: (stage, v) => setCleanupBusy(`${STAGE[stage]}${of}… ${Math.round(v * 100)}%`) }
+            {
+              wind: chosen.has("wind"),
+              mouth: chosen.has("mouth"),
+              echo: chosen.has("echo") && !chosen.has("restore") ? echo : 0,
+              isolate: chosen.has("background"),
+              restore: chosen.has("restore"),
+            },
+            { signal: ctrl.signal, onProgress: (stage, v) => setCleanupBusy(`${CLEAN_STAGE_LABEL[stage]}${of}… ${Math.round(v * 100)}%`) }
           );
           if (!ok || ctrl.signal.aborted) {
             setCleanupBusy(null);
@@ -5561,7 +5625,7 @@ export default function VideoEditor({
         clip={selectedAudio}
         soloed={solo.has(selectedAudio.id)}
         onSolo={() => onSolo(selectedAudio.id)}
-        onCleanup={IS_DESKTOP ? (strength, repair) => void cleanTrack(selectedAudio.id, strength, repair) : undefined}
+        onCleanup={IS_DESKTOP ? (strength, repair, restore) => void cleanTrack(selectedAudio.id, strength, repair, restore ? { restore: true } : {}) : undefined}
         onStems={
           IS_DESKTOP
             ? (mode) =>
@@ -5571,6 +5635,7 @@ export default function VideoEditor({
             : undefined
         }
         cleaning={cleaningTrack === selectedAudio.id}
+        onDownload={IS_DESKTOP ? () => void downloadTrackAudio(selectedAudio.id) : undefined}
         sourceDuration={sources[selectedAudio.sourceId]?.duration ?? selectedAudio.offset + selectedAudio.duration}
         total={lay.total}
         onChange={(patch) => {
@@ -6110,7 +6175,7 @@ export default function VideoEditor({
           engine={IS_DESKTOP}
           hasTranscript={!!project.transcript && transcriptCurrent(project.transcript, lay)}
           busy={cleanupBusy}
-          separator={separatorModel}
+          models={cleanupModels}
           onCancel={cancelCleanup}
           onRun={(chosen, echo) => void runCleanup(chosen, echo)}
           onClose={() => setCleanupOpen(false)}

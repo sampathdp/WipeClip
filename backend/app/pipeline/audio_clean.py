@@ -1,6 +1,12 @@
-"""Audio cleanup for the desktop editor's "Clean up audio": reduces steady
-background noise (fan, hum, hiss) and evens out the loudness of a range of
-a clip's sound, as a new audio file the editor puts on its own track.
+"""Audio cleanup for the desktop editor's "Clean up audio": takes background
+noise out of the voice and evens out the loudness of a range of a clip's
+sound, as a new audio file the editor puts on its own track.
+
+Noise is taken out by a speech-enhancement model (voice_enhance.py,
+downloaded on first use): it handles changing noise (traffic, chatter,
+keyboards, rain) as well as steady noise. `denoiser="basic"` keeps the
+older FFT denoiser below, for steady noise, when the model can't be
+downloaded.
 
 ffmpeg's FFT denoiser (`afftdn`) needs the noise floor it should remove;
 its own noise tracking barely reduces anything (measured), so the floor is
@@ -61,10 +67,11 @@ def noise_floor_db(samples: np.ndarray) -> float:
     return max(-80.0, min(-20.0, 20 * math.log10(max(floor, 1e-6))))
 
 
-def _loudness(in_path: str, filters: str) -> tuple[float, float] | None:
-    """Integrated loudness (LUFS) and true peak (dBTP) after `filters`."""
+def _loudness(in_path: str, filters: str, input_args: tuple[str, ...] = ()) -> tuple[float, float] | None:
+    """Integrated loudness (LUFS) and true peak (dBTP) after `filters`
+    (`input_args`: how to read `in_path`, for raw samples)."""
     err = subprocess.run(
-        [get_ffmpeg_path(), "-hide_banner", "-nostats", "-i", in_path, "-af", f"{filters},ebur128=peak=true", "-f", "null", "-"],
+        [get_ffmpeg_path(), "-hide_banner", "-nostats", *input_args, "-i", in_path, "-af", f"{filters},ebur128=peak=true", "-f", "null", "-"],
         capture_output=True, text=True, encoding="utf-8", errors="replace",
     ).stderr
     i = re.findall(r"I:\s+(-?[\d.]+) LUFS", err)
@@ -281,18 +288,28 @@ async def clean_audio(
     isolate: bool = False,
     report: Optional[Report] = None,
     remove_voice: bool = False,
+    denoiser: str = "neural",
+    restore: bool = False,
 ) -> float:
     """Writes the cleaned copy; returns the gain to play it at (above 1 when
-    it had to be scaled down to fit under full scale). `echo`: 0 off, 1-3
-    reverb reduction strength (dereverb.py). `isolate`: keep only the voice
-    (the separator model, downloaded on first use); `remove_voice`: the
-    opposite, everything but the voice (music, sound). `report(stage, 0..1)`
-    gets the slow stages ("download", "separate", "echo") and may raise to
-    cancel."""
+    it had to be scaled down to fit under full scale). `denoise` 0..1: noise
+    reduction strength, by the voice model (voice_enhance.py, downloaded on
+    first use) or, with `denoiser="basic"`, ffmpeg's FFT denoiser. `echo`:
+    0 off, 1-3 reverb reduction strength (dereverb.py). `isolate`: keep only
+    the voice (the separator model, downloaded on first use);
+    `remove_voice`: the opposite, everything but the voice (music, sound).
+    `restore`: the voice rebuilt by the restoration model (voice_enhance
+    .restore, downloaded on first use), which takes out noise and echo
+    itself, so `denoise` and `echo` are skipped with it.
+    `report(stage, 0..1)` gets the slow stages ("download", "denoise",
+    "restore", "separate", "echo") and may raise to cancel."""
     dur = max(0.05, end - start)
-    if repair or echo or isolate or remove_voice:
+    if restore:
+        denoise, echo = 0.0, 0
+    neural = denoise > 0 and denoiser != "basic"
+    if repair or echo or isolate or remove_voice or neural or restore:
         return await _clean_staged(
-            in_path, out_path, start, dur, denoise, repair, wind, mouth, echo, isolate, report or (lambda s, v: None), remove_voice
+            in_path, out_path, start, dur, denoise, repair, wind, mouth, echo, isolate, report or (lambda s, v: None), remove_voice, neural, level, restore
         )
     floor = None
     if denoise > 0:
@@ -375,11 +392,20 @@ async def _clean_staged(
     isolate: bool,
     report: Report,
     remove_voice: bool = False,
+    neural: bool = False,
+    level: bool = False,
+    restore: bool = False,
 ) -> float:
     """On the samples, in order: clipping repaired (on the original), the
-    voice kept (the separator), the reverb reduced (WPE). Then the usual
-    cleanup chain, scaled under full scale; returns the make-up gain."""
+    voice kept (the separator), the noise taken out (the voice model, when
+    `neural`) or the voice rebuilt (the restoration model, when `restore`),
+    the reverb reduced (WPE). Then the usual cleanup chain
+    (without the FFT denoiser when `neural`), scaled under full scale;
+    returns the make-up gain. With `level`, the copy is brought to
+    TARGET_LUFS instead (under the true-peak ceiling) and plays at 1."""
     from app.pipeline import dereverb as dr
+    from app.pipeline import speech
+    from app.pipeline import voice_enhance as ve
     from app.pipeline.editor import probe_audio_mono
 
     channels = 1 if probe_audio_mono(in_path) else 2
@@ -393,6 +419,30 @@ async def _clean_staged(
             repair_to_raw(in_path, raw, start, dur, channels)
         else:
             _decode_to_raw(in_path, raw, start, dur, channels)
+        if os.path.getsize(raw) == 0:
+            raise RuntimeError("no sound")
+        # After decoding: a file without sound fails before a download.
+        if neural:
+            speech.ensure_model(ve.DENOISER, lambda stage, v: report("download", v))
+        if restore:
+            speech.ensure_model(ve.RESTORER, lambda stage, v: report("download", v))
+        model = None
+        if restore:
+            model = lambda x, out=None: ve.restore(x, lambda v: report("restore", v), out=out)  # noqa: E731
+        elif neural:
+            model = lambda x, out=None: ve.denoise(x, denoise, lambda v: report("denoise", v), out=out)  # noqa: E731
+        if model and not (separate or echo):
+            # On its own the model streams through the file: no length limit.
+            src = np.memmap(raw, np.float32, mode="r").reshape(-1, channels)
+            if len(src) == 0:
+                raise RuntimeError("no sound")
+            dst = np.memmap(raw + ".nr", np.float32, mode="w+", shape=src.shape)
+            try:
+                model(src, out=dst)
+                dst.flush()
+            finally:
+                del src, dst
+            os.replace(raw + ".nr", raw)
         if separate or echo:
             x = np.fromfile(raw, np.float32).reshape(-1, channels)
             if len(x) == 0:
@@ -400,6 +450,8 @@ async def _clean_staged(
             if separate:
                 voice = _isolate_voice(x, report)
                 x = x - voice if remove_voice else voice
+            if model:
+                x = model(x)
             if echo:
                 x = np.ascontiguousarray(x, np.float32)
                 for ch in range(channels):
@@ -416,15 +468,21 @@ async def _clean_staged(
         peak = await asyncio.to_thread(prepare)
         gain = 1.0 / min(1.0, _REPAIR_HEADROOM / peak)
         floor = None
-        if denoise > 0:
+        if denoise > 0 and not neural:
             n = min(os.path.getsize(raw) // (4 * channels), int(_ANALYZE_SECONDS * _RATE))
             x = np.fromfile(raw, np.float32, count=n * channels).reshape(-1, channels).mean(axis=1)
             floor = noise_floor_db(x)  # afftdn runs before the scaling
-        filters = f"{clean_filters(denoise, floor, wind, mouth)},volume={1 / gain:.6f}"
-        await _run_ffmpeg(
-            ["-y", "-f", "f32le", "-ar", str(_RATE), "-ac", str(channels), "-i", raw, "-af", filters, "-ar", "48000", "-c:a", "aac", "-b:a", "192k", out_path]
-        )  # fmt: skip
+        filters = f"{clean_filters(0.0 if neural else denoise, floor, wind, mouth)},volume={1 / gain:.6f}"
+        raw_in = ("-f", "f32le", "-ar", str(_RATE), "-ac", str(channels))
+        if level:
+            measured = await asyncio.to_thread(_loudness, raw, filters, raw_in)
+            if measured is not None:
+                lufs, peak = measured
+                filters += f",volume={min(TARGET_LUFS - lufs, TRUE_PEAK_DB - peak):.2f}dB"
+                gain = 1.0
+        await _run_ffmpeg(["-y", *raw_in, "-i", raw, "-af", filters, "-ar", "48000", "-c:a", "aac", "-b:a", "192k", out_path])
     finally:
-        if os.path.exists(raw):
-            os.remove(raw)
+        for p in (raw, raw + ".nr"):
+            if os.path.exists(p):
+                os.remove(p)
     return gain

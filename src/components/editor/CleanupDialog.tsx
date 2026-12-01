@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { CLEANUP_GROUPS, CLEANUP_OPTIONS, DEFAULT_CLEANUP, ECHO_STRENGTHS, type CleanupOption } from "@/lib/editor/cleanupPlan";
+import type { EngineAudioModels } from "@/lib/toolsApi";
 import Dialog from "./Dialog";
 import { ActionButton } from "./Inspector";
 
@@ -36,14 +37,15 @@ export default function CleanupDialog({
   engine,
   hasTranscript,
   busy,
-  separator,
+  models,
   onRun,
   onCancel,
   onClose,
 }: {
-  /** The voice separation model (background removal): on this machine
-   * yet, and its size. null when unknown. */
-  separator: { ready: boolean; sizeMb: number } | null;
+  /** The models the sound fixes download on first use (the voice model
+   * for noise, the separator for the background): on this machine yet,
+   * and their sizes. null when unknown. */
+  models: EngineAudioModels | null;
   /** Stops a running clean-up (between or inside the slow stages). */
   onCancel: () => void;
   /** Names of the voice tracks the sound fixes apply to. */
@@ -83,6 +85,10 @@ export default function CleanupDialog({
     return !(o.engine && !engine) && !(o.group === "sound" && tracks.length === 0);
   };
   const runnable = [...chosen].filter(usable);
+  const separator = models?.separator;
+  const denoiser = models?.denoiser;
+  const restorer = models?.restorer;
+  const restoring = chosen.has("restore") && usable("restore");
   return (
     <Dialog title="Clean up audio" onClose={busy ? undefined : onClose} wide>
       <div className="space-y-4 text-sm">
@@ -135,13 +141,23 @@ export default function CleanupDialog({
           </div>
         ))}
         <ul className="space-y-0.5 text-[11px] text-muted">
+          {restoring && (
+            <li>
+              Restore voice takes about 1.5 times the track&apos;s length on this computer
+              {restorer && !restorer.ready ? `, and downloads its restoration model (${restorer.sizeMb} MB) once` : ""}. It replaces Remove noise and Remove
+              echo. You can cancel it.
+            </li>
+          )}
+          {chosen.has("noise") && usable("noise") && !restoring && denoiser && !denoiser.ready && (
+            <li>Remove noise downloads its voice model ({denoiser.sizeMb} MB) once, the first time it runs.</li>
+          )}
           {chosen.has("background") && usable("background") && (
             <li>
               Remove background audio takes about 1.5 times the track&apos;s length on this computer
               {separator && !separator.ready ? `, and downloads its voice separation model (${separator.sizeMb} MB) once` : ""}. You can cancel it.
             </li>
           )}
-          {chosen.has("echo") && usable("echo") && <li>Compare Cleaned and Original after: if the voice sounds hollow, try a lighter echo removal.</li>}
+          {chosen.has("echo") && usable("echo") && !restoring && <li>Compare Cleaned and Original after: if the voice sounds hollow, try a lighter echo removal.</li>}
           <li>
             {tracks.length
               ? `Sound fixes and studio sound apply to: ${tracks.join(", ")}.`

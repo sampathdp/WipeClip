@@ -86,7 +86,7 @@ import { isPremiumEffect, isPremiumFilter } from "@/lib/entitlements";
 import GradeFilter from "./GradeFilter";
 import PremiumBadge from "./PremiumBadge";
 import { ActionButton, Field, Hint, IconAction, InfoTip, PanelShell, PanelTabs, SecondsInput, Section, Toggle, type ClipSection } from "./Inspector";
-import { CopyIcon, DuplicateIcon, EyeIcon, EyeOffIcon, FilterIcon, LayersIcon, LockIcon, MicIcon, MusicIcon, PasteIcon, SparkleIcon, SpeechIcon, SplitIcon, TrashIcon, UnlockIcon, UploadIcon } from "./icons";
+import { CopyIcon, DownloadIcon, DuplicateIcon, EyeIcon, EyeOffIcon, FilterIcon, LayersIcon, LockIcon, MicIcon, MusicIcon, PasteIcon, SparkleIcon, SpeechIcon, SplitIcon, TrashIcon, UnlockIcon, UploadIcon } from "./icons";
 import { ArrangeBar, LayerFrameSection, LayerTransformSection, type ArrangeControls, type LayerEdit } from "./LayerPanels";
 import type { Size } from "@/lib/editor/layerGeometry";
 
@@ -496,7 +496,7 @@ export function ClipExtras({
               Detach audio
             </ActionButton>
             {onCleanAudio && (
-              <ActionButton onClick={onCleanAudio} title="Reduce background noise (fan, hum, hiss) and even out the loudness, on this computer">
+              <ActionButton onClick={onCleanAudio} title="Take background noise out of the voice and even out the loudness, on this computer">
                 Clean up audio
               </ActionButton>
             )}
@@ -3305,8 +3305,11 @@ export function AudioPanel({
   enhancing = false,
   onAddCurvePoint,
   onOpenCleanup,
+  onDownload,
 }: {
   clip: AudioClip;
+  /** Desktop: saves this track's sound as an audio file; absent = hidden. */
+  onDownload?: () => void;
   /** Moves the main track's cuts onto this track's beats (beatSync.ts). */
   onCutToBeats?: (every: BeatEvery) => void;
   /** Opens Clean up audio (noise, clipping, breaths, hesitations, silences...). */
@@ -3320,7 +3323,7 @@ export function AudioPanel({
   total: number;
   /** Makes the noise-reduced copy at a strength 0..1; absent = no local
    * engine (the browser version), so the section explains instead. */
-  onCleanup?: (strength: number, repair: boolean) => void;
+  onCleanup?: (strength: number, repair: boolean, restore: boolean) => void;
   /** Voice and music (the separator, on this computer): keep only the voice,
    * remove the voice, or split into a voice track and a music track;
    * absent = no local engine. */
@@ -3344,6 +3347,7 @@ export function AudioPanel({
   const a = clip;
   const [strength, setStrength] = useState(a.clean?.strength ?? 0.5);
   const [repair, setRepair] = useState(a.clean?.repaired ?? false);
+  const [restore, setRestore] = useState(a.clean?.restored ?? false);
   const [tab, setTab] = useState<"basics" | "voice" | "music">("basics");
   const toggleCls = (on: boolean, tone: string) =>
     `grid h-7 min-w-7 place-items-center rounded-md px-1.5 text-[11px] font-bold transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent-2 ${on ? tone : "text-muted hover:bg-surface-3 hover:text-foreground"}`;
@@ -3379,6 +3383,11 @@ export function AudioPanel({
         <IconAction label="Duplicate" onClick={onDuplicate}>
           <DuplicateIcon width={15} height={15} />
         </IconAction>
+        {onDownload && (
+          <IconAction label="Download audio (.m4a)" onClick={onDownload}>
+            <DownloadIcon width={15} height={15} />
+          </IconAction>
+        )}
         <span className="flex-1" />
         <IconAction label="Delete track" onClick={onDelete} danger>
           <TrashIcon width={15} height={15} />
@@ -3502,7 +3511,7 @@ export function AudioPanel({
         </Section>
         )}
         {tab === "voice" && (
-        <Section title="Background noise" defaultOpen={!!a.clean} hint="For steady noise: fans, hum, hiss, room tone. Clicks and other voices stay. Made on this computer; the original file isn't changed.">
+        <Section title="Background noise" defaultOpen={!!a.clean} hint="Takes background noise out of the voice: fans, hum, hiss, traffic, chatter, keyboards. A voice model on this computer (downloaded once, the first time); the original file isn't changed.">
           {onCleanup ? (
             <>
               <Chips
@@ -3512,6 +3521,12 @@ export function AudioPanel({
                 options={[{ value: 0, label: "Off" }, ...NOISE_STRENGTHS.map((s) => ({ value: s.value, label: s.label }))]}
               />
               <Toggle label="Repair distortion" hint="Redraws peaks flattened when the recording was too loud (clipping)." checked={repair} onChange={setRepair} />
+              <Toggle
+                label="Restore voice (AI)"
+                hint="Rebuilds the voice as if recorded in a quiet studio: noise, echo and a muffled microphone fixed together (instead of the noise reduction above). Slower, about 1.5 times the track's length, with a one-time download; the voice can sound slightly different, so compare with Original."
+                checked={restore}
+                onChange={setRestore}
+              />
               {a.clean && (
                 <Chips
                   label="Compare"
@@ -3524,13 +3539,13 @@ export function AudioPanel({
                 />
               )}
               <div className="flex flex-wrap items-center gap-2">
-                {(!a.clean || a.clean.strength !== strength || !!a.clean.repaired !== repair) && (
+                {(!a.clean || a.clean.strength !== strength || !!a.clean.repaired !== repair || !!a.clean.restored !== restore) && (
                   <ActionButton
-                    onClick={() => onCleanup(strength, repair)}
-                    disabled={cleaning || (strength === 0 && !repair)}
+                    onClick={() => onCleanup(strength, repair, restore)}
+                    disabled={cleaning || (strength === 0 && !repair && !restore)}
                     title="Makes a cleaned copy on this computer; the original file isn't changed"
                   >
-                    {cleaning ? "Cleaning up…" : a.clean ? "Apply these settings" : strength === 0 && !repair ? "Pick something to clean up" : "Clean up this track"}
+                    {cleaning ? "Cleaning up…" : a.clean ? "Apply these settings" : strength === 0 && !repair && !restore ? "Pick something to clean up" : "Clean up this track"}
                   </ActionButton>
                 )}
                 {a.clean && !cleaning && (
