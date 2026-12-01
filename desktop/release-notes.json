@@ -1,5 +1,8 @@
 {
-  "next": [],
+  "next": [
+    "Phone videos open and look right: videos recorded in HDR, the default on many phones, and other HEVC videos no longer fail with \"can't play this video's format\". The app converts them once on your computer, with a progress bar, and keeps their colors natural in the preview and the export instead of grey and flat.",
+    "No length limits on any plan: every plan now exports videos of any length, and voice translation and the Draft work on videos of any length too."
+  ],
   "releases": [
     {
       "version": "1.1.1",
