@@ -1,26 +1,14 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient, createServiceClient, isSupabaseConfigured } from "@/lib/supabase/server";
-import { creditsFor, PLANS, type PlanKey } from "@/lib/credits";
+import { PLANS, type PlanKey } from "@/lib/credits";
 import { checkRateLimit, rateLimitKeyFor } from "@/lib/rateLimit";
 import { effectivePlan } from "@/lib/plan";
 import { TIER_LABELS, TIERS, toTier } from "@/lib/entitlements";
-import { createCheckout, PaymentsLkError } from "@/lib/paymentsLk";
 import { createTransaction, getClientToken, PaddleError, paddleEnvironment, priceIdFor } from "@/lib/paddle";
 import { gatewayFor, visitorCountry } from "@/lib/checkoutGateway";
 import { currentPromo, discounted, promoBlockedReason, promoFor } from "@/lib/promo";
 import { edgeCountry, rememberCountry } from "@/lib/geo";
 import { SUBSCRIPTION_COLUMNS, subscriptionInfo, type SubscriptionInfo } from "@/lib/subscription";
-
-// Payments.lk requires customer.name (2 to 80 characters) whenever a
-// customer object is sent, and refuses the whole checkout otherwise. Send
-// the account's name and email when there is a usable name, so the page
-// comes prefilled; with none, leave customer out and the checkout asks.
-function checkoutCustomer(email: string | undefined, metadata: Record<string, unknown> | undefined) {
-  const raw = metadata?.full_name ?? metadata?.name;
-  const name = typeof raw === "string" ? raw.trim().slice(0, 80) : "";
-  if (!email || name.length < 2) return undefined;
-  return { name, email };
-}
 
 /** The pricing page's promotion code check (GET ?promo=CODE): the offer's
  * percent, plans and end date if the code is the live one, or why not. Only
@@ -49,7 +37,7 @@ async function checkPromoCode(code: string | null) {
   } satisfies Result;
 }
 
-/** Which checkout this visitor gets, and what Paddle.js needs to run it:
+/** Whether checkout is configured, and what Paddle.js needs to run it:
  * the public client token, the environment, the price ID of each plan (for
  * Paddle.PricePreview's localized prices), the visitor's country from the
  * edge's geo header - null when there is none, so Paddle detects it from the
@@ -58,7 +46,7 @@ async function checkPromoCode(code: string | null) {
  * account's live subscription, if any, so the page offers a plan change
  * instead of a second subscription. */
 export async function GET(request: NextRequest) {
-  const gateway = gatewayFor(request);
+  const gateway = gatewayFor();
   const { promo, promoError } = await checkPromoCode(request.nextUrl.searchParams.get("promo"));
   if (gateway !== "paddle") return NextResponse.json({ gateway, paddle: null, promo, promoError, subscription: null });
 
@@ -127,23 +115,22 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Unknown plan." }, { status: 400 });
   }
 
-  const gateway = gatewayFor(request);
+  const gateway = gatewayFor();
   if (!gateway) {
     return NextResponse.json(
-      { error: "Checkout isn't configured yet - set PAYMENTS_LK_SECRET_KEY or the PADDLE_* keys in the environment." },
+      { error: "Checkout isn't configured yet - set the PADDLE_* keys in the environment." },
       { status: 501 }
     );
   }
-  const priceId = gateway === "paddle" ? priceIdFor(plan) : undefined;
-  const credits = creditsFor(plan, gateway);
-  if (gateway === "paddle" && !priceId) {
+  const priceId = priceIdFor(plan);
+  const { credits, usdCents, tier } = PLANS[plan];
+  if (!priceId) {
     return NextResponse.json(
       { error: `Checkout isn't configured for this plan yet - set PADDLE_PRICE_${plan.toUpperCase()}.` },
       { status: 501 }
     );
   }
 
-  const { amountCents, usdCents, label, period, tier } = PLANS[plan];
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? request.nextUrl.origin;
   const admin = createServiceClient();
   // Where the buyer is as they press the pay button, kept on the order and
@@ -161,7 +148,7 @@ export async function POST(request: NextRequest) {
       .single();
     // A second checkout would start a second subscription billing next to
     // the first: plan changes go through /api/subscription instead.
-    if (gateway === "paddle" && subscriptionInfo(profile)) {
+    if (subscriptionInfo(profile)) {
       return NextResponse.json(
         { error: "You already have a subscription. Change its plan from the pricing page or your profile.", subscribed: true },
         { status: 409 }
@@ -182,21 +169,19 @@ export async function POST(request: NextRequest) {
   // code, for this plan, and not already used by this account (once per
   // account). A used code is refused rather than silently charged in full,
   // so the buyer can remove it knowingly. Paddle needs its own discount
-  // object, so without one a Paddle buyer pays the list price.
+  // object, so without one the buyer pays the list price.
   let promo = await promoFor(admin, plan, body?.promo);
-  if (promo && gateway === "paddle" && !promo.paddleDiscountId) promo = null;
+  if (promo && !promo.paddleDiscountId) promo = null;
   if (promo) {
     const blocked = await promoBlockedReason(admin, promo, user.id);
     if (blocked) return NextResponse.json({ error: blocked, promoBlocked: true }, { status: 409 });
   }
-  const chargeCents = promo ? discounted(amountCents, promo.percent) : amountCents;
   const chargeUsdCents = promo ? discounted(usdCents, promo.percent) : usdCents;
 
   // The order is recorded here first and its id travels with the checkout
-  // (Payments.lk's `reference`, Paddle's custom_data.order_id). The webhook
-  // reads it back to find which account to credit and how much - the plan,
-  // credits and price are fixed now, server side, never taken from anything
-  // the browser or the redirect sends.
+  // (Paddle's custom_data.order_id). The webhook reads it back to find which
+  // account to credit and how much - the plan, credits and price are fixed
+  // now, server side, never taken from anything the browser sends.
   const { data: order, error: orderError } = await admin
     .from("payment_orders")
     .insert({
@@ -206,9 +191,8 @@ export async function POST(request: NextRequest) {
       provider: gateway,
       promo_code: promo?.code ?? null,
       country,
-      ...(gateway === "paddle"
-        ? { amount_cents: chargeUsdCents, currency: "USD" }
-        : { amount_cents: chargeCents, currency: "LKR" }),
+      amount_cents: chargeUsdCents,
+      currency: "USD",
     })
     .select("id")
     .single();
@@ -217,64 +201,31 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Could not record the order." }, { status: 500 });
   }
 
-  if (gateway === "paddle") {
-    try {
-      const { data: profile } = await admin.from("profiles").select("paddle_customer_id").eq("id", user.id).single();
-      const txn = await createTransaction({
-        priceId: priceId!,
-        customData: { order_id: order.id, user_id: user.id },
-        customerId: profile?.paddle_customer_id,
-        discountId: promo?.paddleDiscountId,
-      });
-      await admin.from("payment_orders").update({ checkout_id: txn.id }).eq("id", order.id);
-      // Paddle.js opens this in its overlay; the email prefills the checkout
-      // when Paddle doesn't already know the customer.
-      return NextResponse.json({
-        paddle: {
-          transactionId: txn.id,
-          email: profile?.paddle_customer_id ? null : (user.email ?? null),
-          successUrl: `${siteUrl}/welcome?plan=${plan}`,
-        },
-      });
-    } catch (e) {
-      await admin.from("payment_orders").update({ status: "failed" }).eq("id", order.id);
-      console.error("Paddle transaction creation failed", e);
-      const message =
-        e instanceof PaddleError
-          ? `Paddle checkout creation failed: ${e.message}${e.code ? ` [${e.code}]` : ""}`
-          : "Paddle checkout creation failed.";
-      return NextResponse.json({ error: message }, { status: 500 });
-    }
-  }
-
   try {
-    const checkout = await createCheckout(
-      {
-        amountCents: chargeCents,
-        description:
-          (period
-            ? `WipeClip ${label} (${period === "year" ? "yearly" : "monthly"}) - ${credits} AI credits`
-            : `WipeClip ${label} - ${credits} AI credits`) + (promo ? ` (${promo.percent}% off)` : ""),
-        reference: order.id,
-        customer: checkoutCustomer(user.email, user.user_metadata),
+    const { data: profile } = await admin.from("profiles").select("paddle_customer_id").eq("id", user.id).single();
+    const txn = await createTransaction({
+      priceId: priceId!,
+      customData: { order_id: order.id, user_id: user.id },
+      customerId: profile?.paddle_customer_id,
+      discountId: promo?.paddleDiscountId,
+    });
+    await admin.from("payment_orders").update({ checkout_id: txn.id }).eq("id", order.id);
+    // Paddle.js opens this in its overlay; the email prefills the checkout
+    // when Paddle doesn't already know the customer.
+    return NextResponse.json({
+      paddle: {
+        transactionId: txn.id,
+        email: profile?.paddle_customer_id ? null : (user.email ?? null),
         successUrl: `${siteUrl}/welcome?plan=${plan}`,
-        cancelUrl: `${siteUrl}/pricing?canceled=1`,
       },
-      `order-${order.id}`
-    );
-
-    await admin.from("payment_orders").update({ checkout_id: checkout.id }).eq("id", order.id);
-
-    return NextResponse.json({ url: checkout.url });
+    });
   } catch (e) {
     await admin.from("payment_orders").update({ status: "failed" }).eq("id", order.id);
-    console.error("Payments.lk checkout creation failed", e);
+    console.error("Paddle transaction creation failed", e);
     const message =
-      e instanceof PaymentsLkError
-        ? `Payments.lk checkout creation failed: ${e.message}${e.reason ? ` [${e.reason}]` : ""}${e.traceId ? ` (trace ${e.traceId})` : ""}`
-        : "Payments.lk checkout creation failed.";
-    // 500, not 502: Cloudflare in front of the site swaps an origin 502 for
-    // its own HTML error page, which hides this message from the browser.
+      e instanceof PaddleError
+        ? `Paddle checkout creation failed: ${e.message}${e.code ? ` [${e.code}]` : ""}`
+        : "Paddle checkout creation failed.";
     return NextResponse.json({ error: message }, { status: 500 });
   }
 }

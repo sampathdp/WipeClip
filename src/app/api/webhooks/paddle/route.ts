@@ -108,8 +108,8 @@ export async function POST(request: NextRequest) {
   // Keyed on the transaction, not the event, so a transaction delivered
   // under two event ids still grants once. A recurring price starts a
   // subscription: the tier runs to the end of the first billing period
-  // (plus grace) and each renewal extends it. A one-time price is the pass
-  // model Payments.lk uses: the tier for the plan's days.
+  // (plus grace) and each renewal extends it. A one-time price is a
+  // pass: the tier for the plan's days.
   const subscriptionId = def?.tier ? (txn.subscription_id ?? null) : null;
   const { error } = subscriptionId
     ? await supabase.rpc("grant_subscription_period", {

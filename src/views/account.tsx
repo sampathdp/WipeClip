@@ -383,7 +383,7 @@ export async function ReferralsView({ lang }: { lang: Lang }) {
   );
 }
 
-/** Where both checkouts (Paddle and Payments.lk) send the buyer after a
+/** Where the Paddle checkout sends the buyer after a
  * successful payment (successUrl in /api/checkout). The webhook, not this
  * page, grants the plan, so it can take a few seconds to show up. */
 export function WelcomeView({ lang }: { lang: Lang }) {

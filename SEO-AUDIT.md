@@ -20,7 +20,7 @@ Audit date: 2026-08-25. Read-only — no production code, packages, or content w
 
 **Request interception:** No `middleware.ts` exists anywhere. Instead `src/proxy.ts` (73 lines) is Next.js 16's renamed convention for the same mechanism — it (a) refreshes the Supabase session cookie on every matched request, and (b) implements a site-wide maintenance-mode **rewrite** to `/under-construction` when `SITE_UNDER_CONSTRUCTION=true` (`proxy.ts:11-18`), gated by `SITE_BYPASS_SECRET`.
 
-**Payment:** Lemon Squeezy (not Stripe — no Stripe reference anywhere in the repo). `src/app/api/checkout/route.ts` creates a hosted checkout session and redirects off-site; `src/app/api/webhooks/lemonsqueezy/route.ts` verifies an HMAC signature and grants/revokes credits via Supabase RPC.
+**Payment:** Paddle only. `src/app/api/checkout/route.ts` creates a Paddle transaction opened in Paddle.js's overlay; `src/app/api/webhooks/paddle/route.ts` verifies the signature and grants/revokes credits via Supabase RPC.
 
 **Upload/processing workflow:** All processing API routes (`api/process`, `api/process-image`, `api/remove-background`, `api/sharpen-image`) are thin Next.js Route Handlers that authenticate, rate-limit (Upstash Redis, `src/lib/rateLimit.ts`), debit credits, and proxy to a **separate Python/FastAPI backend** (`backend/app/main.py:73`, `FastAPI(title="WipeClip.co API")`) over HTTP via `TOOLS_API_URL`/`NEXT_PUBLIC_TOOLS_API_URL`. The backend uses OpenCV, `rembg`/`onnxruntime`, and `nudenet`, and deploys independently via Docker or `passenger_wsgi.py`. None of this executes during SSR or blocks page load.
 
@@ -129,8 +129,8 @@ The 9 platform pages (`remove-tiktok-watermark` through `remove-inshot-watermark
 
 ## Conversion Tracking Findings
 
-- **Payment provider is Lemon Squeezy**, not Stripe. `src/app/api/checkout/route.ts` creates a hosted Lemon Squeezy checkout session (embedding `user_id`/`plan`/`credits` in `custom_data`) and returns a redirect URL that the client navigates to via `window.location.href` (`PricingClient.tsx:50`) — a full off-site redirect, not an embedded widget.
-- `src/app/api/webhooks/lemonsqueezy/route.ts` verifies an HMAC-SHA256 signature, grants credits via Supabase RPC on `order_created`/`subscription_payment_success`, and downgrades the plan on cancellation/expiry.
+- **Payment provider is Paddle** (the only one). `src/app/api/checkout/route.ts` records the order and creates a Paddle transaction (order id in `custom_data`), which `PricingClient.tsx` opens in Paddle.js's overlay checkout.
+- `src/app/api/webhooks/paddle/route.ts` verifies the Paddle signature and sender IP, grants credits and the plan period via Supabase RPC on completed transactions, and handles subscription changes, refunds and chargebacks.
 - **No conversion or purchase event is fired anywhere in the purchase flow.** A repo-wide grep for `track(`, `analytics.track`, `fbq(`, and `gtag(` returned zero matches in the checkout route, the webhook handler, and the `/pricing?success=1` success-redirect target. Purchase success is reflected only as a credited Supabase balance and a `?success=1` query parameter — there is no client- or server-side conversion event fired to Vercel Analytics, GA, or any ad pixel. This means **there is currently no way to measure purchase conversion rate, funnel drop-off, or channel-level ROI** from the codebase as it stands.
 - Referral links are constructed as `{siteUrl}/?ref={code}` — the homepage with a query parameter (`referrals/page.tsx:58`). The homepage declares `alternates.canonical: "/"` at the layout level and `page.tsx` has no override, so `/?ref=xyz` should inherit that canonical and consolidate ranking signals to the bare `/` URL — this was verified from the metadata source only, not from actual rendered HTML output, and is flagged as an assumption worth spot-checking.
 
@@ -149,7 +149,7 @@ The 9 platform pages (`remove-tiktok-watermark` through `remove-inshot-watermark
 ## Highest Priority Fixes
 
 1. **Verify `SITE_UNDER_CONSTRUCTION` is not left enabled in production.** If it were, `src/proxy.ts:11-18` would silently serve "Coming Soon" content at HTTP 200 across every indexed URL with no redirect signal to crawlers — the single highest-blast-radius risk found in this audit, purely because of what the code *would* do if a flag were mis-set, not because of anything currently broken.
-2. **Add conversion/purchase-event tracking.** No analytics event fires anywhere on a successful Lemon Squeezy purchase — there is currently no way to measure paid conversion rate or channel ROI from this codebase.
+2. **Add conversion/purchase-event tracking.** No analytics event fires anywhere on a successful purchase — there is currently no way to measure paid conversion rate or channel ROI from this codebase.
 3. **Confirm Google Search Console verification status.** No verification mechanism exists in code; if the site isn't already verified via DNS, indexing/coverage data is currently invisible.
 4. **Complete OpenGraph/Twitter metadata on the 9 platform pages and `/pricing`.** These are the site's highest-commercial-intent pages, and they're currently the ones missing a social preview image/card.
 5. **Defer the heavy demo components with `next/dynamic`.** These are unhydrated-JS-on-load on exactly the pages meant to convert, with a direct Core Web Vitals (and thus ranking) impact.
@@ -197,7 +197,7 @@ The following phrases were found verbatim in the codebase and are flagged per th
 - **Single source of truth for the canonical domain**: one exported `siteUrl` constant consumed by `layout.tsx`, `robots.ts`, `sitemap.ts`, and `referrals/page.tsx`, instead of four independent literals.
 - **Differentiated platform-page content**: keep the hub-and-spoke URL structure (it's a reasonable pattern for this query space), but reduce the shared component's reliance on fully identical FAQ text between platform pairs — even modest per-platform variation would meaningfully reduce duplicate-content exposure.
 - **Crawl-level enforcement of non-indexable routes**: add `disallow` entries in `robots.ts` for `/sign-in`, `/history`, `/referrals`, `/under-construction` to back up the existing meta-`noindex` tags.
-- **Conversion instrumentation**: fire a purchase/conversion event (at minimum via `@vercel/analytics`'s custom `track()`, since it's already installed) from the Lemon Squeezy webhook's grant path or the `/pricing?success=1` landing.
+- **Conversion instrumentation**: fire a purchase/conversion event (at minimum via `@vercel/analytics`'s custom `track()`, since it's already installed) from the Paddle webhook's grant path or the `/welcome` landing.
 - **Deferred hydration for interactive tools**: wrap the five heavy demo components in `next/dynamic` with `ssr: false`, since they're purely post-load, user-initiated interactions.
 - **Structured data enrichment**: add `BreadcrumbList` for the platform-page hub-and-spoke relationship once the pages themselves are differentiated; consider `VideoObject` for the homepage's demo video.
 

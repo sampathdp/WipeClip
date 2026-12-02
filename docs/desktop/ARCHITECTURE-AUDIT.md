@@ -78,7 +78,7 @@ The editor route itself, though, is a static page wrapping a client component. O
 - Server change, small and additive: the four routes the editor calls accept a bearer token and answer CORS preflights for the two desktop origins only. Cookie auth keeps working exactly as before.
 
 **Rejected**
-- **B: bundle `next start` as a sidecar.** Would ship Node plus the service-role key, Paddle and Payments.lk secrets inside the installer. Unacceptable.
+- **B: bundle `next start` as a sidecar.** Would ship Node plus the service-role key and Paddle secrets inside the installer. Unacceptable.
 - **C: point the WebView at `https://www.wipeclip.co/editor`.** Explicitly ruled out by the brief, and native file APIs exposed to a remote page are a larger attack surface.
 
 ## 7. Platform risks

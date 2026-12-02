@@ -69,13 +69,13 @@ WipeClip operates on a **Transparent Prepaid Pass & Pay-As-You-Go (PAYG) Credit 
 
 ### 4.1 Plan Breakdown & Pricing Structure
 
-| Tier | Billing Mechanism | Price (Display / LKR Charged) | Credits Granted | Feature Inclusions |
+| Tier | Billing Mechanism | Price (USD) | Credits Granted | Feature Inclusions |
 | :--- | :--- | :--- | :--- | :--- |
 | **Free Tier** | Free Trial (Sign-in bonus) | Free ($0) | 2 daily credits | Up to 720p processing, testing features. |
-| **Creator Pack** | One-time purchase | **$1.99** (~Rs. 600 LKR) | 15 credits | Up to 1080p exports; non-expiring credits; ideal for single sessions. |
-| **Pay-As-You-Go** | One-time purchase | **$5.99** (~Rs. 1,800 LKR) | 30 credits | Up to 1080p exports; non-expiring credits; ideal for occasional editing. |
-| **Starter Pass** | 30-Day Prepaid Pass | **$8.99** (~Rs. 2,700 LKR) | 60 credits | Up to 1080p Full HD; priority queue; 30-day access (no auto-renewal). |
-| **Pro Pass** | 30-Day Prepaid Pass | **$23.99** (~Rs. 7,200 LKR) | 200 credits | 4K Ultra HD exports unlocked; ultra-priority GPU lane; 30-day access. |
+| **Creator Pack** | One-time purchase | **$1.99** | 15 credits | Up to 1080p exports; non-expiring credits; ideal for single sessions. |
+| **Pay-As-You-Go** | One-time purchase | **$5.99** | 30 credits | Up to 1080p exports; non-expiring credits; ideal for occasional editing. |
+| **Starter Pass** | 30-Day Prepaid Pass | **$8.99** | 60 credits | Up to 1080p Full HD; priority queue; 30-day access (no auto-renewal). |
+| **Pro Pass** | 30-Day Prepaid Pass | **$23.99** | 200 credits | 4K Ultra HD exports unlocked; ultra-priority GPU lane; 30-day access. |
 
 * **Credit Economics:**
   * 720p Video processing: 1 credit

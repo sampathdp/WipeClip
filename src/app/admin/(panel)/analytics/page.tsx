@@ -59,7 +59,7 @@ export default async function AdminAnalytics({ searchParams }: { searchParams: S
   const exportsDesktop = exportDays.reduce((n, d) => n + d.desktop, 0);
   const exportsPeak = Math.max(0, ...exportDays.map((d) => d.count));
 
-  // Revenue per currency: one chart each, since LKR and USD don't share a scale.
+  // Revenue per currency: one chart each, since currencies don't share a scale.
   const currencies = [...new Set(stats.revenue.map((r) => r.currency))].sort();
   const revenueByCurrency = currencies.map((currency) => {
     const byDay = new Map(stats.revenue.filter((r) => r.currency === currency).map((r) => [r.day, r.cents]));

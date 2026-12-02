@@ -263,8 +263,6 @@ const pl: Dict = {
       apply: "Zastosuj",
       promoCheckFailed: "Nie udało się sprawdzić kodu. Spróbuj ponownie.",
       promoBlocked: "Tego kodu nie można użyć.",
-      manualTitle: "Płatności online są w budowie 🚧",
-      manualBody: "Nadal możesz przejść na płatny plan. Napisz do nas na WhatsAppie pod numer {phone}, a wyślemy ci bezpieczny link do płatności. Podaj e-mail swojego konta, żebyśmy mogli aktywować plan.",
       mostPopular: "Najpopularniejszy",
       free: "Darmowy",
       currentPlan: "Obecny plan",
@@ -276,7 +274,6 @@ const pl: Dict = {
       inclTax: "Zawiera VAT / podatki · ",
       oneTime: "Płatność jednorazowa, bez automatycznego odnawiania · kredyty AI w zestawie: {n}",
       openingCheckout: "Otwieranie płatności…",
-      getViaWhatsapp: "{plan} przez WhatsApp",
       renew: "Przedłuż {plan}",
       get: "Wybierz {plan}",
       downloadFree: "Pobierz za darmo",
@@ -285,7 +282,6 @@ const pl: Dict = {
       paygLine: "{label}: kredyty AI ({n}) za {price}, jednorazowo.",
       paygCharged: " Pobierana kwota: {amount}.",
       paygNote: " Działa z każdym planem, także darmowym, i nie zmienia twojego planu.",
-      creditsViaWhatsapp: "Kredyty przez WhatsApp",
       buyCredits: "Kup kredyty",
       footnoteSub: "Plany odnawiają się automatycznie do czasu anulowania, co możesz zrobić w każdej chwili w swoim profilu; plan zachowujesz do końca opłaconego okresu. Kredyty AI są używane przez narzędzia AI (usuwanie tła, wyostrzanie); montaż i eksport nigdy nie zużywają kredytów. Pełny zwrot w ciągu 14 dni, zobacz naszą {link}.",
       footnote: "Plany są opłacane z góry na podany okres i nie odnawiają się automatycznie. Wcześniejsze przedłużenie dolicza czas do obecnego planu. Kredyty AI są używane przez narzędzia AI (usuwanie tła, wyostrzanie); montaż i eksport nigdy nie zużywają kredytów. Pełny zwrot w ciągu 14 dni, zobacz naszą {link}.",
@@ -963,7 +959,7 @@ const pl: Dict = {
       },
       {
         q: "Czy to subskrypcja?",
-        a: "Tak. Plany odnawiają się automatycznie co miesiąc lub co rok do czasu anulowania. Anulowanie to dwa kliknięcia w twoim profilu, a plan zachowujesz do końca opłaconego okresu. Na Sri Lance plany są jednorazowymi przepustkami, które się nie odnawiają.",
+        a: "Tak. Plany odnawiają się automatycznie co miesiąc lub co rok do czasu anulowania. Anulowanie to dwa kliknięcia w twoim profilu, a plan zachowujesz do końca opłaconego okresu.",
       },
       {
         q: "Co dodają płatne plany?",

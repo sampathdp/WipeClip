@@ -1,4 +1,4 @@
-# Billing setup (Supabase + Payments.lk + Paddle)
+# Billing setup (Supabase + Paddle)
 
 Everything is wired in code with placeholder env vars. Nothing works until
 these are filled in with real values.
@@ -39,52 +39,12 @@ client, then a couple minutes wiring it into Supabase:
 No separate env vars needed in this app - Supabase holds the Google
 credentials and this app just calls `signInWithOAuth({ provider: "google" })`.
 
-## 2. Payments.lk (sandbox first)
+## 2. Paddle (sandbox first)
 
-Guide: https://payments.lk/developers/guide. Payments.lk is Payable's
-startup brand; it charges in Sri Lankan rupees only and uses a hosted
-checkout, so card details never touch this app.
-
-1. Apply at https://payments.lk/apply - the dashboard opens straight away
-   and sandbox keys work before approval.
-2. Dashboard -> Developers -> **Create sandbox secret key**. It starts
-   `sk_test_`. Put it in `PAYMENTS_LK_SECRET_KEY` (server-only).
-3. Dashboard -> Developers -> add a webhook endpoint:
-   `https://<your-domain>/api/webhooks/payments-lk`. Copy its signing
-   secret (`whsec_...`) into `PAYMENTS_LK_WEBHOOK_SECRET`. The handler acts
-   on `payment.succeeded`, `payment.failed` and `checkout.expired`.
-   Before you have a public URL, point sandbox events at the test inbox on
-   the Developers page, or tunnel localhost with `ngrok`.
-4. Re-run `supabase/schema.sql` - it adds the `payment_orders` table,
-   `profiles.plan_expires_at`, and the new `grant_paid_credits` signature.
-   Everything in it is safe to re-run.
-5. Test: sign in, open `/pricing`, buy any plan. On the sandbox checkout
-   use a test card from the Developers page - expiry **01/39 approves**,
-   **05/39 declines**. No money moves. The webhook should credit the
-   account and set `payment_orders.status = 'paid'`.
-6. Go live once approved: create a live key (`sk_live_`) and a live webhook
-   endpoint with its own secret, and swap both env vars. Nothing else
-   changes.
-
-Prices: the amount charged is `amountCents` (whole cents of LKR) in
-`PLANS` in `src/lib/credits.ts`; `priceLabel` is display only. The
-credits granted come from the same `PLANS` entry, recorded on the order
-row when checkout starts.
-
-Starter and Pro are **30-day passes**, not subscriptions: Payments.lk has
-no subscription object (automatic renewals would need saved cards, which
-require Payable's Advanced plan). Each purchase grants the credits and
-sets `plan` + `plan_expires_at`; `src/lib/plan.ts` reads an expired pass
-as `free`. Buying the same tier again early extends it by 30 days.
-
-## 3. Paddle (international, sandbox first)
-
-Sri Lankan visitors (by the edge's geo header, `x-vercel-ip-country` or
-`cf-ipcountry`) keep paying through Payments.lk. Everyone else pays through
-Paddle, which is Merchant of Record and handles their VAT/sales tax. The
-choice is made server side in `src/lib/checkoutGateway.ts`; until Paddle's
-keys are set, everyone gets Payments.lk. Set `CHECKOUT_COUNTRY=US` (or
-`LK`) locally to test either path.
+Every purchase goes through Paddle, which is Merchant of Record and
+handles VAT/sales tax. Until Paddle's keys are set, checkout is off
+(`src/lib/checkoutGateway.ts`). Set `CHECKOUT_COUNTRY` (e.g. `FR`)
+locally to preview a country's localized prices.
 
 1. In a Paddle **sandbox** account, create one product per plan and a
    USD price for each `PLANS` entry in `src/lib/credits.ts`, at its
@@ -114,13 +74,14 @@ keys are set, everyone gets Payments.lk. Set `CHECKOUT_COUNTRY=US` (or
    fetched from `https://sandbox-api.paddle.com/ips` or
    `https://api.paddle.com/ips` (cached for an hour, never hard-coded).
    The real sender is found behind Cloudflare automatically (src/lib/clientIp.ts).
-5. Re-run `supabase/schema.sql` - it adds `payment_orders.provider`,
+5. Re-run `supabase/schema.sql` - it adds `payment_orders`,
+   `profiles.plan_expires_at`, `payment_orders.provider`,
    `payment_orders.currency`, `profiles.paddle_customer_id`, the
    `profiles.paddle_subscription_*` columns and
    `grant_subscription_period`.
 6. Checkout -> Checkout settings: set the default payment link to your
    pricing page (sandbox accepts localhost).
-7. Test: with `CHECKOUT_COUNTRY=US`, sign in, open `/pricing`, buy a plan.
+7. Test: sign in, open `/pricing`, buy a plan.
    The cards show Paddle's localized prices (`Paddle.PricePreview`), and
    Paddle's one-page overlay opens; pay with card `4242 4242 4242 4242`,
    any future expiry, CVC `100`. It redirects to `/welcome`. The webhook
@@ -138,8 +99,7 @@ domain and a default payment link on that domain.
 
 ### Subscriptions
 
-Outside Sri Lanka, Lite, Starter and Pro are subscriptions that Paddle
-renews on its own (`src/lib/subscription.ts`). Access still comes from
+Lite, Starter and Pro are subscriptions that Paddle renews on its own (`src/lib/subscription.ts`). Access still comes from
 `profiles.plan` and `plan_expires_at`: the first payment and every
 renewal set the expiry to the end of the billing period Paddle charged
 for, plus 3 days of grace while Paddle retries a failed renewal, so a
@@ -170,21 +130,18 @@ The old one-time prices can then be archived in Paddle.
 are issued in the Paddle dashboard. An approved full refund or any
 chargeback takes back the order's credits and ends its pass (stopping at 0
 credits, since spent credits can't be recovered); a partial refund takes
-back its share of the credits. A Payments.lk payment that becomes
-`refunded` or `disputed` does the same in full; for a partial Payments.lk
-refund use "Remove credits" on the account's admin page.
+back its share of the credits. For anything else, use "Remove credits" on
+the account's admin page.
 
 ## How a purchase actually grants credits
 
 `/pricing` -> `POST /api/checkout` (inserts a `payment_orders` row with
-user, plan, credits and LKR amount, then creates a Payments.lk checkout
-with `reference` = that row's id and `Idempotency-Key: order-<id>`) ->
-user pays on the hosted checkout -> Payments.lk calls
-`POST /api/webhooks/payments-lk` -> `Payments-Signature` verified
-(HMAC-SHA256 of `<t>.<raw body>`, 5-minute tolerance) -> order looked up
-by `reference` -> `grant_paid_credits` RPC, deduped by payment id so a
-retried webhook can't double-grant. The browser's return to `successUrl`
-never grants anything.
+user, plan, credits and USD amount, then creates a Paddle transaction with
+`custom_data.order_id` = that row's id) -> Paddle.js opens its overlay ->
+user pays -> Paddle calls `POST /api/webhooks/paddle` -> signature and
+sender IP verified -> order looked up by `order_id` -> credits granted,
+deduped by transaction id so a retried webhook can't double-grant. The
+browser's return to `successUrl` never grants anything.
 
 ## Closing the direct-call bypass
 

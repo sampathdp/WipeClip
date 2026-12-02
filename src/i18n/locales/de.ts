@@ -263,8 +263,6 @@ const de: Dict = {
       apply: "Anwenden",
       promoCheckFailed: "Der Code konnte nicht geprüft werden. Bitte versuche es erneut.",
       promoBlocked: "Dieser Code kann nicht verwendet werden.",
-      manualTitle: "Online-Zahlungen sind im Aufbau 🚧",
-      manualBody: "Du kannst trotzdem upgraden. Schreib uns auf WhatsApp an {phone} und wir senden dir einen sicheren Zahlungslink. Gib die E-Mail-Adresse deines Kontos an, damit wir deinen Plan aktivieren können.",
       mostPopular: "Am beliebtesten",
       free: "Gratis",
       currentPlan: "Aktueller Plan",
@@ -276,7 +274,6 @@ const de: Dict = {
       inclTax: "Inkl. MwSt. / Steuern · ",
       oneTime: "Einmalzahlung, keine automatische Verlängerung · {n} KI-Credits inklusive",
       openingCheckout: "Kasse wird geöffnet…",
-      getViaWhatsapp: "{plan} über WhatsApp holen",
       renew: "{plan} verlängern",
       get: "{plan} holen",
       downloadFree: "Kostenlos herunterladen",
@@ -285,7 +282,6 @@ const de: Dict = {
       paygLine: "{label}: {n} KI-Credits für {price}, einmalig.",
       paygCharged: " Abgerechnet als {amount}.",
       paygNote: " Funktioniert mit jedem Plan, auch Gratis, und ändert deinen Plan nicht.",
-      creditsViaWhatsapp: "Credits über WhatsApp holen",
       buyCredits: "Credits kaufen",
       footnoteSub: "Pläne verlängern sich automatisch, bis du kündigst. Das geht jederzeit in deinem Profil, und der Plan bleibt bis zum Ende des bezahlten Zeitraums aktiv. KI-Credits werden von den KI-Tools verwendet (Hintergrund entfernen, Schärfen); Schneiden und Exportieren kosten nie Credits. Volle Erstattung innerhalb von 14 Tagen, siehe unsere {link}.",
       footnote: "Pläne sind für den angegebenen Zeitraum vorausbezahlt und verlängern sich nicht automatisch. Eine frühe Verlängerung wird an deinen aktuellen Plan angehängt. KI-Credits werden von den KI-Tools verwendet (Hintergrund entfernen, Schärfen); Schneiden und Exportieren kosten nie Credits. Volle Erstattung innerhalb von 14 Tagen, siehe unsere {link}.",
@@ -963,7 +959,7 @@ const de: Dict = {
       },
       {
         q: "Ist das ein Abo?",
-        a: "Ja. Pläne verlängern sich jeden Monat oder jedes Jahr automatisch, bis du kündigst. Die Kündigung dauert zwei Klicks in deinem Profil, und du behältst deinen Plan bis zum Ende des bezahlten Zeitraums. In Sri Lanka sind Pläne Einmal-Pässe, die sich nicht verlängern.",
+        a: "Ja. Pläne verlängern sich jeden Monat oder jedes Jahr automatisch, bis du kündigst. Die Kündigung dauert zwei Klicks in deinem Profil, und du behältst deinen Plan bis zum Ende des bezahlten Zeitraums.",
       },
       {
         q: "Was bringen die bezahlten Pläne?",

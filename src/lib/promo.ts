@@ -4,10 +4,9 @@ import type { PlanKey } from "./credits";
 // One promotion at a time, stored in the single-row promo_settings table and
 // edited at /admin/promotion, so it can start, change and stop without a
 // redeploy. The newsletter link carries the code (/pricing?promo=...).
-// Payments.lk has no discount objects, so its amount is reduced here; Paddle
-// applies its own discount (paddle_discount_id, created and kept in sync by
-// the admin page) with its own rounding and tax. Kept free of "@/" imports
-// so scripts/send-newsletter.ts can load it with plain Node.
+// Paddle applies its own discount (paddle_discount_id, created and kept in
+// sync by the admin page) with its own rounding and tax. Kept free of "@/"
+// imports so scripts/send-newsletter.ts can load it with plain Node.
 
 export type Promo = {
   code: string;

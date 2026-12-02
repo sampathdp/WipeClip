@@ -61,7 +61,7 @@ create index if not exists credit_transactions_user_id_idx on credit_transaction
 alter table credit_transactions add column if not exists tool text;
 alter table credit_transactions add column if not exists filename text;
 
--- Dedupes payment webhook deliveries (Payments.lk retries on non-2xx, and
+-- Dedupes payment webhook deliveries (Paddle retries on non-2xx, and
 -- the same event can otherwise be replayed) so a purchase is never granted
 -- twice.
 create table if not exists processed_webhook_events (
@@ -69,9 +69,8 @@ create table if not exists processed_webhook_events (
   created_at timestamptz not null default now()
 );
 
--- One row per checkout started from /api/checkout. Payments.lk checkouts
--- carry no metadata, so this row's id is sent as the checkout's `reference`
--- and the webhook reads it back to know who to credit, with what, and for
+-- One row per checkout started from /api/checkout. This row's id is sent
+-- as the transaction's custom_data.order_id and the webhook reads it back to know who to credit, with what, and for
 -- how much - all fixed server side when the checkout was created.
 create table if not exists payment_orders (
   id uuid primary key default gen_random_uuid(),
@@ -80,24 +79,27 @@ create table if not exists payment_orders (
   credits int not null,
   amount_cents int not null, -- whole cents of `currency`
   status text not null default 'open', -- 'open' | 'paid' | 'failed' | 'expired' | 'refunded' | 'charged_back'
-  checkout_id text unique, -- Payments.lk checkout id, or Paddle transaction id (txn_...)
+  checkout_id text unique, -- Paddle transaction id (txn_...)
   payment_id text,
   created_at timestamptz not null default now(),
   paid_at timestamptz
 );
 create index if not exists payment_orders_user_id_idx on payment_orders (user_id);
 
--- Additive - safe to re-run. Sri Lanka pays through Payments.lk in LKR,
--- everyone else through Paddle in USD (see src/lib/checkoutGateway.ts).
-alter table payment_orders add column if not exists provider text not null default 'payments_lk'; -- 'payments_lk' | 'paddle'
-alter table payment_orders add column if not exists currency text not null default 'LKR';
+-- Additive - safe to re-run. Every checkout goes through Paddle in USD
+-- (see src/lib/checkoutGateway.ts). Older rows may still carry a retired
+-- provider and currency, kept as recorded.
+alter table payment_orders add column if not exists provider text not null default 'paddle';
+alter table payment_orders add column if not exists currency text not null default 'USD';
+alter table payment_orders alter column provider set default 'paddle';
+alter table payment_orders alter column currency set default 'USD';
 -- The account's Paddle customer (ctm_...), recorded by the Paddle webhook
 -- on the first purchase; reused for later checkouts and passed to Paddle
 -- Retain as pwCustomer.
 alter table profiles add column if not exists paddle_customer_id text;
 
--- Paddle subscriptions (src/lib/subscription.ts). Card buyers outside Sri
--- Lanka subscribe monthly or yearly and Paddle renews them on its own; the
+-- Paddle subscriptions (src/lib/subscription.ts). Buyers subscribe monthly
+-- or yearly and Paddle renews them on its own; the
 -- webhook mirrors the subscription here. `plan` and `plan_expires_at` stay
 -- what grants access: every paid period sets the expiry to the end of the
 -- billing period plus a few days of grace, so a renewal that fails and is
@@ -355,7 +357,7 @@ begin
 end;
 $$;
 
--- Grants purchased credits from a Payments.lk webhook. Idempotent on
+-- Grants purchased credits from a payment webhook. Idempotent on
 -- p_event_id: a replayed webhook for the same payment is a silent no-op.
 -- p_plan_days, with p_plan, sets the tier for that many days from now (or
 -- from the current expiry, if the same tier is still running, so buying
@@ -663,7 +665,7 @@ $$;
 -- Supabase exposes every public-schema function to anon/authenticated over
 -- its RPC endpoint. Without this block, any signed-in user could call
 -- refund_credits or grant_paid_credits directly with the browser's own
--- anon key and mint themselves unlimited credits, bypassing Payments.lk
+-- anon key and mint themselves unlimited credits, bypassing checkout
 -- entirely - these are SECURITY DEFINER, so they run with elevated
 -- privilege regardless of RLS on the tables they touch. All of the below
 -- are only ever called from server code (API routes / the webhook handler)

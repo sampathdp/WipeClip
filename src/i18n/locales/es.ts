@@ -263,8 +263,6 @@ const es: Dict = {
       apply: "Aplicar",
       promoCheckFailed: "No se pudo comprobar el código. Inténtalo de nuevo.",
       promoBlocked: "Este código no se puede usar.",
-      manualTitle: "Los pagos en línea están en construcción 🚧",
-      manualBody: "Aun así puedes mejorar tu plan. Escríbenos por WhatsApp al {phone} y te enviaremos un enlace de pago seguro. Incluye el correo de tu cuenta para que podamos activar tu plan.",
       mostPopular: "El más popular",
       free: "Gratis",
       currentPlan: "Plan actual",
@@ -276,7 +274,6 @@ const es: Dict = {
       inclTax: "IVA / impuestos incl. · ",
       oneTime: "Pago único, sin renovación automática · {n} créditos de IA incluidos",
       openingCheckout: "Abriendo el pago…",
-      getViaWhatsapp: "Conseguir {plan} por WhatsApp",
       renew: "Renovar {plan}",
       get: "Conseguir {plan}",
       downloadFree: "Descargar gratis",
@@ -285,7 +282,6 @@ const es: Dict = {
       paygLine: "{label}: {n} créditos de IA por {price}, pago único.",
       paygCharged: " Se cobra como {amount}.",
       paygNote: " Funciona con cualquier plan, incluido el gratis, y no cambia tu plan.",
-      creditsViaWhatsapp: "Conseguir créditos por WhatsApp",
       buyCredits: "Comprar créditos",
       footnoteSub: "Los planes se renuevan automáticamente hasta que los canceles, cosa que puedes hacer desde tu perfil en cualquier momento; conservas el plan hasta el final del periodo pagado. Los créditos de IA los usan las herramientas de IA (quitar fondo, enfocar); editar y exportar nunca gasta créditos. Reembolso completo en 14 días, consulta nuestra {link}.",
       footnote: "Los planes se pagan por adelantado para el periodo indicado y no se renuevan automáticamente. Si renuevas antes, el tiempo se suma a tu plan actual. Los créditos de IA los usan las herramientas de IA (quitar fondo, enfocar); editar y exportar nunca gasta créditos. Reembolso completo en 14 días, consulta nuestra {link}.",
@@ -963,7 +959,7 @@ const es: Dict = {
       },
       {
         q: "¿Es una suscripción?",
-        a: "Sí. Los planes se renuevan automáticamente cada mes o cada año hasta que los canceles. Cancelar lleva dos clics desde tu perfil, y conservas tu plan hasta el final del periodo pagado. En Sri Lanka, los planes son pases de pago único que no se renuevan.",
+        a: "Sí. Los planes se renuevan automáticamente cada mes o cada año hasta que los canceles. Cancelar lleva dos clics desde tu perfil, y conservas tu plan hasta el final del periodo pagado.",
       },
       {
         q: "¿Qué añaden los planes de pago?",

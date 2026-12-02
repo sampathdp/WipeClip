@@ -5,9 +5,8 @@ import { isLiveStatus, type SubscriptionInfo, type SubscriptionStatus } from "./
 
 export { changeKind, isLiveStatus, planChange, type ChangeKind, type SubscriptionInfo } from "./subscriptionPlans";
 
-// Paddle subscriptions. Outside Sri Lanka, Lite, Starter and Pro are
-// monthly or yearly subscriptions that Paddle renews on its own (Payments.lk
-// in Sri Lanka has no recurring billing and keeps selling passes). Access is
+// Paddle subscriptions. Lite, Starter and Pro are monthly or yearly
+// subscriptions that Paddle renews on its own. Access is
 // still granted the pass way, through profiles.plan and plan_expires_at:
 // each paid billing period sets the expiry to the end of that period plus
 // GRACE_DAYS (grant_subscription_period in supabase/schema.sql). A renewal

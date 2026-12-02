@@ -36,7 +36,7 @@ All events go through one helper, `trackEvent()` in `src/lib/analytics.ts` (new 
 | `signup_completed` | Same two files | Immediately after `signUp()` returns a session (no email confirmation required) |
 | `pricing_viewed` | `PricingClient.tsx` | Mount, once the client-side auth check resolves |
 | `checkout_started` | `PricingClient.tsx` | Top of `buy(plan)`, right before `POST /api/checkout` |
-| `purchase_completed` | `PricingClient.tsx` | Mount, when `?success=1` is present in the URL (the redirect Lemon Squeezy sends back after a completed hosted checkout — see §4) |
+| `purchase_completed` | `welcome/PurchaseTracker.tsx` | Mount of `/welcome?plan=...`, the page Paddle's checkout sends the buyer to after a completed payment |
 
 ---
 
@@ -66,11 +66,11 @@ All properties are drawn from the allowed list in the brief. None of them are co
 - **No PII is sent.** No email, name, IP address, or any Supabase user ID is included in any event property.
 - **No uploaded content.** No video/image bytes, frames, or thumbnails are ever sent to analytics — every property is a fixed enum value or a UI setting.
 - **No filenames.** `file.name` is used elsewhere in these components (for the download filename, and in `<p>{file.name}</p>` display text) but was deliberately never passed into `trackEvent()`. Every `file_selected` call only carries the generic `tool` identifier.
-- **No payment details.** `checkout_started`/`purchase_completed` only carry the internal plan key (`starter`/`pro`/`payg`); no price, card, or Lemon Squeezy order/customer data is read or sent.
+- **No payment details.** `checkout_started`/`purchase_completed` only carry the internal plan key (`starter`/`pro`/`payg`); no price, card, or Paddle order/customer data is read or sent.
 - **No raw error messages.** `processing_failed` carries a `error_category` drawn from a fixed, small set of values, not `e.message` (which can vary and, per `throwApiError` in `toolsApi.ts`, occasionally echoes backend validation detail).
 - **Referrer is path-only and same-origin-only.** `landingPagePath()` parses `document.referrer`, discards it entirely if the origin doesn't match the site's own origin, and only ever returns a `pathname` — never a full URL, never a query string (which could carry a referral code or other incidental data).
 - **Analytics can never break the product.** Every call goes through `trackEvent()`, which wraps `@vercel/analytics`'s `track()` in try/catch. If the script is blocked (ad blocker, browser privacy mode, offline), `track()` itself is designed to no-op silently, and the wrapper's catch is a second layer of defense — no event call can throw into an upload, processing, checkout, or auth code path.
-- **`purchase_completed` doesn't touch billing state.** It fires from a URL query parameter (`?success=1&plan=...`) that Lemon Squeezy's checkout redirect sets; it's purely observational. Credit-granting is unchanged and still happens exclusively through the signed webhook handler (`src/app/api/webhooks/lemonsqueezy/route.ts`), which this phase did not modify.
+- **`purchase_completed` doesn't touch billing state.** It fires from the `?plan=...` query parameter on `/welcome`, where Paddle's checkout sends the buyer; it's purely observational. Credit-granting happens exclusively through the signed webhook handler (`src/app/api/webhooks/paddle/route.ts`).
 
 ---
 
@@ -81,7 +81,7 @@ All properties are drawn from the allowed list in the brief. None of them are co
 - **No `processing_started`/`processing_completed`/`processing_failed` for `VideoFrameGrabberDemo`.** Frame extraction is a genuinely synchronous, local, browser-only operation (canvas draw, no network call, no credit gate — see the component's own doc comment) — there is no "processing" request to bracket. `tool_view`, `upload_clicked`, `file_selected`, and `download_clicked` are still instrumented for this tool.
 - **`mask_started`/`mask_completed` don't apply to `BackgroundRemoverDemo`, `PhotoSharpenerDemo`, or `VideoFrameGrabberDemo`.** Those tools have no region-marking step by design (whole-image or synchronous operations), so those two funnel stages are structurally not applicable there — not a missed instrumentation gap.
 - **`ImageEditorDemo`'s `tool_view` fires even for non-Pro visitors who only see the upgrade gate**, not the actual upload tool (the component returns the gate UI before the tool UI when `planState !== "pro"`). This still accurately reflects "reached the tool's entry point," but it isn't distinguishable from an actual tool interaction in this dataset without an added property — left as-is rather than adding one-off scope.
-- **`purchase_completed` is a checkout-redirect signal, not a webhook-confirmed one.** It's the client-side, session-attributed signal (consistent with how every other funnel event here is tracked), but it's technically once removed from the authoritative source of truth (the signed Lemon Squeezy webhook, which is server-to-server and has no connection to the buyer's original browsing session to attribute an event to). A server-side `track()` call from the webhook was considered and rejected for this phase — see §7.
+- **`purchase_completed` is a checkout-redirect signal, not a webhook-confirmed one.** It's the client-side, session-attributed signal (consistent with how every other funnel event here is tracked), but it's technically once removed from the authoritative source of truth (the signed Paddle webhook, which is server-to-server and has no connection to the buyer's original browsing session to attribute an event to). A server-side `track()` call from the webhook was considered and rejected for this phase — see §7.
 
 ---
 

@@ -261,7 +261,7 @@ export function fmtDate(value: string | null | undefined): string {
   return new Date(value).toLocaleString("en-GB", { dateStyle: "medium", timeStyle: "short", timeZone: "UTC" }) + " UTC";
 }
 
-/** "USD 8.99" / "LKR 2,700" from whole cents. */
+/** "USD 8.99" / "EUR 9.99" from whole cents. */
 export function fmtMoney(cents: number, currency: string): string {
   return `${currency} ${(cents / 100).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }

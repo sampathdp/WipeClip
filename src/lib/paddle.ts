@@ -2,7 +2,7 @@ import { createHmac, timingSafeEqual } from "crypto";
 import type { PlanKey } from "./credits";
 
 // Minimal Paddle Billing REST client (https://developer.paddle.com/api-reference).
-// Plain fetch, like src/lib/paymentsLk.ts. The keys pick the environment:
+// Plain fetch, no SDK. The keys pick the environment:
 // PADDLE_ENVIRONMENT picks the environment (sandbox-api.paddle.com or
 // api.paddle.com) and must agree with the keys: `pdl_sdbx_` / `test_` are
 // sandbox, `pdl_live_` / `live_` are live. Going live is swapping env vars
@@ -87,7 +87,7 @@ function clientTokenEnvironment(token: string): PaddleEnvironment {
 }
 
 /** The environment Paddle runs in, or null if Paddle isn't configured (no
- * keys at all - everyone gets Payments.lk). PADDLE_ENVIRONMENT must name it
+ * keys at all - checkout is off). PADDLE_ENVIRONMENT must name it
  * explicitly and match both key prefixes: once any key is set, a missing or
  * mismatched value throws instead of guessing, so the site can never run
  * against the wrong Paddle account. */

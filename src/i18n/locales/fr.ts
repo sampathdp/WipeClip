@@ -263,8 +263,6 @@ const fr: Dict = {
       apply: "Appliquer",
       promoCheckFailed: "Impossible de vérifier le code. Réessayez.",
       promoBlocked: "Ce code ne peut pas être utilisé.",
-      manualTitle: "Les paiements en ligne sont en construction 🚧",
-      manualBody: "Vous pouvez quand même passer à une offre payante. Écrivez-nous sur WhatsApp au {phone} et nous vous enverrons un lien de paiement sécurisé. Indiquez l'e-mail de votre compte pour que nous puissions activer votre offre.",
       mostPopular: "Le plus populaire",
       free: "Gratuit",
       currentPlan: "Offre actuelle",
@@ -276,7 +274,6 @@ const fr: Dict = {
       inclTax: "TVA / taxes incluses · ",
       oneTime: "Paiement unique, sans renouvellement automatique · {n} crédits IA inclus",
       openingCheckout: "Ouverture du paiement…",
-      getViaWhatsapp: "Obtenir {plan} via WhatsApp",
       renew: "Renouveler {plan}",
       get: "Obtenir {plan}",
       downloadFree: "Télécharger gratuitement",
@@ -285,7 +282,6 @@ const fr: Dict = {
       paygLine: "{label} : {n} crédits IA pour {price}, paiement unique.",
       paygCharged: " Facturé {amount}.",
       paygNote: " Fonctionne avec toutes les offres, y compris Gratuit, et ne change pas votre offre.",
-      creditsViaWhatsapp: "Obtenir des crédits via WhatsApp",
       buyCredits: "Acheter des crédits",
       footnoteSub: "Les offres se renouvellent automatiquement jusqu'à ce que vous les résiliiez, ce que vous pouvez faire à tout moment depuis votre profil ; vous gardez l'offre jusqu'à la fin de la période payée. Les crédits IA servent aux outils IA (suppression d'arrière-plan, netteté) ; le montage et l'export n'utilisent jamais de crédits. Remboursement intégral sous 14 jours, voir notre {link}.",
       footnote: "Les offres sont prépayées pour la période indiquée et ne se renouvellent pas automatiquement. Un renouvellement anticipé s'ajoute à votre offre actuelle. Les crédits IA servent aux outils IA (suppression d'arrière-plan, netteté) ; le montage et l'export n'utilisent jamais de crédits. Remboursement intégral sous 14 jours, voir notre {link}.",
@@ -963,7 +959,7 @@ const fr: Dict = {
       },
       {
         q: "S'agit-il d'un abonnement ?",
-        a: "Oui. Les offres se renouvellent automatiquement chaque mois ou chaque année jusqu'à ce que vous les résiliiez. La résiliation se fait en deux clics depuis votre profil, et vous gardez votre offre jusqu'à la fin de la période payée. Au Sri Lanka, les offres sont des pass à paiement unique qui ne se renouvellent pas.",
+        a: "Oui. Les offres se renouvellent automatiquement chaque mois ou chaque année jusqu'à ce que vous les résiliiez. La résiliation se fait en deux clics depuis votre profil, et vous gardez votre offre jusqu'à la fin de la période payée.",
       },
       {
         q: "Qu'apportent les offres payantes ?",

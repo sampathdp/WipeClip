@@ -28,7 +28,7 @@ function back(path: string, notice: string): never {
 }
 
 /** Same as a purchase webhook: adds the plan's credits and starts (or
- * extends) its pass. For payments taken by hand, e.g. over WhatsApp. */
+ * extends) its pass. For payments taken by hand. */
 export async function grantPlan(form: FormData) {
   const { admin, user } = await requireAdmin();
   const userId = str(form, "userId");
@@ -60,8 +60,8 @@ export async function addCredits(form: FormData) {
   back(`/admin/users/${userId}`, error ? `Failed: ${error.message}` : `Added ${amount} credits.`);
 }
 
-/** Takes paid credits back, e.g. after a refund issued by hand in the
- * Payments.lk dashboard. Stops at 0; the plan is left to setPlan. */
+/** Takes paid credits back, e.g. after a refund issued by hand. Stops at
+ * 0; the plan is left to setPlan. */
 export async function removeCredits(form: FormData) {
   const { admin, user } = await requireAdmin();
   const userId = str(form, "userId");
@@ -218,7 +218,7 @@ function utcDate(value: string): Date | null {
 }
 
 /** Saves the promotion (promo_settings) and creates or updates the matching
- * Paddle discount so card checkouts outside Sri Lanka get the same offer.
+ * Paddle discount so checkouts get the same offer.
  * Takes effect on the next checkout - no redeploy. */
 export async function savePromo(form: FormData) {
   const { admin, user } = await requireAdmin();
@@ -258,7 +258,7 @@ export async function savePromo(form: FormData) {
       paddleNote = enabled ? " Paddle discount is in sync." : paddleDiscountId ? " Paddle discount archived." : "";
     }
   } catch (e) {
-    paddleNote = ` Paddle discount NOT updated: ${e instanceof Error ? e.message : "unknown error"} - card buyers outside Sri Lanka may not get the offer.`;
+    paddleNote = ` Paddle discount NOT updated: ${e instanceof Error ? e.message : "unknown error"} - buyers may not get the offer.`;
   }
 
   const { error } = await admin.from("promo_settings").upsert({

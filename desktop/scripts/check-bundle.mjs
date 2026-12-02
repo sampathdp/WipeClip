@@ -1,7 +1,7 @@
 // Fails the desktop build if a server-side secret ended up in the static
 // frontend (desktop/out) - everything there ships inside the installer and
 // is readable by anyone who has it. Checks:
-//  - known secret key formats (Payments.lk, Paddle, webhook secrets),
+//  - known secret key formats (sk_ keys, Paddle, webhook secrets),
 //  - JWTs whose role is service_role (the Supabase key that bypasses RLS),
 //  - the exact values of server-only variables from the website's local
 //    env files, when present.
@@ -24,7 +24,7 @@ if (!existsSync(out)) {
 }
 
 const patterns = [
-  ["Payments.lk secret key", /\bsk_(live|test)_[A-Za-z0-9]{8,}/],
+  ["sk_ secret key", /\bsk_(live|test)_[A-Za-z0-9]{8,}/],
   ["webhook signing secret", /\bwhsec_[A-Za-z0-9+/=]{8,}/],
   ["Paddle API key", /\bpdl_(live|sdbx)_apikey_[A-Za-z0-9_]{8,}/],
   ["Paddle notification secret", /\bpdl_ntfset_[A-Za-z0-9_]{8,}/],
@@ -33,8 +33,6 @@ const patterns = [
 const SERVER_ONLY = [
   "SUPABASE_SERVICE_ROLE_KEY",
   "INTERNAL_API_SECRET",
-  "PAYMENTS_LK_SECRET_KEY",
-  "PAYMENTS_LK_WEBHOOK_SECRET",
   "PADDLE_API_KEY",
   "PADDLE_WEBHOOK_SECRET",
   "RESEND_API_KEY",

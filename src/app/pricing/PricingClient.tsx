@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { initializePaddle, type Paddle } from "@paddle/paddle-js";
-import { creditsFor, formatCleanupLimit, formatLkr, FREE_DAILY_CREDITS, MAX_CLEANUP_SECONDS, PLANS, type PlanKey } from "@/lib/credits";
+import { formatCleanupLimit, FREE_DAILY_CREDITS, MAX_CLEANUP_SECONDS, PLANS, type PlanKey } from "@/lib/credits";
 import { FEATURE_TIER, LOOK_COUNTS, TIER_LIMITS, TIERS as TIER_ORDER, tierAtLeast, toTier, type Tier } from "@/lib/entitlements";
 import { createClient } from "@/lib/supabase/client";
 import { landingPagePath, trackEvent } from "@/lib/analytics";
@@ -17,12 +17,11 @@ import { rich } from "@/i18n/rich";
 import type { ClientMessages } from "@/i18n/types";
 
 type Billing = "month" | "year";
-type CreditGateway = Parameters<typeof creditsFor>[1];
 
-/** GET /api/checkout - which checkout this visitor gets (decided server
- * side by country) and, for Paddle, what Paddle.js needs. */
+/** GET /api/checkout - whether checkout is configured and what Paddle.js
+ * needs to run it. */
 type CheckoutConfig = {
-  gateway: "payments_lk" | "paddle" | null;
+  gateway: "paddle" | null;
   paddle: {
     clientToken: string;
     environment: "sandbox" | "production";
@@ -118,17 +117,6 @@ async function localizedPrices(
   return { totals, taxed, recurring };
 }
 
-/** While online checkout is being set up, buyers message us on WhatsApp
- * and get a payment link by hand. On when NEXT_PUBLIC_MANUAL_PAYMENTS=1,
- * or automatically when no gateway is configured. */
-const MANUAL_PAYMENTS_FLAG = process.env.NEXT_PUBLIC_MANUAL_PAYMENTS === "1";
-const SUPPORT_PHONE_DISPLAY = "075 445 3334";
-const SUPPORT_WHATSAPP = "94754453334";
-
-function whatsappLink(text: string) {
-  return `https://wa.me/${SUPPORT_WHATSAPP}?text=${encodeURIComponent(text)}`;
-}
-
 const res = (r: string) => (r === "4k" ? "4K" : r);
 
 /** The video cleanup length line for a card, when that tool is on. */
@@ -140,7 +128,7 @@ type PricingMessages = ClientMessages["pricing"];
 /** Card copy per tier. Limits come from TIER_LIMITS so the page can't
  * drift from what /api/export actually enforces. The AI cleanup lines stay
  * English while that feature is off. */
-function tierCards(t: PricingMessages, gateway: CreditGateway): { tier: Tier; tagline: string; popular?: boolean; features: string[] }[] {
+function tierCards(t: PricingMessages): { tier: Tier; tagline: string; popular?: boolean; features: string[] }[] {
   return TIER_ORDER.map((tier) => {
     const copy = t.tiers[tier];
     const features = [...(tier === "free" ? [t.trial.feature] : []), ...copy.features].map((f) =>
@@ -148,7 +136,7 @@ function tierCards(t: PricingMessages, gateway: CreditGateway): { tier: Tier; ta
         days: TRIAL_DAYS,
         res: res(TIER_LIMITS[tier].maxDesktopResolution),
         daily: FREE_DAILY_CREDITS,
-        credits: tier === "free" ? 0 : creditsFor(tier, gateway),
+        credits: tier === "free" ? 0 : PLANS[tier].credits,
       }),
     );
     // The cleanup lines follow the credits line, which is last except on
@@ -166,7 +154,7 @@ const SUBSCRIPTION_KEYS: Record<Exclude<Tier, "free">, Record<Billing, PlanKey>>
   pro: { month: "pro", year: "pro_yearly" },
 };
 
-function comparison(t: PricingMessages, gateway: CreditGateway): { label: string; values: Record<Tier, string | boolean> }[] {
+function comparison(t: PricingMessages): { label: string; values: Record<Tier, string | boolean> }[] {
   const r = t.rows;
   const all = (n: number) => fmt(r.all, { n });
   const tr = t.trial.rows;
@@ -220,9 +208,9 @@ function comparison(t: PricingMessages, gateway: CreditGateway): { label: string
     label: r.credits,
     values: {
       free: fmt(r.perDay, { n: FREE_DAILY_CREDITS }),
-      lite: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("lite", gateway) }),
-      starter: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("starter", gateway) }),
-      pro: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: creditsFor("pro", gateway) }),
+      lite: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.lite.credits }),
+      starter: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.starter.credits }),
+      pro: fmt(r.perDayPlus, { daily: FREE_DAILY_CREDITS, n: PLANS.pro.credits }),
     },
   },
   ...(AI_CLEANUP_ENABLED
@@ -250,12 +238,10 @@ export default function PricingClient({ children }: { children?: React.ReactNode
   const [billing, setBilling] = useState<Billing>("month");
   const [loading, setLoading] = useState<PlanKey | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [checkoutUrl, setCheckoutUrl] = useState<string | null>(null);
   const [isSignedIn, setIsSignedIn] = useState(false);
   const [currentTier, setCurrentTier] = useState<Tier | null>(null);
   const [trialEndsAt, setTrialEndsAt] = useState<string | null>(null);
   const [checkoutConfig, setCheckoutConfig] = useState<CheckoutConfig | null>(null);
-  const [userEmail, setUserEmail] = useState<string | null>(null);
   const [localPrices, setLocalPrices] = useState<Partial<Record<PlanKey, string>>>({});
   const [pricesTaxed, setPricesTaxed] = useState(false);
   const [pricesRecurring, setPricesRecurring] = useState<boolean | null>(null);
@@ -265,21 +251,13 @@ export default function PricingClient({ children }: { children?: React.ReactNode
   const [promoError, setPromoError] = useState<string | null>(null);
   const [promoChecking, setPromoChecking] = useState(false);
   const promo = promoCode ? checkoutConfig?.promo ?? null : null;
-  // Payments.lk (and its manual WhatsApp stand-in) charges rupees, so those
-  // visitors see rupee prices; set once the checkout config has answered.
-  const showLkr = checkoutConfig ? checkoutConfig.gateway !== "paddle" : false;
-  const manualPayments = MANUAL_PAYMENTS_FLAG || checkoutConfig?.gateway === null;
-  // Paddle sells subscriptions, Payments.lk passes. The price preview has
-  // the last word: one-time Paddle prices still read as passes.
+  // Paddle sells subscriptions. The price preview has the last word:
+  // one-time Paddle prices still read as passes.
   const subscriptions = checkoutConfig?.gateway === "paddle" && pricesRecurring !== false;
   const subscription = checkoutConfig?.subscription ?? null;
   const formatDay = (iso: string | null | undefined) =>
     iso ? new Date(iso).toLocaleDateString(lang, { month: "long", day: "numeric", year: "numeric" }) : "";
   const planName = (key: PlanKey) => `${PLANS[key].label} (${PLANS[key].period === "year" ? t.yearly : t.monthly})`;
-
-  useEffect(() => {
-    if (checkoutUrl) window.location.href = checkoutUrl;
-  }, [checkoutUrl]);
 
   // Also drives the `logged_in` property on pricing_viewed/checkout_started
   // below - a local session read, same pattern as the tool demo components.
@@ -288,7 +266,6 @@ export default function PricingClient({ children }: { children?: React.ReactNode
     supabase.auth.getUser().then(({ data }) => {
       const signedIn = Boolean(data.user);
       setIsSignedIn(signedIn);
-      setUserEmail(data.user?.email ?? null);
       trackEvent("pricing_viewed", { logged_in: signedIn, source: landingPagePath() });
       // After the session read, so Paddle Retain gets the signed-in
       // customer. Paddle.js loads up front so the overlay opens instantly.
@@ -325,14 +302,6 @@ export default function PricingClient({ children }: { children?: React.ReactNode
     });
   }, []);
 
-  // A canceled Payments.lk checkout bounces back here with ?canceled=1
-  // (successful ones land on /welcome). Stripped so a bookmark stays clean.
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("canceled") === "1") {
-      window.history.replaceState(null, "", window.location.pathname);
-    }
-  }, []);
-
   // Re-reads the checkout config with the code, which answers with the
   // offer if the code is live and unused by this account, or why not.
   const applyPromo = async (code: string) => {
@@ -363,17 +332,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
   };
 
   const buy = async (plan: PlanKey) => {
-    trackEvent("checkout_started", { plan, logged_in: isSignedIn, ...(manualPayments ? { gateway: "manual" } : {}) });
-    if (manualPayments) {
-      const p = PLANS[plan];
-      const text =
-        (p.period
-          ? `Hi WipeClip, I'd like to buy the ${p.label} plan (${p.priceLabel} for ${p.period === "year" ? "1 year" : "30 days"}).`
-          : `Hi WipeClip, I'd like to buy the ${p.label} (${p.priceLabel}, ${p.credits} AI credits).`) +
-        (userEmail ? ` My account email: ${userEmail}` : "");
-      window.open(whatsappLink(text), "_blank", "noopener,noreferrer");
-      return;
-    }
+    trackEvent("checkout_started", { plan, logged_in: isSignedIn });
     setLoading(plan);
     setError(null);
     try {
@@ -386,7 +345,6 @@ export default function PricingClient({ children }: { children?: React.ReactNode
       // this app's JSON) surfaces as a status code instead of a JSON parse error.
       const text = await res.text();
       let data: {
-        url?: string;
         paddle?: { transactionId: string; email: string | null; successUrl: string };
         error?: string;
         promoBlocked?: boolean;
@@ -418,8 +376,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
         setLoading(null);
         return;
       }
-      if (!res.ok || !data?.url) throw new Error(data?.error ?? `Could not start checkout (HTTP ${res.status}).`);
-      setCheckoutUrl(data.url);
+      throw new Error(data?.error ?? `Could not start checkout (HTTP ${res.status}).`);
     } catch (e) {
       setError(e instanceof Error ? (e.message === CHECKOUT_LOAD_FAILED ? t.checkoutLoadFailed : e.message) : t.checkoutFailed);
       setLoading(null);
@@ -467,10 +424,8 @@ export default function PricingClient({ children }: { children?: React.ReactNode
     }
   };
 
-  // Rupee buyers get the Payments.lk credit amounts (creditsFor).
-  const creditGateway: CreditGateway = showLkr ? "payments_lk" : "paddle";
-  const tiers = tierCards(t, creditGateway);
-  const rows = comparison(t, creditGateway);
+  const tiers = tierCards(t);
+  const rows = comparison(t);
   const planLabel = (key: PlanKey) => (key === "payg" ? t.paygLabel : PLANS[key].label);
 
   return (
@@ -495,7 +450,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
           <p className="mt-4 text-base sm:text-lg text-muted max-w-xl mx-auto">
             {subscriptions
               ? fmt(t.introSub, { price: localPrices.lite ?? PLANS.lite.priceLabel })
-              : fmt(t.intro, { price: showLkr ? formatLkr(PLANS.lite.amountCents) : PLANS.lite.priceLabel })}
+              : fmt(t.intro, { price: PLANS.lite.priceLabel })}
           </p>
           <div
             role="status"
@@ -529,7 +484,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
           </div>
         </div>
 
-        {!manualPayments && checkoutConfig && (
+        {checkoutConfig && (
           promo ? (
             <div
               role="status"
@@ -581,29 +536,6 @@ export default function PricingClient({ children }: { children?: React.ReactNode
           )
         )}
 
-        {manualPayments && (
-          <div
-            role="status"
-            className="mx-auto mt-10 max-w-2xl rounded-2xl border border-amber-400/60 bg-amber-400/10 px-5 py-4 text-center text-sm text-foreground"
-          >
-            <p className="font-semibold">{t.manualTitle}</p>
-            <p className="mt-1 text-muted">
-              {rich(t.manualBody, {
-                phone: (
-                  <a
-                    href={whatsappLink("Hi WipeClip, I'd like a payment link for a plan.")}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="font-semibold text-foreground underline"
-                  >
-                    {SUPPORT_PHONE_DISPLAY}
-                  </a>
-                ),
-              })}
-            </p>
-          </div>
-        )}
-
         <div className="mx-auto mt-14 grid max-w-7xl gap-6 sm:grid-cols-2 lg:grid-cols-4">
           {tiers.map((card) => {
             const key = card.tier === "free" ? null : SUBSCRIPTION_KEYS[card.tier][billing];
@@ -634,13 +566,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
 
                   <div className="mt-4">
                     <span className="font-mono text-3xl font-extrabold text-foreground">
-                      {key && plan
-                        ? showLkr
-                          ? formatLkr(plan.amountCents)
-                          : (localPrices[key] ?? plan.priceLabel)
-                        : showLkr
-                          ? formatLkr(0)
-                          : "$0"}
+                      {key && plan ? (localPrices[key] ?? plan.priceLabel) : "$0"}
                     </span>
                     <span className="text-xs text-muted">
                       {" "}
@@ -661,8 +587,8 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                       <p className="mt-1 text-[11px] text-muted">
                         {pricesTaxed ? t.inclTax : ""}
                         {subscriptions
-                          ? fmt(plan.period === "year" ? t.autoRenewYear : t.autoRenewMonth, { n: creditsFor(key!, creditGateway) })
-                          : fmt(t.oneTime, { n: creditsFor(key!, creditGateway) })}
+                          ? fmt(plan.period === "year" ? t.autoRenewYear : t.autoRenewMonth, { n: plan.credits })
+                          : fmt(t.oneTime, { n: plan.credits })}
                       </p>
                     )}
                   </div>
@@ -682,7 +608,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                 </div>
 
                 <div className="mt-8">
-                  {key && plan && subscription && !manualPayments ? (
+                  {key && plan && subscription ? (
                     (() => {
                       // Subscribed: this card is the current plan or a change of plan.
                       const kind = planChange(subscription, key);
@@ -714,11 +640,9 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                     >
                       {loading === key
                         ? t.openingCheckout
-                        : manualPayments
-                          ? fmt(t.getViaWhatsapp, { plan: plan.label })
-                          : isCurrent
-                            ? fmt(t.renew, { plan: plan.label })
-                            : fmt(t.get, { plan: plan.label })}
+                        : isCurrent
+                          ? fmt(t.renew, { plan: plan.label })
+                          : fmt(t.get, { plan: plan.label })}
                     </button>
                   ) : (
                     <Link href={href("/download")} className="btn-secondary block w-full rounded-full py-3 text-center text-xs font-semibold">
@@ -740,7 +664,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
                 n: PLANS.payg.credits,
                 price: (
                   <span className="font-mono font-bold text-foreground">
-                    {showLkr ? formatLkr(PLANS.payg.amountCents) : (localPrices.payg ?? PLANS.payg.priceLabel)}
+                    {localPrices.payg ?? PLANS.payg.priceLabel}
                   </span>
                 ),
               })}
@@ -752,7 +676,7 @@ export default function PricingClient({ children }: { children?: React.ReactNode
             disabled={loading !== null}
             className="btn-secondary shrink-0 rounded-full px-6 py-3 text-xs font-bold disabled:opacity-50"
           >
-            {loading === "payg" ? t.openingCheckout : manualPayments ? t.creditsViaWhatsapp : t.buyCredits}
+            {loading === "payg" ? t.openingCheckout : t.buyCredits}
           </button>
         </div>
 

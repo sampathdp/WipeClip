@@ -128,7 +128,6 @@ export default async function AdminPromotion({ searchParams }: { searchParams: S
             Customers enter the code on the pricing page (or open the email link). Each account can use it once; Paddle&apos;s own
             discount box is hidden.
           </li>
-          <li>Payments.lk (Sri Lanka) checkouts are discounted directly by the server.</li>
         </ul>
       </Card>
     </>

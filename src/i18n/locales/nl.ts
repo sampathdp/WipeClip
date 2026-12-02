@@ -263,8 +263,6 @@ const nl: Dict = {
       apply: "Toepassen",
       promoCheckFailed: "De code kon niet worden gecontroleerd. Probeer het opnieuw.",
       promoBlocked: "Deze code kan niet worden gebruikt.",
-      manualTitle: "Online betalingen zijn in aanbouw 🚧",
-      manualBody: "Je kunt nog steeds upgraden. Stuur ons een WhatsApp-bericht op {phone} en we sturen je een veilige betaallink. Vermeld het e-mailadres van je account zodat we je abonnement kunnen activeren.",
       mostPopular: "Meest gekozen",
       free: "Gratis",
       currentPlan: "Huidig abonnement",
@@ -276,7 +274,6 @@ const nl: Dict = {
       inclTax: "Incl. btw / belasting · ",
       oneTime: "Eenmalige betaling, geen automatische verlenging · {n} AI-credits inbegrepen",
       openingCheckout: "Afrekenen openen…",
-      getViaWhatsapp: "{plan} via WhatsApp",
       renew: "{plan} verlengen",
       get: "{plan} nemen",
       downloadFree: "Gratis downloaden",
@@ -285,7 +282,6 @@ const nl: Dict = {
       paygLine: "{label}: {n} AI-credits voor {price}, eenmalig.",
       paygCharged: " Afgerekend als {amount}.",
       paygNote: " Werkt met elk abonnement, ook Gratis, en verandert je abonnement niet.",
-      creditsViaWhatsapp: "Credits via WhatsApp",
       buyCredits: "Credits kopen",
       footnoteSub: "Abonnementen worden automatisch verlengd tot je opzegt, wat je altijd in je profiel kunt doen; je houdt het abonnement tot het einde van de betaalde periode. AI-credits worden gebruikt door de AI-tools (achtergrond verwijderen, verscherpen); bewerken en exporteren kost nooit credits. Volledige terugbetaling binnen 14 dagen, zie ons {link}.",
       footnote: "Abonnementen zijn vooruitbetaald voor de getoonde periode en worden niet automatisch verlengd. Vroeg verlengen telt de tijd op bij je huidige abonnement. AI-credits worden gebruikt door de AI-tools (achtergrond verwijderen, verscherpen); bewerken en exporteren kost nooit credits. Volledige terugbetaling binnen 14 dagen, zie ons {link}.",
@@ -963,7 +959,7 @@ const nl: Dict = {
       },
       {
         q: "Is dit een abonnement?",
-        a: "Ja. Abonnementen worden elke maand of elk jaar automatisch verlengd tot je opzegt. Opzeggen kost twee klikken in je profiel, en je houdt je abonnement tot het einde van de betaalde periode. In Sri Lanka zijn abonnementen eenmalige passen die niet worden verlengd.",
+        a: "Ja. Abonnementen worden elke maand of elk jaar automatisch verlengd tot je opzegt. Opzeggen kost twee klikken in je profiel, en je houdt je abonnement tot het einde van de betaalde periode.",
       },
       {
         q: "Wat voegen betaalde abonnementen toe?",

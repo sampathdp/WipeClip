@@ -1,10 +1,10 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { inTrial } from "./launch";
 
-/** The tier a profile is on right now. Starter/Pro are 30-day passes bought
- * through Payments.lk (see src/app/api/webhooks/payments-lk/route.ts):
- * grant_paid_credits sets `plan` and `plan_expires_at`, and a pass that has
- * run out reads as 'free' here without needing a scheduled job to reset it.
+/** The tier a profile is on right now. Each paid plan period (see
+ * src/app/api/webhooks/paddle/route.ts) sets `plan` and `plan_expires_at`,
+ * and a period that has run out reads as 'free' here without needing a
+ * scheduled job to reset it.
  * A null expiry means the tier was set without one (e.g. by hand), so it
  * never lapses. This is what was bought; accessPlan adds the trial.
  */

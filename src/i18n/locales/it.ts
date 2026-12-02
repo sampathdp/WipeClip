@@ -263,8 +263,6 @@ const it: Dict = {
       apply: "Applica",
       promoCheckFailed: "Impossibile verificare il codice. Riprova.",
       promoBlocked: "Questo codice non può essere usato.",
-      manualTitle: "I pagamenti online sono in costruzione 🚧",
-      manualBody: "Puoi comunque passare a un piano a pagamento. Scrivici su WhatsApp al {phone} e ti invieremo un link di pagamento sicuro. Indica l'email del tuo account così potremo attivare il tuo piano.",
       mostPopular: "Il più scelto",
       free: "Gratis",
       currentPlan: "Piano attuale",
@@ -276,7 +274,6 @@ const it: Dict = {
       inclTax: "IVA / imposte incluse · ",
       oneTime: "Pagamento unico, senza rinnovo automatico · {n} crediti IA inclusi",
       openingCheckout: "Apertura del pagamento…",
-      getViaWhatsapp: "Ottieni {plan} via WhatsApp",
       renew: "Rinnova {plan}",
       get: "Ottieni {plan}",
       downloadFree: "Scarica gratis",
@@ -285,7 +282,6 @@ const it: Dict = {
       paygLine: "{label}: {n} crediti IA a {price}, pagamento unico.",
       paygCharged: " Addebitato come {amount}.",
       paygNote: " Funziona con qualsiasi piano, anche Gratis, e non cambia il tuo piano.",
-      creditsViaWhatsapp: "Ottieni crediti via WhatsApp",
       buyCredits: "Acquista crediti",
       footnoteSub: "I piani si rinnovano automaticamente finché non disdici, cosa che puoi fare in qualsiasi momento dal tuo profilo; mantieni il piano fino alla fine del periodo pagato. I crediti IA sono usati dagli strumenti IA (rimozione sfondo, nitidezza); montare ed esportare non usa mai crediti. Rimborso completo entro 14 giorni, vedi la nostra {link}.",
       footnote: "I piani sono prepagati per il periodo indicato e non si rinnovano automaticamente. Un rinnovo anticipato aggiunge il tempo al piano attuale. I crediti IA sono usati dagli strumenti IA (rimozione sfondo, nitidezza); montare ed esportare non usa mai crediti. Rimborso completo entro 14 giorni, vedi la nostra {link}.",
@@ -963,7 +959,7 @@ const it: Dict = {
       },
       {
         q: "È un abbonamento?",
-        a: "Sì. I piani si rinnovano automaticamente ogni mese o ogni anno finché non disdici. Disdire richiede due clic dal tuo profilo, e mantieni il piano fino alla fine del periodo pagato. In Sri Lanka i piani sono pass a pagamento unico che non si rinnovano.",
+        a: "Sì. I piani si rinnovano automaticamente ogni mese o ogni anno finché non disdici. Disdire richiede due clic dal tuo profilo, e mantieni il piano fino alla fine del periodo pagato.",
       },
       {
         q: "Cosa aggiungono i piani a pagamento?",

@@ -576,7 +576,7 @@ const en = {
       },
       {
         q: "Is this a subscription?",
-        a: "Yes. Plans renew automatically every month or year until you cancel. Cancelling takes two clicks from your profile, and you keep your plan until the end of the period you paid for. In Sri Lanka, plans are one-time passes that don't renew.",
+        a: "Yes. Plans renew automatically every month or year until you cancel. Cancelling takes two clicks from your profile, and you keep your plan until the end of the period you paid for.",
       },
       {
         q: "What do paid plans add?",

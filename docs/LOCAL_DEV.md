@@ -63,7 +63,7 @@ Not needed locally:
 - **Redis job queue** (`REDIS_URL`): jobs run inline.
 - **Upstash**: rate limits use an in-memory fallback.
 - **Sentry**: inert without `SENTRY_DSN`.
-- **Payments**: checkout needs the Payments.lk or Paddle keys and their webhooks can't reach localhost; leave them unset unless you're working on billing.
+- **Payments**: checkout needs the Paddle keys and its webhook can't reach localhost; leave them unset unless you're working on billing.
 - **Cloud AI review** (Gaming Highlights Studio, `/api/highlights/review`): needs `ANTHROPIC_API_KEY` in `.env.local` (and in Vercel for production); without it the route answers 503 "Cloud AI review isn't set up yet." and the Studio keeps its local results.
 - **Stock library** (editor Elements > Stock, `/api/stock/search` and `/api/stock/file`, `src/lib/stock.ts`): needs `STOCK_PROVIDER` (`pexels` or `pixabay`) and that provider's free `STOCK_API_KEY` in `.env.local` (and in Vercel for production); without them the routes answer 501 and the Stock tab shows "The stock library isn't available yet." Check the provider's attribution terms before launch. The desktop app's CSP (`src-tauri/tauri.conf.json`) allows both providers' image and video hosts for thumbnails and previews.
 

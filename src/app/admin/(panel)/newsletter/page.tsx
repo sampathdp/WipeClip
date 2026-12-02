@@ -92,7 +92,7 @@ export default async function AdminNewsletter({ searchParams }: { searchParams: 
                   {promo.percent}% off {promo.plans.map((p) => PLANS[p]?.label ?? p).join(", ")} with code{" "}
                   <code className="font-mono font-semibold">{promo.code}</code>, until {promoEndsOn(promo)}
                   {promo.accountsBefore ? `, accounts created before ${promo.accountsBefore.toISOString().slice(0, 10)}` : ""}
-                  {promo.paddleDiscountId ? "" : " - no Paddle discount, so card buyers outside Sri Lanka pay full price"}
+                  {promo.paddleDiscountId ? "" : " - no Paddle discount, so buyers pay full price"}
                 </span>
               ) : (
                 <span className="inline-flex items-center gap-2">
