@@ -819,7 +819,6 @@ const fr: Dict = {
       description: "Enlevez le fond d’une photo et téléchargez un PNG transparent en quelques secondes. Un détourage gratuit par jour sans compte, pleine résolution pour 1 crédit.",
       badge: "Outil gratuit",
       h1: ["Supprimez l'", "arrière-plan", " de n'importe quelle photo"],
-      intro: "Envoyez une photo, récupérez un PNG transparent. Aucune zone à marquer, aucun compte pour l'aperçu. Placez simplement le sujet sur le fond dont vous avez besoin.",
       guideTitle: "Comment supprimer l'arrière-plan d'une photo",
       steps: [
         "Déposez une photo JPG, PNG ou WebP (jusqu'à 25 Mo) dans la zone d'envoi, ou cliquez dessus pour choisir un fichier.",
@@ -861,7 +860,6 @@ const fr: Dict = {
         "Rendez nette une photo floue ou trop douce en ligne. Choisissez l’intensité et comparez avant et après. Une retouche gratuite par jour, sans inscription.",
       badge: "Outil gratuit",
       h1: ["Rendez nette une photo ", "douce ou floue", ""],
-      intro: "Envoyez une photo, choisissez une intensité et récupérez des détails plus nets, sans compte pour l'aperçu.",
       guideTitle: "Comment rendre nette une photo douce",
       steps: [
         "Déposez une photo JPG, PNG ou WebP (jusqu'à 25 Mo) dans la zone d'envoi, ou cliquez dessus pour choisir un fichier.",
@@ -902,7 +900,6 @@ const fr: Dict = {
         "Enregistrez une image d’une vidéo MP4 ou WebM en PNG, directement dans le navigateur, sans envoi. Un téléchargement gratuit par jour, ou 1 crédit en HD.",
       badge: "Outil gratuit • Sans envoi",
       h1: ["Extrayez une ", "image", " de n'importe quelle vidéo"],
-      intro: "Allez au moment voulu et enregistrez-le en PNG, jusqu'à la pleine résolution. Tout se passe dans votre navigateur. Votre vidéo n'est jamais envoyée.",
       guideTitle: "Comment enregistrer une image d'une vidéo",
       steps: [
         "Ouvrez une vidéo que votre navigateur sait lire (MP4 ou WebM, jusqu'à 500 Mo). Elle reste sur votre appareil.",

@@ -819,7 +819,6 @@ const nl: Dict = {
       description: "Verwijder de achtergrond van een foto en download een transparante PNG. Eén gratis uitsnede per dag zonder account, volledige resolutie voor 1 credit.",
       badge: "Gratis tool",
       h1: ["Verwijder de ", "achtergrond", " van elke foto"],
-      intro: "Upload een foto en krijg een transparante PNG terug. Niets markeren, geen account nodig voor het voorbeeld. Zet het onderwerp gewoon op de achtergrond die je nodig hebt.",
       guideTitle: "Zo verwijder je de achtergrond van een foto",
       steps: [
         "Sleep een JPG-, PNG- of WebP-foto (tot 25 MB) naar het uploadvak, of klik erop om een bestand te kiezen.",
@@ -861,7 +860,6 @@ const nl: Dict = {
         "Maak een zachte of licht wazige foto in seconden scherper. Kies de sterkte en vergelijk voor en na. Eén foto per dag is gratis, zonder account.",
       badge: "Gratis tool",
       h1: ["Verscherp een ", "zachte of wazige", " foto"],
-      intro: "Upload een foto, kies een sterkte en krijg scherper detail terug, zonder account voor het voorbeeld.",
       guideTitle: "Zo verscherp je een zachte foto",
       steps: [
         "Sleep een JPG-, PNG- of WebP-foto (tot 25 MB) naar het uploadvak, of klik erop om een bestand te kiezen.",
@@ -902,7 +900,6 @@ const nl: Dict = {
         "Sla een beeld uit een MP4- of WebM-video op als PNG, direct in je browser en zonder upload. Eén gratis download per dag, volle resolutie voor 1 credit.",
       badge: "Gratis tool • Geen upload",
       h1: ["Haal een ", "frame", " uit elke video"],
-      intro: "Spoel naar het gewenste moment en sla het op als PNG, tot volledige resolutie. Werkt volledig in je browser. Je video wordt nooit geüpload.",
       guideTitle: "Zo sla je een frame uit een video op",
       steps: [
         "Open een video die je browser kan afspelen (MP4 of WebM, tot 500 MB). Hij blijft op je apparaat.",

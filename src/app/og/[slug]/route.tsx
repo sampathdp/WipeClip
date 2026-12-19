@@ -39,6 +39,7 @@ function englishOnly(path: string): string | undefined {
   const feature = FEATURE_PAGES.find((p) => p.path === path);
   if (feature) return `${feature.h1} ${feature.h1Accent}`;
   if (path === "/image-cleanup") return "Remove objects from your own photos";
+  if (path === "/video-inpainting") return "AI video inpainting";
   if (path.startsWith("/guides/")) return getGuide(path).title;
   return undefined;
 }

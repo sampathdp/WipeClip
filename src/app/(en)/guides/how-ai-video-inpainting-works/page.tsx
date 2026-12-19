@@ -19,7 +19,7 @@ const { title, description, published: publishedDate, updated: updatedDate } = g
 export const metadata: Metadata = buildPageMetadata({
   title: "How AI Video Inpainting Works, Step by Step",
   description:
-    "Video inpainting fills a marked region using nearby pixels and nearby frames. Follow the four steps and see where AI object removal runs into trouble.",
+    "Video inpainting fills a marked region from the pixels around it and, in some modes, nearby frames. Follow four steps and see where it runs into trouble.",
   path,
 });
 
@@ -53,13 +53,13 @@ const steps = [
   },
   {
     n: "03",
-    title: "Checking nearby frames",
-    desc: "Video has an advantage a single photo doesn't: nearby frames. Because the camera or the subject usually moves at least slightly between frames, a spot hidden by the object in one frame is often visible a few frames earlier or later. The system tracks that motion and borrows real pixel information from those frames when it can, instead of only guessing from the current frame's surroundings.",
+    title: "Checking nearby frames, where supported",
+    desc: "Video has an advantage a single photo doesn't: nearby frames. Because the camera or the subject usually moves at least slightly between frames, a spot hidden by the object in one frame is often visible a few frames earlier or later. Motion-aware modes, such as WipeClip's Pro quality, track that movement and borrow real pixels from those frames when they can. Standard modes rebuild each frame from its own surroundings.",
   },
   {
     n: "04",
-    title: "Keeping it consistent frame to frame",
-    desc: "The same tracking that finds usable pixels in nearby frames also keeps the reconstructed area moving in step with the rest of the footage, so the result doesn't flicker or drift out of alignment as the clip plays.",
+    title: "Putting the clip back together",
+    desc: "Every frame is rebuilt and the video is encoded again with its audio. Where the surroundings have not changed, as on a still shot, the same fill is reused so the patch stays steady.",
   },
 ];
 
@@ -94,7 +94,7 @@ export default function Page() {
         <section className="py-8">
           <DirectAnswer>
             Video inpainting fills in a marked region by estimating what should be there, using the
-            pixels around it in the same frame, and, uniquely to video, the same spot as it appears in
+            pixels around it in the same frame and, in motion-aware modes, the same spot as it appears in
             nearby frames where it isn&apos;t covered. It&apos;s reconstruction from available
             evidence, not a lookup of the original footage.
           </DirectAnswer>
@@ -190,6 +190,11 @@ export default function Page() {
 
         <RelatedGuides
           links={[
+            {
+              href: "/video-inpainting",
+              label: "AI video inpainting: try it on your clip",
+              desc: "Formats, limits, comparison with blur and crop, and common questions.",
+            },
             {
               href: "/guides/does-ai-cleanup-reduce-video-quality",
               label: "Does AI Cleanup Reduce Video Quality?",

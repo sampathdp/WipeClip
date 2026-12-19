@@ -819,7 +819,6 @@ const de: Dict = {
       description: "Mach den Hintergrund deines Fotos transparent und lade es als PNG herunter. Ein kostenloser Freisteller pro Tag ohne Konto, volle Auflösung für 1 Credit.",
       badge: "Kostenloses Tool",
       h1: ["Den ", "Hintergrund", " aus jedem Foto entfernen"],
-      intro: "Foto hochladen, transparentes PNG zurückbekommen. Nichts markieren, kein Konto für die Vorschau. Setze das Motiv einfach auf den Hintergrund, den du als Nächstes brauchst.",
       guideTitle: "So entfernst du den Hintergrund eines Fotos",
       steps: [
         "Ziehe ein JPG-, PNG- oder WebP-Foto (bis 25 MB) in das Upload-Feld oder klicke darauf, um eine Datei auszuwählen.",
@@ -861,7 +860,6 @@ const de: Dict = {
         "Schärfe weiche oder leicht unscharfe Fotos in Sekunden. Stärke wählen und Vorher und Nachher vergleichen. Ein Foto pro Tag ist kostenlos, ohne Konto.",
       badge: "Kostenloses Tool",
       h1: ["Ein ", "weiches oder unscharfes", " Foto schärfen"],
-      intro: "Foto hochladen, Stärke wählen und klarere Details zurückbekommen, ohne Konto für die Vorschau.",
       guideTitle: "So schärfst du ein weiches Foto",
       steps: [
         "Ziehe ein JPG-, PNG- oder WebP-Foto (bis 25 MB) in das Upload-Feld oder klicke darauf, um eine Datei auszuwählen.",
@@ -902,7 +900,6 @@ const de: Dict = {
         "Speichere ein Bild aus einem MP4- oder WebM-Video als PNG, direkt im Browser und ohne Upload. Ein Download pro Tag gratis, volle Auflösung für 1 Credit.",
       badge: "Kostenlos • Ohne Upload",
       h1: ["Ein ", "Standbild", " aus jedem Video speichern"],
-      intro: "Spule zum gewünschten Moment und speichere ihn als PNG, bis zur vollen Auflösung. Alles läuft in deinem Browser. Dein Video wird nie hochgeladen.",
       guideTitle: "So speicherst du ein Bild aus einem Video",
       steps: [
         "Öffne ein Video, das dein Browser abspielen kann (MP4 oder WebM, bis 500 MB). Es bleibt auf deinem Gerät.",

@@ -5,6 +5,7 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import DownloadButtons from "@/components/DownloadButtons";
+import ToolDetails from "@/components/ToolDetails";
 import { buildPageMetadata, faqJsonLd, jsonLdString, softwareAppJsonLd, SITE_URL } from "@/lib/seo";
 import { FEATURE_PAGES, SHOT_SIZE, type FeaturePage, type FeatureShot } from "@/lib/feature-pages";
 
@@ -122,6 +123,8 @@ export default function FeatureView({ page }: { page: FeaturePage }) {
             ))}
           </div>
         </section>
+
+        <ToolDetails content={page.details} lang="en" />
 
         <section className="py-12">
           <div className="mx-auto max-w-3xl px-6">

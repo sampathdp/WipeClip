@@ -62,6 +62,10 @@ export default function Footer({ lang = "en" }: { lang?: Lang }) {
               <Link href="/image-cleanup" hrefLang="en" className="transition-colors hover:text-foreground">
                 {t.imageCleanup}
               </Link>
+              <span className="text-border">&middot;</span>
+              <Link href="/video-inpainting" hrefLang="en" className="transition-colors hover:text-foreground">
+                Video inpainting
+              </Link>
             </>
           )}
           <span className="text-border">&middot;</span>

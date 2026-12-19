@@ -819,7 +819,6 @@ const it: Dict = {
       description: "Togli lo sfondo da una foto e scarica un PNG trasparente in pochi secondi. Uno scontorno gratis al giorno senza account, piena risoluzione con 1 credito.",
       badge: "Strumento gratuito",
       h1: ["Rimuovi lo ", "sfondo", " da qualsiasi foto"],
-      intro: "Carica una foto e ricevi un PNG trasparente. Nessuna area da segnare, nessun account per l'anteprima. Metti il soggetto sullo sfondo che ti serve.",
       guideTitle: "Come rimuovere lo sfondo da una foto",
       steps: [
         "Trascina una foto JPG, PNG o WebP (fino a 25 MB) nell'area di caricamento, o cliccala per scegliere un file.",
@@ -861,7 +860,6 @@ const it: Dict = {
         "Metti a fuoco una foto morbida o leggermente sfocata in pochi secondi. Scegli l’intensità e confronta prima e dopo. Una foto gratis al giorno, senza account.",
       badge: "Strumento gratuito",
       h1: ["Rendi nitida una foto ", "morbida o sfocata", ""],
-      intro: "Carica una foto, scegli l'intensità e ritrova dettagli più nitidi, senza account per l'anteprima.",
       guideTitle: "Come rendere nitida una foto morbida",
       steps: [
         "Trascina una foto JPG, PNG o WebP (fino a 25 MB) nell'area di caricamento, o cliccala per scegliere un file.",
@@ -902,7 +900,6 @@ const it: Dict = {
         "Salva un fotogramma di un video MP4 o WebM in PNG direttamente nel browser, senza caricarlo. Un download gratis al giorno, piena risoluzione con 1 credito.",
       badge: "Strumento gratuito • Senza caricamenti",
       h1: ["Estrai un ", "fotogramma", " da qualsiasi video"],
-      intro: "Vai al momento che vuoi e salvalo come PNG, fino alla risoluzione piena. Funziona interamente nel browser. Il tuo video non viene mai caricato.",
       guideTitle: "Come salvare un fotogramma da un video",
       steps: [
         "Apri un video che il browser può riprodurre (MP4 o WebM, fino a 500 MB). Resta sul tuo dispositivo.",

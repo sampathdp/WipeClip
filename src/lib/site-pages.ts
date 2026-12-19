@@ -38,7 +38,7 @@ const ALL_TOOLS: ToolEntry[] = [
       : "Record your screen, trim, split and reorder clips, add transitions, text and auto captions. Free for Windows and Mac.",
     category: "video",
     availability: "desktop",
-    guides: ["/guides/how-ai-video-inpainting-works"],
+    guides: ["/video-inpainting", "/guides/how-ai-video-inpainting-works"],
   },
   {
     href: "/extract-video-frame",
@@ -67,7 +67,7 @@ const ALL_TOOLS: ToolEntry[] = [
     desc: "Mark an unwanted object on a photo you took and the area is rebuilt from its surroundings.",
     category: "image",
     availability: "pro",
-    guides: ["/guides/how-ai-video-inpainting-works", "/guides/does-ai-cleanup-reduce-video-quality"],
+    guides: ["/video-inpainting", "/guides/how-ai-video-inpainting-works", "/guides/does-ai-cleanup-reduce-video-quality"],
   },
 ];
 
@@ -75,14 +75,23 @@ export const TOOLS: ToolEntry[] = AI_CLEANUP_ENABLED
   ? ALL_TOOLS
   : ALL_TOOLS.filter((t) => t.href !== "/image-cleanup").map((t) => ({ ...t, guides: undefined }));
 
-/** Long-form guides. Both explain the AI cleanup feature, so they 404
+/** Long-form guides. All explain the AI cleanup feature, so they 404
  * (and drop out of every listing) while it is switched off. */
 const ALL_GUIDES: GuideEntry[] = [
+  {
+    href: "/video-inpainting",
+    title: "AI Video Inpainting",
+    description:
+      "What video inpainting is, how to remove an object from your own clip, how it compares with blur and crop, and where it fails.",
+    published: "2026-12-19",
+    updated: "2026-12-19",
+    tools: ["/image-cleanup", "/download"],
+  },
   {
     href: "/guides/how-ai-video-inpainting-works",
     title: "How AI Video Inpainting Works",
     description:
-      "A plain-language explanation of how video inpainting fills in a marked region using nearby pixels and nearby frames, and where the approach runs into trouble.",
+      "A plain-language explanation of how video inpainting fills in a marked region using nearby pixels and, in motion-aware modes, nearby frames, and where it runs into trouble.",
     published: "2026-08-25",
     updated: "2026-10-01",
     tools: ["/image-cleanup", "/download"],

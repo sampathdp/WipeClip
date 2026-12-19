@@ -5,12 +5,15 @@ import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
 import ImageEditorDemo from "@/components/ImageEditorDemo";
 import RelatedTools from "@/components/RelatedTools";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import ToolDetails from "@/components/ToolDetails";
+import type { ToolContent } from "@/i18n/tool-content";
 import { buildPageMetadata, faqJsonLd, webApplicationJsonLd } from "@/lib/seo";
 import { PLANS } from "@/lib/credits";
 
 const title = "AI Photo Cleanup: Remove Objects From Photos";
 const description =
-  "Mark an unwanted object on a photo you took, and WipeClip.co reconstructs the pixels behind it. A Pro-plan tool, same motion-free inpainting as the video tool.";
+  "AI photo cleanup for your own pictures: box an unwanted object and WipeClip rebuilds that spot from its surroundings. PNG output, on the Pro plan.";
 
 export const metadata: Metadata = buildPageMetadata({
   title,
@@ -28,14 +31,50 @@ const faqs = [
     a: "Those tools run automatically with no region to mark - background removal cuts out the whole subject, and sharpening enhances the whole image. This tool reconstructs a specific region you mark yourself, the same way as the video cleanup tool, just applied to one still image instead of every frame of a clip.",
   },
   {
-    q: "Can I clean up a still image the same way as a video?",
-    a: "Yes - this uses the same motion-free inpainting reconstruction as the video tool's per-frame engine, just run once against a single frame instead of the whole clip.",
+    q: "Is this a PNG eraser?",
+    a: "No. It fills the marked area with picture that matches the surroundings; it does not make pixels transparent. To get a transparent PNG with the background gone, use the background remover.",
+  },
+  {
+    q: "How much does one photo cost?",
+    a: "The tool needs the Pro plan, and each processed image uses 1 AI credit.",
   },
   {
     q: "What image formats are supported?",
     a: "PNG, JPG, and WebP up to 25MB. Output is always a PNG so the reconstructed region keeps full quality with no re-compression artifacts.",
   },
 ];
+
+const details: Pick<ToolContent, "compare" | "useCases" | "limits" | "next"> = {
+  compare: {
+    title: "Object removal vs. cropping, blurring or cloning by hand",
+    head: ["Method", "What you see afterwards", "Trade-off"],
+    rows: [
+      ["AI photo cleanup (this tool)", "The marked area rebuilt from what surrounds it", "Works best on small objects over simple backgrounds"],
+      ["Cropping", "A smaller picture without that edge", "Only works for objects near the border"],
+      ["Blurring", "A soft patch", "Viewers can see something was hidden"],
+      ["Clone stamp in a photo editor", "Whatever you paint yourself", "Most control, takes practice and time"],
+    ],
+  },
+  useCases: {
+    title: "Good jobs for it",
+    items: [
+      { title: "Sensor dust and specks", text: "Small spots on sky or walls." },
+      { title: "Power lines and cables", text: "Thin items crossing a plain area." },
+      { title: "A passer-by far away", text: "A small figure in the background of a travel photo." },
+      { title: "Clutter on a product shot", text: "A crumb or tag on a plain surface." },
+    ],
+  },
+  limits: {
+    title: "Where it struggles",
+    items: [
+      "Large areas come out smooth and blurry, because only the surroundings are there to work from.",
+      "Faces, lettering and regular patterns such as brickwork are rarely rebuilt convincingly.",
+      "The selection is a rectangle, so a little good picture around the object is redrawn too.",
+      "PNG, JPG or WebP only, up to 25 MB and 6,000 pixels on the longest side.",
+    ],
+  },
+  next: { text: "Need the whole background gone instead?", path: "/remove-background", label: "Remove the background from a picture" },
+};
 
 export default function Page() {
   if (!AI_CLEANUP_ENABLED) notFound();
@@ -55,8 +94,9 @@ export default function Page() {
         dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd).replace(/</g, "\\u003c") }}
       />
       <Navbar />
+      <Breadcrumbs items={[{ label: "Home", href: "/" }, { label: "All tools", href: "/tools" }, { label: "AI Image Cleanup" }]} />
       <main className="flex-1">
-        <section className="relative overflow-hidden pt-36 pb-16 md:pt-48">
+        <section className="relative overflow-hidden pt-8 pb-16 md:pt-14">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-48 left-1/3 h-[650px] w-[950px] rounded-full bg-gradient-to-b from-accent/6 via-cyan-500/4 to-transparent blur-[140px] -z-10 dark:from-accent/25 dark:via-cyan-500/15"
@@ -81,6 +121,8 @@ export default function Page() {
             <ImageEditorDemo />
           </div>
         </section>
+
+        <ToolDetails content={details} lang="en" />
 
         <section className="py-16">
           <div className="mx-auto max-w-3xl px-6">

@@ -23,7 +23,7 @@ Key facts:
 
 - Latest version: ${LATEST_RELEASE.version} (${LATEST_RELEASE.date}).
 - Captions: generated on the user's computer in 26 languages, including English, Sinhala, Tamil, Hindi, Kannada, Telugu, Spanish, French, German, Italian, Dutch, Polish, Arabic, Japanese and Korean, with automatic language detection; exports .srt and .vtt.
-- Voice translation: Sinhala, Tamil, Hindi, Kannada or Telugu speech is said again in English in the speaker's own voice, over the video's original music and sounds.
+- Voice translation: speech in English, French, German, Spanish, Italian, Sinhala, Tamil, Hindi, Kannada or Telugu is said again in English, French, German, Spanish or Italian in the speaker's own voice, over the video's original music and sounds.
 - Runs on: ${DESKTOP_DOWNLOADS.map((d) => `${d.label} (${d.requirements})`).join(", ")}.
 - Price: free to download, record and edit, with 2 free credits a day. Optional plans, billed monthly or yearly and cancellable at any time: ${plans}. Plans add premium transitions, filters and effects, exports up to 4K and more credits. 14-day refunds.
 - Privacy: recordings and projects stay on the user's computer; files uploaded for processing are deleted after the result is returned and are never used to train models.
@@ -37,7 +37,7 @@ Key facts:
 ${page("/download", "Download the app", "features, system requirements and installers for Windows and macOS")}
 ${page("/auto-captions", "Auto captions", "free on-device captions in 26 languages, six styles, SRT and WebVTT export")}
 ${page("/sinhala-subtitles", "Sinhala subtitles", "automatic Sinhala captions that keep mixed-in English words in English letters")}
-${page("/translate-video-to-english", "Translate video to English", "Sinhala, Tamil, Hindi, Kannada or Telugu speech said again in English in the speaker's own voice")}
+${page("/translate-video-to-english", "Translate video to English", "speech in Hindi, Tamil, Sinhala, French, Spanish and other languages said again in English in the speaker's own voice")}
 ${page("/pricing", "Pricing", "free plan, monthly and yearly plans and what each includes")}
 ${page("/about", "About", "what WipeClip is, who makes it and how files are handled")}
 ${page("/whats-new", "What's new", "release notes for every desktop app version")}

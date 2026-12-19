@@ -436,7 +436,6 @@ const en = {
       description: "Remove the background from a photo and download a transparent PNG in seconds. One free cutout a day without an account, full resolution for 1 credit.",
       badge: "Free Tool",
       h1: ["Remove the ", "background", " from any photo"],
-      intro: "Upload a photo, get a transparent PNG back. No region to mark, no account needed to preview. Just drop the subject onto whatever background you need next.",
       guideTitle: "How to remove a background from a photo",
       steps: [
         "Drop a JPG, PNG or WebP photo (up to 25MB) onto the upload box, or click it to pick a file.",
@@ -478,7 +477,6 @@ const en = {
         "Free picture sharpener for soft or slightly blurry photos. Pick light, standard or strong and compare before and after. One free photo a day, no account.",
       badge: "Free Tool",
       h1: ["Sharpen a ", "soft or blurry", " photo"],
-      intro: "Upload a photo, pick a strength, get crisper detail back, no account needed to preview.",
       guideTitle: "How to sharpen a soft photo",
       steps: [
         "Drop a JPG, PNG or WebP photo (up to 25MB) onto the upload box, or click it to pick a file.",
@@ -519,7 +517,6 @@ const en = {
         "Extract any frame from an MP4 or WebM video as a PNG, right in your browser with no upload. One free download a day, full resolution for 1 credit.",
       badge: "Free Tool • No Upload",
       h1: ["Extract a ", "frame", " from any video"],
-      intro: "Scrub to the moment you want and capture it as a PNG, up to full resolution. Runs entirely in your browser. Your video is never uploaded.",
       guideTitle: "How to save a frame from a video",
       steps: [
         "Open a video your browser can play (MP4 or WebM, up to 500MB). It stays on your device.",

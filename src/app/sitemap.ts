@@ -12,6 +12,7 @@ const CONTENT_UPDATED = "2026-12-19";
 // Pages that 404 while the AI cleanup feature is switched off.
 const CLEANUP_PATHS = [
   "/image-cleanup",
+  "/video-inpainting",
   "/guides",
   "/guides/does-ai-cleanup-reduce-video-quality",
   "/guides/how-ai-video-inpainting-works",
@@ -89,6 +90,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       url: `${siteUrl}/image-cleanup`,
       lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
+      priority: 0.8,
+    },
+    {
+      url: `${siteUrl}/video-inpainting`,
+      lastModified: CONTENT_UPDATED,
+      changeFrequency: "monthly",
       priority: 0.8,
     },
     {

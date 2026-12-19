@@ -104,6 +104,7 @@ export const OG_PAGES: Record<string, string> = {
   "/sharpen-image": "sharpen-image",
   "/extract-video-frame": "extract-video-frame",
   "/image-cleanup": "image-cleanup",
+  "/video-inpainting": "video-inpainting",
   "/auto-captions": "auto-captions",
   "/sinhala-subtitles": "sinhala-subtitles",
   "/translate-video-to-english": "translate-video-to-english",

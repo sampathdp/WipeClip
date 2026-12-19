@@ -5,6 +5,8 @@ import BackgroundRemoverDemo from "@/components/BackgroundRemoverDemo";
 import PhotoSharpenerDemo from "@/components/PhotoSharpenerDemo";
 import VideoFrameGrabberDemo from "@/components/VideoFrameGrabberDemo";
 import ToolGuide from "@/components/ToolGuide";
+import ToolDetails from "@/components/ToolDetails";
+import { getToolContent } from "@/i18n/tool-content";
 import RelatedTools from "@/components/RelatedTools";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { buildPageMetadata, faqJsonLd, howToJsonLd, jsonLdString, webApplicationJsonLd } from "@/lib/seo";
@@ -41,10 +43,11 @@ const CLEANUP_EXTRAS: Partial<Record<ToolKey, { faq: { q: string; a: string }; r
 
 function content(tool: ToolKey, lang: Lang) {
   const t = getDict(lang).toolPages[tool];
+  const details = getToolContent(lang)[tool];
   const extra = showCleanupCopy(lang) ? CLEANUP_EXTRAS[tool] : undefined;
-  let faqs = t.faqs;
-  if (extra) faqs = extra.replaceLast ? [...faqs.slice(0, -1), extra.faq] : [...faqs.slice(0, 2), extra.faq, ...faqs.slice(2)];
-  return { t, faqs };
+  let faqs = [...t.faqs, ...details.faqs];
+  if (extra) faqs = extra.replaceLast ? [...t.faqs.slice(0, -1), ...details.faqs, extra.faq] : [...faqs.slice(0, 2), extra.faq, ...faqs.slice(2)];
+  return { t, details, faqs };
 }
 
 export function toolMetadata(tool: ToolKey, lang: Lang): Metadata {
@@ -54,7 +57,7 @@ export function toolMetadata(tool: ToolKey, lang: Lang): Metadata {
 
 export default function ToolView({ tool, lang }: { tool: ToolKey; lang: Lang }) {
   const d = getDict(lang);
-  const { t, faqs } = content(tool, lang);
+  const { t, details, faqs } = content(tool, lang);
   const { path, demo, name } = TOOLS[tool];
   const jsonLd = {
     "@context": "https://schema.org",
@@ -94,7 +97,7 @@ export default function ToolView({ tool, lang }: { tool: ToolKey; lang: Lang }) 
               <span className="text-gradient">{t.h1[1]}</span>
               {t.h1[2]}
             </h1>
-            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">{t.intro}</p>
+            <p className="mx-auto mt-6 max-w-xl text-base leading-relaxed text-muted sm:text-lg">{details.answer}</p>
           </div>
         </section>
 
@@ -103,6 +106,8 @@ export default function ToolView({ tool, lang }: { tool: ToolKey; lang: Lang }) 
         </section>
 
         <ToolGuide title={t.guideTitle} steps={t.steps} facts={t.facts} factsTitle={d.toolGuide.factsTitle} />
+
+        <ToolDetails content={details} lang={lang} />
 
         <section className="py-16">
           <div className="mx-auto max-w-3xl px-6">

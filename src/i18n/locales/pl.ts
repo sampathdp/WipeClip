@@ -819,7 +819,6 @@ const pl: Dict = {
       description: "Usuń tło ze zdjęcia i pobierz przezroczysty plik PNG w kilka sekund. Jedno darmowe wycięcie dziennie bez konta, pełna rozdzielczość za 1 kredyt.",
       badge: "Darmowe narzędzie",
       h1: ["Usuń ", "tło", " z dowolnego zdjęcia"],
-      intro: "Prześlij zdjęcie i odbierz przezroczysty PNG. Bez zaznaczania, bez konta do podglądu. Po prostu umieść obiekt na dowolnym nowym tle.",
       guideTitle: "Jak usunąć tło ze zdjęcia",
       steps: [
         "Upuść zdjęcie JPG, PNG lub WebP (do 25 MB) w polu przesyłania albo kliknij je, aby wybrać plik.",
@@ -861,7 +860,6 @@ const pl: Dict = {
         "Wyostrz miękkie lub lekko rozmyte zdjęcie w kilka sekund. Wybierz siłę i porównaj efekt przed i po. Jedno zdjęcie dziennie za darmo, bez konta.",
       badge: "Darmowe narzędzie",
       h1: ["Wyostrz ", "miękkie lub rozmyte", " zdjęcie"],
-      intro: "Prześlij zdjęcie, wybierz siłę i odzyskaj ostrzejsze szczegóły, bez konta do podglądu.",
       guideTitle: "Jak wyostrzyć miękkie zdjęcie",
       steps: [
         "Upuść zdjęcie JPG, PNG lub WebP (do 25 MB) w polu przesyłania albo kliknij je, aby wybrać plik.",
@@ -902,7 +900,6 @@ const pl: Dict = {
         "Wytnij klatkę z filmu MP4 lub WebM i zapisz ją jako PNG prosto w przeglądarce, bez przesyłania. Jedno pobranie dziennie gratis, pełna jakość za 1 kredyt.",
       badge: "Darmowe narzędzie • Bez przesyłania",
       h1: ["Wyodrębnij ", "klatkę", " z dowolnego wideo"],
-      intro: "Przewiń do wybranego momentu i zapisz go jako PNG, aż do pełnej rozdzielczości. Działa w całości w przeglądarce. Twój film nigdy nie jest przesyłany.",
       guideTitle: "Jak zapisać klatkę z wideo",
       steps: [
         "Otwórz film, który twoja przeglądarka potrafi odtworzyć (MP4 lub WebM, do 500 MB). Zostaje na twoim urządzeniu.",

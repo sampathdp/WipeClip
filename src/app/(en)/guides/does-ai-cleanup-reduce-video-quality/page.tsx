@@ -128,6 +128,11 @@ export default function Page() {
         <RelatedGuides
           links={[
             {
+              href: "/video-inpainting",
+              label: "AI video inpainting: try it on your clip",
+              desc: "Formats, limits, comparison with blur and crop, and common questions.",
+            },
+            {
               href: "/guides/how-ai-video-inpainting-works",
               label: "How AI Video Inpainting Works",
               desc: "Why the reconstructed region is an estimate rather than a copy of the original.",

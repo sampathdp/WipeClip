@@ -819,7 +819,6 @@ const es: Dict = {
       description: "Elimina el fondo de una foto y descarga un PNG transparente en segundos. Un recorte gratis al día sin cuenta, resolución completa por 1 crédito.",
       badge: "Herramienta gratis",
       h1: ["Quita el ", "fondo", " de cualquier foto"],
-      intro: "Sube una foto y recibe un PNG transparente. Sin marcar zonas, sin cuenta para la vista previa. Coloca el sujeto sobre el fondo que necesites.",
       guideTitle: "Cómo quitar el fondo de una foto",
       steps: [
         "Arrastra una foto JPG, PNG o WebP (hasta 25 MB) a la zona de subida, o haz clic para elegir un archivo.",
@@ -861,7 +860,6 @@ const es: Dict = {
         "Enfoca una foto suave o algo borrosa en segundos. Elige la intensidad y compara el antes y el después. Una foto gratis al día, sin crear cuenta.",
       badge: "Herramienta gratis",
       h1: ["Enfoca una foto ", "suave o borrosa", ""],
-      intro: "Sube una foto, elige la intensidad y recupera un detalle más nítido, sin cuenta para la vista previa.",
       guideTitle: "Cómo enfocar una foto suave",
       steps: [
         "Arrastra una foto JPG, PNG o WebP (hasta 25 MB) a la zona de subida, o haz clic para elegir un archivo.",
@@ -902,7 +900,6 @@ const es: Dict = {
         "Extrae un fotograma de un video MP4 o WebM como PNG desde el navegador, sin subirlo. Una descarga gratis al día, resolución completa por 1 crédito.",
       badge: "Herramienta gratis • Sin subidas",
       h1: ["Extrae un ", "fotograma", " de cualquier vídeo"],
-      intro: "Ve al momento que quieras y guárdalo como PNG, hasta resolución completa. Funciona por completo en tu navegador. Tu vídeo nunca se sube.",
       guideTitle: "Cómo guardar un fotograma de un vídeo",
       steps: [
         "Abre un vídeo que tu navegador pueda reproducir (MP4 o WebM, hasta 500 MB). Se queda en tu dispositivo.",

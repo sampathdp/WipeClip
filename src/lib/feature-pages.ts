@@ -5,6 +5,8 @@
  * translation languages (FROM_LANGUAGES in backend/app/pipeline/dub.py), the free export
  * limit and the panel texts the screenshots show. No third-party names. */
 
+import type { ToolContent } from "@/i18n/tool-content/types";
+
 export type FeatureShot = { src: string; alt: string; caption: string };
 
 export type FeaturePage = {
@@ -22,6 +24,7 @@ export type FeaturePage = {
   highlights: { title: string; text: string }[];
   shots: FeatureShot[];
   faqs: { q: string; a: string }[];
+  details: Pick<ToolContent, "compare" | "useCases" | "limits" | "next">;
   /** Sentence for the closing call to action. */
   cta: string;
 };
@@ -140,6 +143,36 @@ export const SINHALA_SUBTITLES: FeaturePage = {
       a: SYSTEMS,
     },
   ],
+  details: {
+    compare: {
+      title: "Sinhala captions: automatic, typed or uploaded elsewhere",
+      head: ["Way", "Effort", "Privacy"],
+      rows: [
+        ["Automatic captions in WipeClip", "Generate, then correct the words that are wrong", "Speech is processed on your computer"],
+        ["Typing captions by hand", "Play, pause, type and time every line", "Stays with you"],
+        ["An online caption service", "Upload, wait, then correct", "Your audio is sent to their servers"],
+      ],
+    },
+    useCases: {
+      title: "What people caption in Sinhala",
+      items: [
+        { title: "Lessons and tutorials", text: "Students can follow with the sound off." },
+        { title: "Short vertical videos", text: "Show one to a few words at a time." },
+        { title: "Talks and interviews", text: "Keep a readable, timed record of what was said." },
+        { title: "Videos mixing English terms", text: "Product and technical words stay in English letters." },
+      ],
+    },
+    limits: {
+      title: "What to expect",
+      items: [
+        "Noise, loud music and people talking over each other cause more wrong words.",
+        "Plan to read through the captions before publishing.",
+        "The Sinhala speech model is downloaded once before the first use.",
+        "This is a Windows desktop app, not a browser tool. The macOS version is coming soon.",
+      ],
+    },
+    next: { text: "Need the video in English too?", path: "/translate-video-to-english", label: "Translate a Sinhala video to English" },
+  },
   cta: "Download WipeClip and make your first Sinhala subtitles in a few minutes.",
 };
 
@@ -148,17 +181,17 @@ export const TRANSLATE_VIDEO: FeaturePage = {
   name: "Translate video to English",
   title: "Translate Video to English in Your Own Voice",
   description:
-    "Translate a Sinhala, Tamil, Hindi, Kannada or Telugu video to English. The speech is said again in English in the speaker's own voice, over the original music.",
+    "Translate a Hindi, Tamil, Sinhala, French, Spanish or other video to English. The speech is said again in the speaker's own voice, over the music.",
   eyebrow: "Voice translation",
   h1: "Translate your video to English,",
   h1Accent: "in your own voice",
   intro:
-    "Made a video in Sinhala, Tamil, Hindi, Kannada or Telugu? WipeClip says the speech again in English, in the speaker's own voice, over the video's own music and sounds. It all happens on your computer: nothing is uploaded.",
+    "Made a video in Hindi, Tamil, Sinhala, French, German, Spanish or Italian, or in Kannada or Telugu? WipeClip says the speech again in English, in the speaker's own voice, over the video's own music and sounds. It all happens on your computer: nothing is uploaded.",
   hero: SHOTS.translate,
   steps: [
     {
       title: "Transcribe the video",
-      text: "Open your video and generate captions in the language that's spoken: Sinhala, Tamil, Hindi, Kannada or Telugu.",
+      text: "Open your video and generate captions in the language that's spoken: Sinhala, Tamil, Hindi, Kannada, Telugu, French, German, Spanish or Italian.",
     },
     {
       title: "Translate voice to English",
@@ -179,8 +212,8 @@ export const TRANSLATE_VIDEO: FeaturePage = {
       text: "Only the speech is replaced. The video's own music and background sounds stay underneath.",
     },
     {
-      title: "Five languages to English",
-      text: "Sinhala, Tamil, Hindi, Kannada and Telugu speech, translated to English.",
+      title: "Nine languages to English",
+      text: "Sinhala, Tamil, Hindi, Kannada, Telugu, French, German, Spanish and Italian speech, translated to English.",
     },
     {
       title: "Nothing is uploaded",
@@ -198,8 +231,12 @@ export const TRANSLATE_VIDEO: FeaturePage = {
   shots: [SHOTS.transcript, SHOTS.language, SHOTS.edit],
   faqs: [
     {
+      q: "How do I translate a video from Hindi to English?",
+      a: "Open the video in WipeClip, generate captions with Hindi as the spoken language, then choose Translate voice to English in the Transcript panel. The English speech is made on your computer in the speaker's own voice and added over the original background sound.",
+    },
+    {
       q: "Which languages can I translate to English?",
-      a: "Sinhala, Tamil, Hindi, Kannada and Telugu. The speech is translated to English and said in the speaker's own voice.",
+      a: "Sinhala, Tamil, Hindi, Kannada, Telugu, French, German, Spanish and Italian. The speech is translated to English and said in the speaker's own voice. The app can also translate speech into French, German, Spanish or Italian.",
     },
     {
       q: "Is my audio uploaded?",
@@ -222,6 +259,37 @@ export const TRANSLATE_VIDEO: FeaturePage = {
       a: SYSTEMS,
     },
   ],
+  details: {
+    compare: {
+      title: "Voice translation vs. subtitles and re-recording",
+      head: ["Way", "What viewers get", "Effort"],
+      rows: [
+        ["Voice translation (WipeClip)", "English speech in a voice like the speaker's, original music kept", "Run it, listen through, export"],
+        ["English subtitles", "Original speech with text to read", "Write or translate every line"],
+        ["Recording a new voiceover", "Your own English delivery", "Script, record and time it yourself"],
+      ],
+    },
+    useCases: {
+      title: "When it is useful",
+      items: [
+        { title: "Hindi to English", text: "Give a Hindi explainer or vlog an English version for a wider audience." },
+        { title: "Sinhala and Tamil to English", text: "Share family, school or business videos with people who don't speak the language." },
+        { title: "Course material", text: "Offer the same lesson to English-speaking students." },
+        { title: "Product demos", text: "Reuse a demo you already recorded for buyers abroad." },
+      ],
+    },
+    limits: {
+      title: "What to expect",
+      items: [
+        "Only nine spoken languages can be translated into English: Sinhala, Tamil, Hindi, Kannada, Telugu, French, German, Spanish and Italian.",
+        "One voice is learned from the video, so clips with several speakers come out in a single voice.",
+        "Lips are not re-animated to match the English words.",
+        "Machine translation makes mistakes: listen through before you publish.",
+        "Up to 30 minutes of speech at a time, with about 5 GB of models downloaded once.",
+      ],
+    },
+    next: { text: "Only need text on screen?", path: "/auto-captions", label: "Add automatic captions to your video" },
+  },
   cta: "Download WipeClip and give your next video an English version.",
 };
 
@@ -304,6 +372,36 @@ export const AUTO_CAPTIONS: FeaturePage = {
       a: SYSTEMS,
     },
   ],
+  details: {
+    compare: {
+      title: "Automatic captions vs. typing them or uploading your video",
+      head: ["Way", "Effort", "Privacy"],
+      rows: [
+        ["Auto captions in WipeClip", "Generate, then fix the odd word", "Speech is processed on your computer"],
+        ["Typing captions by hand", "Play, pause, type and time every line", "Stays with you"],
+        ["An online caption service", "Upload, wait, then correct", "Your audio is sent to their servers"],
+      ],
+    },
+    useCases: {
+      title: "What captions help with",
+      items: [
+        { title: "Videos watched on mute", text: "Social feeds often play without sound." },
+        { title: "Screen recordings", text: "Make tutorials easier to follow." },
+        { title: "Accessibility", text: "Give deaf and hard-of-hearing viewers the spoken words." },
+        { title: "Searchable transcripts", text: "Find a sentence, then cut the video around it." },
+      ],
+    },
+    limits: {
+      title: "What to expect",
+      items: [
+        "Noise, music and overlapping speakers lower accuracy.",
+        "Captions are written in the language that is spoken. For English speech from another language, use voice translation.",
+        "Each speech model is downloaded once before its first use.",
+        "This is a Windows desktop app, not a browser tool. The macOS version is coming soon.",
+      ],
+    },
+    next: { text: "Speaking Sinhala in your videos?", path: "/sinhala-subtitles", label: "Make Sinhala subtitles automatically" },
+  },
   cta: "Download WipeClip and caption your next video for free.",
 };
 
