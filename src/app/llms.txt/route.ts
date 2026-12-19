@@ -2,6 +2,7 @@ import { SITE_URL, SUPPORT_EMAIL } from "@/lib/seo";
 import { PLANS } from "@/lib/credits";
 import { DESKTOP_DOWNLOADS } from "@/lib/download";
 import { LATEST_RELEASE } from "@/lib/releases";
+import { GUIDES } from "@/lib/site-pages";
 
 export const dynamic = "force-static";
 
@@ -16,17 +17,18 @@ export function GET() {
 
   const body = `# WipeClip
 
-> WipeClip is a free screen recorder and video editor for Windows and Mac. It records the screen, system audio, microphone and webcam as separate tracks, adds automatic zooms on clicks, finds pauses and retakes to cut, writes captions on the user's own computer, and exports at the original quality in landscape, vertical or square.
+> WipeClip (also written Wipe Clip) is a free screen recorder and video editor for Windows and Mac. It records the screen, system audio, microphone and webcam as separate tracks, adds automatic zooms on clicks, finds pauses and retakes to cut, writes captions on the user's own computer, and exports at the original quality in landscape, vertical or square.
 
 Key facts:
 
 - Latest version: ${LATEST_RELEASE.version} (${LATEST_RELEASE.date}).
-- Captions: generated on the user's computer in English, Sinhala, Tamil, Hindi, Kannada and Telugu, with automatic language detection; exports .srt and .vtt.
+- Captions: generated on the user's computer in 26 languages, including English, Sinhala, Tamil, Hindi, Kannada, Telugu, Spanish, French, German, Italian, Dutch, Polish, Arabic, Japanese and Korean, with automatic language detection; exports .srt and .vtt.
 - Voice translation: Sinhala, Tamil, Hindi, Kannada or Telugu speech is said again in English in the speaker's own voice, over the video's original music and sounds.
 - Runs on: ${DESKTOP_DOWNLOADS.map((d) => `${d.label} (${d.requirements})`).join(", ")}.
 - Price: free to download, record and edit, with 2 free credits a day. Optional plans, billed monthly or yearly and cancellable at any time: ${plans}. Plans add premium transitions, filters and effects, exports up to 4K and more credits. 14-day refunds.
 - Privacy: recordings and projects stay on the user's computer; files uploaded for processing are deleted after the result is returned and are never used to train models.
-- Free browser tools: background remover, photo sharpener and video frame grabber.
+- Free browser tools: background remover, photo sharpener and video frame grabber. Images up to 25MB (JPG, PNG, WebP); videos for frame grabbing up to 500MB (MP4, WebM).
+- Website languages: English, German, French, Spanish, Italian, Dutch and Polish.
 - Intended for content the user owns or has permission to edit.
 - Made by Codeplay Studios, Sri Lanka. Contact: ${SUPPORT_EMAIL}.
 
@@ -40,6 +42,14 @@ ${page("/pricing", "Pricing", "free plan, monthly and yearly plans and what each
 ${page("/about", "About", "what WipeClip is, who makes it and how files are handled")}
 ${page("/whats-new", "What's new", "release notes for every desktop app version")}
 ${page("/colorbloom", "ColorBloom", "the studio's free mindful coloring app for Android phones")}
+
+## Guides
+
+${GUIDES.map((g) => page(g.href, g.title, g.description)).join("\n")}
+
+## Full text
+
+${page("/llms-full.txt", "llms-full.txt", "the same facts with every how-to step and FAQ")}
 
 ## Free tools
 
