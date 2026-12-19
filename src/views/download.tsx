@@ -7,7 +7,7 @@ import DownloadButtons from "@/components/DownloadButtons";
 import { systemsAnswer } from "@/components/Faq";
 import { EditorWindowMock, FocusMock, RecorderMock, ReviewMock, TutorialFrameMock } from "@/components/download/Mockups";
 import { buildPageMetadata, faqJsonLd, softwareAppJsonLd } from "@/lib/seo";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { DESKTOP_DOWNLOADS, DOWNLOAD_PATH } from "@/lib/download";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { fmt, getDict } from "@/i18n";
@@ -101,12 +101,12 @@ export default function DownloadView({ lang }: { lang: Lang }) {
 
   const spotlights = (Object.keys(MOCKS) as (keyof typeof MOCKS)[]).map((id) => ({ id, ...t.spotlights[id], mock: MOCKS[id] }));
   const editing = (Object.keys(EDITING_ICONS) as (keyof typeof EDITING_ICONS)[]).map((key) =>
-    key === "autosave" && AI_CLEANUP_ENABLED ? CLEANUP_FEATURE : { ...t.editing[key], icon: EDITING_ICONS[key] },
+    key === "autosave" && showCleanupCopy(lang) ? CLEANUP_FEATURE : { ...t.editing[key], icon: EDITING_ICONS[key] },
   );
   const faqs = t.faqs.map((f) => {
     const a = fmt(f.a, { systems: systemsAnswer(d) });
     // The uploads answer also names AI Cleanup while that feature is on (English only).
-    return AI_CLEANUP_ENABLED && lang === "en" ? { q: f.q, a: a.replace("when you export,", "when you export or run AI Cleanup,") } : { q: f.q, a };
+    return showCleanupCopy(lang) ? { q: f.q, a: a.replace("when you export,", "when you export or run AI Cleanup,") } : { q: f.q, a };
   });
 
   const jsonLd = {

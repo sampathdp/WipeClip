@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Reveal from "./Reveal";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { TOOLS } from "@/lib/site-pages";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { getDict, toolCopy } from "@/i18n";
@@ -58,7 +58,7 @@ export default function FreeTools({ lang = "en" }: { lang?: Lang }) {
             {t.badge}
           </div>
           <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-4xl text-foreground">
-            {t.title}<span className="text-gradient">{AI_CLEANUP_ENABLED ? "video cleanup" : t.titleHighlight}</span>
+            {t.title}<span className="text-gradient">{showCleanupCopy(lang) ? "video cleanup" : t.titleHighlight}</span>
           </h2>
           <p className="mt-4 text-muted text-base leading-relaxed">
             {t.intro}

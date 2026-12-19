@@ -1,11 +1,11 @@
 import Link from "next/link";
 import BeforeAfterDemo from "./BeforeAfterDemo";
 import DownloadCountBadge from "./DownloadCountBadge";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { getDict } from "@/i18n";
 
-// AI cleanup copy stays English while the feature is off (see src/i18n/locales/en.ts).
+// English only: used on the English page while AI cleanup is on.
 const CLEANUP_MARQUEE = [
       "MP4",
       "MOV",
@@ -57,7 +57,8 @@ function EditorShowcase({ label }: { label: string }) {
 
 export default function Hero({ lang = "en" }: { lang?: Lang }) {
   const t = getDict(lang).hero;
-  const marquee = AI_CLEANUP_ENABLED ? CLEANUP_MARQUEE : t.marquee;
+  const cleanup = showCleanupCopy(lang);
+  const marquee = cleanup ? CLEANUP_MARQUEE : t.marquee;
   return (
     <section className="relative overflow-hidden pt-20 pb-16 md:pt-32">
       {/* Dynamic Ambient Glow Mesh */}
@@ -82,7 +83,7 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
           {/* Left: Hero Text - asymmetric 5/12 */}
           <div className="mx-auto max-w-xl text-center lg:col-span-5 lg:mx-0 lg:max-w-none lg:text-left">
             {/* Sticker-style pill: the AI tag, or a link to the newest features */}
-            {AI_CLEANUP_ENABLED ? (
+            {cleanup ? (
               <div className="mb-7 inline-flex -rotate-1 items-center gap-2 rounded-full border border-cyan-500/30 bg-surface-2/90 py-1.5 pl-2.5 pr-4 text-xs font-semibold text-cyan-700 shadow-[0_0_25px_rgba(34,211,238,0.25)] backdrop-blur-xl">
                 <svg width="13" height="13" viewBox="0 0 24 24" fill="none" className="shrink-0 text-cyan-600">
                   <path
@@ -116,7 +117,7 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
 
             {/* Subtitle */}
             <p className="mx-auto mt-7 max-w-md text-base leading-relaxed text-muted sm:text-lg lg:mx-0 lg:border-l-2 lg:border-accent/40 lg:pl-5">
-              {AI_CLEANUP_ENABLED
+              {cleanup
                 ? "Trim, cut and arrange clips, add transitions, text, stickers, filters and music, then export in landscape, vertical or square. Free for Windows and Mac, with a built-in screen recorder. Built-in AI object removal takes out passers-by, cables and other distractions from footage you shot."
                 : t.intro}
             </p>
@@ -132,7 +133,7 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
               </Link>
-              {AI_CLEANUP_ENABLED ? (
+              {cleanup ? (
                 <a
                   href="#upload"
                   className="btn-secondary rounded-full px-7 py-4 text-sm sm:text-base font-semibold inline-flex items-center justify-center gap-2"
@@ -174,10 +175,10 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
             <div className="absolute inset-0 -z-10 translate-x-3 translate-y-3 rotate-[-2deg] rounded-[2.5rem] bg-gradient-to-br from-accent/10 to-cyan-400/8 blur-sm dark:from-accent/25 dark:to-cyan-400/20" />
             <div className="absolute inset-0 -z-10 -translate-x-2 translate-y-5 rotate-[2deg] rounded-[2.5rem] border border-cyan-500/10 bg-surface-2/40" />
 
-            {AI_CLEANUP_ENABLED ? <BeforeAfterDemo /> : <EditorShowcase label={t.videoLabel} />}
+            {cleanup ? <BeforeAfterDemo /> : <EditorShowcase label={t.videoLabel} />}
 
             {/* Floating stat chips, overlapping the video edges */}
-            {AI_CLEANUP_ENABLED && (
+            {cleanup && (
               <>
                 <div className="glass-card absolute -bottom-6 -left-4 hidden -rotate-3 rounded-2xl border border-cyan-500/20 px-5 py-3 shadow-2xl sm:block">
                   <div className="font-display text-xl font-extrabold text-foreground">0</div>

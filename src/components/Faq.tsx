@@ -1,6 +1,6 @@
 import Link from "next/link";
 import Reveal from "./Reveal";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { PLANS } from "@/lib/credits";
 import { DESKTOP_DOWNLOADS } from "@/lib/download";
 import { faqJsonLd, softwareAppJsonLd } from "@/lib/seo";
@@ -69,7 +69,8 @@ const cleanupFaqs = [
 export default function Faq({ lang = "en" }: { lang?: Lang }) {
   const d = getDict(lang);
   const t = d.homeFaq;
-  const faqs = AI_CLEANUP_ENABLED ? cleanupFaqs : editorFaqs(d);
+  // The brand questions (what it is, how the name is spelled) lead both lists.
+  const faqs = showCleanupCopy(lang) ? [...editorFaqs(d).slice(0, 2), ...cleanupFaqs] : editorFaqs(d);
   // Shown only on the homepage, so it also carries the app's own node.
   const jsonLd = {
     "@context": "https://schema.org",

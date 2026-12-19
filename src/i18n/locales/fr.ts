@@ -393,9 +393,9 @@ const fr: Dict = {
 
   meta: {
     home: {
-      title: "Éditeur vidéo et enregistreur d'écran pour Windows et Mac",
+      title: "WipeClip : éditeur vidéo et enregistreur d’écran gratuit",
       description:
-        "WipeClip est un éditeur vidéo et enregistreur d'écran gratuit pour Windows et Mac. Enregistrez votre écran, coupez les pauses, ajoutez zooms, sous-titres, texte et musique, puis exportez.",
+        "Éditeur vidéo et enregistreur d’écran gratuit sur Windows et Mac : coupe des pauses, zooms auto, sous-titres en 26 langues, export en qualité d’origine.",
     },
   },
 
@@ -409,6 +409,10 @@ const fr: Dict = {
     dmca: "Droits d'auteur / DMCA",
     freeTools: "Outils gratuits :",
     allTools: "Tous les outils",
+    autoCaptions: "Sous-titres automatiques (anglais)",
+    sinhalaSubtitles: "Sous-titres en cingalais (anglais)",
+    translateVideo: "Traduire une vidéo en anglais (anglais)",
+    imageCleanup: "Retouche photo par IA (anglais)",
     guides: "Guides",
     whatsNew: "Nouveautés",
     disclaimer:
@@ -514,6 +518,7 @@ const fr: Dict = {
     badges: { desktop: "Nouveau", free: "Gratuit", pro: "Pro" },
     availability: { free: "Gratuit dans le navigateur", pro: "Pro, dans le navigateur", desktop: "Application Windows et Mac" },
     items: {
+      "/image-cleanup": { title: "Nettoyage d’image par IA", desc: "Marquez un objet gênant sur une photo que vous avez prise : la zone est reconstruite à partir de ce qui l’entoure." },
       "/download": {
         title: "Éditeur vidéo et enregistreur d'écran",
         desc: "Enregistrez votre écran, coupez, divisez et réorganisez vos clips, ajoutez transitions, texte et sous-titres automatiques. Gratuit pour Windows et Mac.",
@@ -542,6 +547,11 @@ const fr: Dict = {
     seeAll: "Voir tous les outils et où ils fonctionnent",
   },
 
+  definition: {
+    title: "WipeClip, c’est quoi ?",
+    text: "WipeClip (qu’on écrit aussi Wipe Clip) est un éditeur vidéo et enregistreur d’écran pour Windows et Mac, créé par Codeplay Studios au Sri Lanka. Il s’adresse à celles et ceux qui font des tutoriels, des démos, des cours et des vidéos pour les réseaux. L’enregistrement, le montage et les sous-titres en 26 langues sont gratuits, avec 2 crédits offerts par jour. Des offres facultatives dès {price} par mois ajoutent des effets premium, l’export jusqu’en 4K et plus de crédits.",
+  },
+
   homeFaq: {
     badge: "Questions fréquentes",
     title: "Des questions ? Nous avons les réponses.",
@@ -550,6 +560,7 @@ const fr: Dict = {
         q: "Qu'est-ce que WipeClip ?",
         a: "WipeClip est un enregistreur d'écran et éditeur vidéo gratuit pour Windows et Mac. Il enregistre l'écran, le son du système, le micro et la webcam sur des pistes séparées, zoome automatiquement sur vos clics, repère les pauses à couper, génère les sous-titres sur votre propre ordinateur et exporte en qualité d'origine.",
       },
+      { q: "WipeClip et ClipWipe, est-ce la même chose ?", a: "Le nom est WipeClip, qu’on écrit aussi Wipe Clip. ClipWipe et Clip Wipe sont des confusions fréquentes. Ce site, wipeclip.co, est WipeClip de Codeplay Studios ; nous n’avons aucun produit nommé ClipWipe." },
       {
         q: "WipeClip est-il gratuit ?",
         a: "Oui. L'enregistrement et le montage sont gratuits, avec des crédits gratuits renouvelés chaque jour. Des offres facultatives, dès {price} par mois, ajoutent transitions, filtres et effets premium, des exports jusqu'en 4K et plus de crédits. Sans engagement.",
@@ -590,9 +601,9 @@ const fr: Dict = {
 
   about: {
     meta: {
-      title: "À propos de WipeClip – éditeur vidéo pour Windows et Mac",
+      title: "WipeClip, c’est quoi ? Éditeur vidéo et capture d’écran",
       description:
-        "Ce qu'est WipeClip : un éditeur vidéo et enregistreur d'écran pour Windows et Mac, avec sous-titres automatiques et outils photo gratuits, et la façon dont vos fichiers sont traités.",
+        "WipeClip est un éditeur vidéo et enregistreur d’écran gratuit créé par Codeplay Studios : ce qu’il fait, ce qui est payant et le traitement de vos fichiers.",
     },
     badge: "À propos de WipeClip",
     h1: "Un éditeur vidéo pour les créateurs, ",
@@ -647,13 +658,13 @@ const fr: Dict = {
     terms: "Conditions d'utilisation",
   },
 
-  toolGuide: { factsTitle: "En bref" },
+  toolGuide: { factsTitle: "En bref", home: "Accueil" },
 
   downloadPage: {
     meta: {
-      title: "Télécharger WipeClip : enregistreur d'écran et éditeur vidéo gratuits",
+      title: "Télécharger WipeClip : éditeur vidéo et capture d’écran",
       description:
-        "Enregistreur d'écran et éditeur vidéo gratuits pour Windows et macOS. Zooms automatiques sur chaque clic, suppression des pauses en un passage, sous-titres sur l'appareil et export en pleine qualité.",
+        "Enregistreur d’écran et éditeur vidéo gratuits pour Windows et macOS : zooms sur chaque clic, pauses coupées en un passage, sous-titres créés sur l’appareil.",
       ogTitle: "WipeClip pour Windows et Mac",
       ogDescription: "Enregistrez votre écran, profitez de zooms automatiques sur chaque clic, coupez les pauses et exportez un tutoriel soigné. Téléchargement gratuit.",
     },
@@ -783,9 +794,9 @@ const fr: Dict = {
   },
 
   toolsPage: {
-    title: "Outils vidéo et photo gratuits",
+    title: "Outils photo et vidéo gratuits en ligne",
     description:
-      "Tous les outils WipeClip au même endroit : un enregistreur d'écran et éditeur vidéo gratuit pour Windows et Mac, plus des outils de navigateur pour capturer des images vidéo, supprimer des arrière-plans et rendre des photos nettes.",
+      "Supprimez un arrière-plan, rendez une photo plus nette ou extrayez une image d’une vidéo, gratuitement dans le navigateur. Et un éditeur pour Windows et Mac.",
     home: "Accueil",
     crumb: "Outils gratuits",
     eyebrow: "La boîte à outils complète",
@@ -804,8 +815,8 @@ const fr: Dict = {
 
   toolPages: {
     removeBackground: {
-      title: "Supprimer l'arrière-plan d'une image – gratuit, PNG transparent",
-      description: "Envoyez une photo et récupérez en quelques secondes un PNG à fond transparent. Un résultat gratuit par jour, sans compte.",
+      title: "Supprimer l’arrière-plan d’une image en PNG",
+      description: "Enlevez le fond d’une photo et téléchargez un PNG transparent en quelques secondes. Un détourage gratuit par jour sans compte, pleine résolution pour 1 crédit.",
       badge: "Outil gratuit",
       h1: ["Supprimez l'", "arrière-plan", " de n'importe quelle photo"],
       intro: "Envoyez une photo, récupérez un PNG transparent. Aucune zone à marquer, aucun compte pour l'aperçu. Placez simplement le sujet sur le fond dont vous avez besoin.",
@@ -845,9 +856,9 @@ const fr: Dict = {
       ],
     },
     sharpenImage: {
-      title: "Rendre une photo floue plus nette – gratuit",
+      title: "Améliorer la netteté d’une photo en ligne",
       description:
-        "Redonnez du détail à une photo douce ou légèrement floue en quelques secondes. Un résultat gratuit par jour, sans compte. Intensité légère, standard ou forte.",
+        "Rendez nette une photo floue ou trop douce en ligne. Choisissez l’intensité et comparez avant et après. Une retouche gratuite par jour, sans inscription.",
       badge: "Outil gratuit",
       h1: ["Rendez nette une photo ", "douce ou floue", ""],
       intro: "Envoyez une photo, choisissez une intensité et récupérez des détails plus nets, sans compte pour l'aperçu.",
@@ -886,9 +897,9 @@ const fr: Dict = {
       ],
     },
     extractVideoFrame: {
-      title: "Extraire une image d'une vidéo – gratuit, sans envoi",
+      title: "Extraire une image d’une vidéo en ligne",
       description:
-        "Enregistrez n'importe quelle image d'une vidéo en capture PNG ou miniature. Tout se passe dans votre navigateur, sans envoi. Un téléchargement gratuit en basse résolution par jour, pleine résolution pour 1 crédit.",
+        "Enregistrez une image d’une vidéo MP4 ou WebM en PNG, directement dans le navigateur, sans envoi. Un téléchargement gratuit par jour, ou 1 crédit en HD.",
       badge: "Outil gratuit • Sans envoi",
       h1: ["Extrayez une ", "image", " de n'importe quelle vidéo"],
       intro: "Allez au moment voulu et enregistrez-le en PNG, jusqu'à la pleine résolution. Tout se passe dans votre navigateur. Votre vidéo n'est jamais envoyée.",
@@ -931,16 +942,16 @@ const fr: Dict = {
   feedbackPage: {
     title: "Avis et signalements de bugs",
     description:
-      "Signalez un bug, demandez une fonction ou dites-nous ce que vous pensez de WipeClip.co. Les utilisateurs connectés peuvent suivre le statut de tout ce qu'ils ont envoyé.",
+      "Signalez un bug, demandez une fonction ou dites-nous ce que vous pensez de WipeClip. Une fois connecté, suivez le statut de vos envois.",
     h1: "Avis et ",
     h1Highlight: "signalements de bugs",
     intro: "Quelque chose ne fonctionne pas, un résultat semble faux, ou il vous manque une fonction ? Dites-le-nous ici. Chaque message est lu par une personne.",
   },
 
   pricingPage: {
-    title: "Tarifs : éditeur vidéo gratuit, offres dès {price}/mois",
+    title: "Tarifs : éditeur gratuit, dès {price}/mois",
     description:
-      "WipeClip est gratuit pour toujours. Des offres facultatives dès {price} par mois ajoutent des effets premium, des exports 4K et plus de crédits IA. Sans engagement.",
+      "Enregistrez et montez gratuitement. Les offres facultatives dès {price} par mois ajoutent des effets premium, l’export 4K et plus de crédits IA. Sans engagement.",
     ogTitle: "Tarifs WipeClip.co : offres gratuites et payantes",
     ogDescription: "Éditeur vidéo gratuit pour Windows et Mac. Passez à une offre payante pour les effets premium, les exports 4K et plus de crédits IA.",
     faqTitle: "Questions sur les tarifs",

@@ -59,8 +59,8 @@ export default function Footer({ lang = "en" }: { lang?: Lang }) {
           {AI_CLEANUP_ENABLED && (
             <>
               <span className="text-border">&middot;</span>
-              <Link href="/image-cleanup" className="transition-colors hover:text-foreground">
-                Image Cleanup
+              <Link href="/image-cleanup" hrefLang="en" className="transition-colors hover:text-foreground">
+                {t.imageCleanup}
               </Link>
             </>
           )}
@@ -69,16 +69,16 @@ export default function Footer({ lang = "en" }: { lang?: Lang }) {
             {t.allTools}
           </Link>
           <span className="text-border">&middot;</span>
-          <Link href="/auto-captions" className="transition-colors hover:text-foreground">
-            Auto captions
+          <Link href="/auto-captions" hrefLang="en" className="transition-colors hover:text-foreground">
+            {t.autoCaptions}
           </Link>
           <span className="text-border">&middot;</span>
-          <Link href="/sinhala-subtitles" className="transition-colors hover:text-foreground">
-            Sinhala subtitles
+          <Link href="/sinhala-subtitles" hrefLang="en" className="transition-colors hover:text-foreground">
+            {t.sinhalaSubtitles}
           </Link>
           <span className="text-border">&middot;</span>
-          <Link href="/translate-video-to-english" className="transition-colors hover:text-foreground">
-            Translate video to English
+          <Link href="/translate-video-to-english" hrefLang="en" className="transition-colors hover:text-foreground">
+            {t.translateVideo}
           </Link>
           <span className="text-border">&middot;</span>
           <Link href="/whats-new" className="transition-colors hover:text-foreground">

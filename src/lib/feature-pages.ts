@@ -64,7 +64,7 @@ const SYSTEMS =
 export const SINHALA_SUBTITLES: FeaturePage = {
   path: "/sinhala-subtitles",
   name: "Sinhala subtitles",
-  title: "Sinhala Subtitle Generator for Video, Free on Windows",
+  title: "Sinhala Subtitle & Caption Generator, Free",
   description:
     "Make Sinhala subtitles for any video automatically. Speech is turned into timed Sinhala captions on your own computer. Edit, style and export as SRT.",
   eyebrow: "Sinhala auto captions",

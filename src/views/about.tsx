@@ -8,19 +8,20 @@ import LimitationsSection from "@/components/LimitationsSection";
 import PrivacyProcessing from "@/components/PrivacyProcessing";
 import CtaBanner from "@/components/CtaBanner";
 import ToolGuide from "@/components/ToolGuide";
+import WhatIsWipeClip from "@/components/WhatIsWipeClip";
 import { buildPageMetadata, jsonLdString, SITE_URL, SUPPORT_EMAIL } from "@/lib/seo";
 import { DESKTOP_DOWNLOADS } from "@/lib/download";
 import { PLANS } from "@/lib/credits";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { fmt, getDict } from "@/i18n";
 
 export function aboutMetadata(lang: Lang): Metadata {
-  if (AI_CLEANUP_ENABLED) {
+  if (showCleanupCopy(lang)) {
     return buildPageMetadata({
-      title: "About WipeClip - How AI Video Cleanup Works",
+      title: "What Is WipeClip? Video Editor With AI Cleanup",
       description:
-        "What WipeClip is: a desktop video editor for creators on Windows and Mac, with AI object removal for footage you shot yourself. How the reconstruction works, its limitations, and how your files are handled.",
+        "WipeClip is a free video editor and screen recorder for Windows and Mac with AI object removal for your own footage. How it works and how files are handled.",
       path: "/about",
       lang,
     });
@@ -63,9 +64,10 @@ const lowestPass = Object.values(PLANS)
 export default function AboutView({ lang }: { lang: Lang }) {
   const d = getDict(lang);
   const t = d.about;
+  const cleanup = showCleanupCopy(lang);
   const href = (path: string) => localeHref(lang, path);
-  const sections = AI_CLEANUP_ENABLED ? CLEANUP_SECTIONS : [{ id: "privacy", label: t.sectionPrivacy }];
-  const principles = AI_CLEANUP_ENABLED ? CLEANUP_PRINCIPLES : t.principles;
+  const sections = cleanup ? CLEANUP_SECTIONS : [{ id: "privacy", label: t.sectionPrivacy }];
+  const principles = cleanup ? CLEANUP_PRINCIPLES : t.principles;
   // Plain facts about who makes WipeClip and what it is - what search engines
   // and AI answers need to describe it correctly.
   const facts = [
@@ -101,7 +103,7 @@ export default function AboutView({ lang }: { lang: Lang }) {
                 {t.badge}
               </div>
               <h1 className="font-display text-4xl font-extrabold tracking-tight text-foreground text-balance sm:text-6xl">
-                {AI_CLEANUP_ENABLED ? (
+                {cleanup ? (
                   <>
                     Clean footage for creators, <span className="text-gradient">without the cover-up</span>
                   </>
@@ -113,19 +115,19 @@ export default function AboutView({ lang }: { lang: Lang }) {
                 )}
               </h1>
               <p className="mx-auto mt-6 max-w-2xl text-base leading-relaxed text-muted sm:text-lg">
-                {AI_CLEANUP_ENABLED
+                {cleanup
                   ? "WipeClip is a desktop video editor for creators: trim, cut, add transitions, text, music and stickers, and export for any platform. Its AI object removal takes out distractions you didn't want in your own shots, like a passer-by, a stray cable or a lens smudge, by reconstructing what was behind them."
                   : t.intro}
               </p>
               <div className="mt-8 flex flex-wrap justify-center gap-3">
-                {AI_CLEANUP_ENABLED && (
+                {cleanup && (
                   <Link href="/#upload" className="btn-primary rounded-full px-6 py-3 text-sm font-semibold">
                     Remove an object free
                   </Link>
                 )}
                 <Link
                   href={href("/download")}
-                  className={`${AI_CLEANUP_ENABLED ? "btn-secondary" : "btn-primary"} rounded-full px-6 py-3 text-sm font-semibold`}
+                  className={`${cleanup ? "btn-secondary" : "btn-primary"} rounded-full px-6 py-3 text-sm font-semibold`}
                 >
                   {t.download}
                 </Link>
@@ -142,6 +144,8 @@ export default function AboutView({ lang }: { lang: Lang }) {
             </div>
           </div>
         </section>
+
+        <WhatIsWipeClip lang={lang} />
 
         {/* Principles */}
         <section className="py-16">
@@ -181,7 +185,7 @@ export default function AboutView({ lang }: { lang: Lang }) {
         </nav>
 
         {/* Long-form sections, alternating bands */}
-        {AI_CLEANUP_ENABLED && (
+        {cleanup && (
           <>
             <Reveal>
               <WhatWipeClipDoes />

@@ -1,7 +1,7 @@
 import Reveal from "./Reveal";
 import DownloadButtons from "./DownloadButtons";
 import DownloadCountBadge from "./DownloadCountBadge";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import type { Lang } from "@/lib/i18n";
 import { getDict } from "@/i18n";
 
@@ -16,7 +16,7 @@ const CLIPS = [
 export default function DesktopPromo({ lang = "en" }: { lang?: Lang }) {
   const t = getDict(lang).desktopPromo;
   // The last highlight names AI Cleanup while that feature is on (English only).
-  const highlights = AI_CLEANUP_ENABLED ? [...t.highlights.slice(0, -1), "AI Cleanup on just one clip"] : t.highlights;
+  const highlights = showCleanupCopy(lang) ? [...t.highlights.slice(0, -1), "AI Cleanup on just one clip"] : t.highlights;
   return (
     <section id="download" className="scroll-mt-28 py-24 relative">
       <div className="mx-auto max-w-6xl px-6">

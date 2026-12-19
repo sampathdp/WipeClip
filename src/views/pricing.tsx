@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import PricingClient from "@/app/pricing/PricingClient";
+import PricingClient from "@/app/(en)/pricing/PricingClient";
 import { buildPageMetadata, faqJsonLd, jsonLdString } from "@/lib/seo";
 import { PLANS } from "@/lib/credits";
 import { localeHref, type Lang } from "@/lib/i18n";

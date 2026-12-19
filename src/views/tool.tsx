@@ -6,8 +6,9 @@ import PhotoSharpenerDemo from "@/components/PhotoSharpenerDemo";
 import VideoFrameGrabberDemo from "@/components/VideoFrameGrabberDemo";
 import ToolGuide from "@/components/ToolGuide";
 import RelatedTools from "@/components/RelatedTools";
-import { buildPageMetadata, faqJsonLd, jsonLdString, webApplicationJsonLd } from "@/lib/seo";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import Breadcrumbs from "@/components/Breadcrumbs";
+import { buildPageMetadata, faqJsonLd, howToJsonLd, jsonLdString, webApplicationJsonLd } from "@/lib/seo";
+import { showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { getDict } from "@/i18n";
 
@@ -22,9 +23,8 @@ const TOOLS = {
 export type ToolKey = keyof typeof TOOLS;
 
 // AI cleanup copy, English only while that feature is off.
-const CLEANUP_EXTRAS: Partial<Record<ToolKey, { description?: string; faq: { q: string; a: string }; replaceLast?: boolean }>> = {
+const CLEANUP_EXTRAS: Partial<Record<ToolKey, { faq: { q: string; a: string }; replaceLast?: boolean }>> = {
   removeBackground: {
-    description: " Powered by the same engine behind WipeClip.co's AI cleanup tools.",
     faq: {
       q: "How is this different from WipeClip.co's AI cleanup tool?",
       a: "Background removal cuts out the subject automatically, no marking required. The AI object removal tool reconstructs a small marked region (like a stray object) instead of removing the whole background. Both share the same image-processing engine underneath.",
@@ -41,27 +41,27 @@ const CLEANUP_EXTRAS: Partial<Record<ToolKey, { description?: string; faq: { q: 
 
 function content(tool: ToolKey, lang: Lang) {
   const t = getDict(lang).toolPages[tool];
-  const extra = AI_CLEANUP_ENABLED ? CLEANUP_EXTRAS[tool] : undefined;
-  const description = t.description + (extra?.description ?? "");
+  const extra = showCleanupCopy(lang) ? CLEANUP_EXTRAS[tool] : undefined;
   let faqs = t.faqs;
   if (extra) faqs = extra.replaceLast ? [...faqs.slice(0, -1), extra.faq] : [...faqs.slice(0, 2), extra.faq, ...faqs.slice(2)];
-  return { t, description, faqs };
+  return { t, faqs };
 }
 
 export function toolMetadata(tool: ToolKey, lang: Lang): Metadata {
-  const { t, description } = content(tool, lang);
-  return buildPageMetadata({ title: t.title, description, path: TOOLS[tool].path, lang });
+  const { t } = content(tool, lang);
+  return buildPageMetadata({ title: t.title, description: t.description, path: TOOLS[tool].path, lang });
 }
 
 export default function ToolView({ tool, lang }: { tool: ToolKey; lang: Lang }) {
   const d = getDict(lang);
-  const { t, description, faqs } = content(tool, lang);
+  const { t, faqs } = content(tool, lang);
   const { path, demo, name } = TOOLS[tool];
   const jsonLd = {
     "@context": "https://schema.org",
     "@graph": [
       { ...faqJsonLd(faqs), inLanguage: lang },
-      webApplicationJsonLd({ name: d.client.toolNames[name], path: localeHref(lang, path), description, free: true }),
+      { ...howToJsonLd(t.guideTitle, t.steps), inLanguage: lang },
+      webApplicationJsonLd({ name: d.client.toolNames[name], path: localeHref(lang, path), description: t.description, free: true }),
     ],
   };
 
@@ -72,8 +72,15 @@ export default function ToolView({ tool, lang }: { tool: ToolKey; lang: Lang }) 
         dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
       />
       <Navbar />
+      <Breadcrumbs
+        items={[
+          { label: d.toolGuide.home, href: localeHref(lang, "/") },
+          { label: d.client.nav.freeTools, href: localeHref(lang, "/tools") },
+          { label: d.client.toolNames[name] },
+        ]}
+      />
       <main className="flex-1">
-        <section className="relative overflow-hidden pt-36 pb-16 md:pt-48">
+        <section className="relative overflow-hidden pt-8 pb-16 md:pt-14">
           <div
             aria-hidden
             className="pointer-events-none absolute -top-48 left-1/3 h-[650px] w-[950px] rounded-full bg-gradient-to-b from-accent/6 via-cyan-500/4 to-transparent blur-[140px] -z-10 dark:from-accent/25 dark:via-cyan-500/15"

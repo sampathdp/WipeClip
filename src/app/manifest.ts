@@ -3,8 +3,8 @@ import { AI_CLEANUP_ENABLED } from "@/lib/features";
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
-    name: "WipeClip.co: Video Editor for Windows and Mac",
-    short_name: "WipeClip.co",
+    name: "WipeClip: Video Editor for Windows and Mac",
+    short_name: "WipeClip",
     description: AI_CLEANUP_ENABLED
       ? "Video editor and screen recorder for Windows and Mac, with AI object removal for footage you shot yourself."
       : "Video editor and screen recorder for Windows and Mac, with AI auto captions.",

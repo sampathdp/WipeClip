@@ -4,7 +4,8 @@ import { LANG_INFO, languageAlternates, localeHref, type Lang } from "./i18n";
 import { LATEST_RELEASE } from "./releases";
 
 export const SITE_URL = "https://www.wipeclip.co";
-export const SITE_NAME = "WipeClip.co";
+/** The brand as written in titles, structured data and share cards. */
+export const BRAND = "WipeClip";
 export const SUPPORT_EMAIL = "support@wipeclip.co";
 
 /** The desktop app's schema.org node. One @id everywhere it appears (home,
@@ -76,13 +77,41 @@ export function faqJsonLd(faqs: { q: string; a: string }[]) {
   };
 }
 
+/** HowTo JSON-LD from the same steps the page lists. */
+export function howToJsonLd(name: string, steps: string[]) {
+  return {
+    "@type": "HowTo",
+    name,
+    step: steps.map((text, i) => ({ "@type": "HowToStep", position: i + 1, text })),
+  };
+}
+
 /** Serialises JSON-LD for a <script> tag, escaping "<" so content can't
  * close the tag early. */
 export function jsonLdString(data: unknown): string {
   return JSON.stringify(data).replace(/</g, "\\u003c");
 }
 
-const OG_IMAGE = "/opengraph-image";
+/** Pages with their own 1200x630 share image (src/app/og). Every other page
+ * uses the site-wide one. */
+export const OG_PAGES: Record<string, string> = {
+  "/": "home",
+  "/download": "download",
+  "/pricing": "pricing",
+  "/about": "about",
+  "/tools": "tools",
+  "/remove-background": "remove-background",
+  "/sharpen-image": "sharpen-image",
+  "/extract-video-frame": "extract-video-frame",
+  "/image-cleanup": "image-cleanup",
+  "/auto-captions": "auto-captions",
+  "/sinhala-subtitles": "sinhala-subtitles",
+  "/translate-video-to-english": "translate-video-to-english",
+  "/guides/how-ai-video-inpainting-works": "how-ai-video-inpainting-works",
+  "/guides/does-ai-cleanup-reduce-video-quality": "does-ai-cleanup-reduce-video-quality",
+};
+
+const DEFAULT_OG_IMAGE = "/opengraph-image";
 
 /**
  * Builds a consistent title/description/canonical/OpenGraph/Twitter metadata
@@ -110,25 +139,27 @@ export function buildPageMetadata({
   const socialTitle = ogTitle ?? title;
   const socialDescription = ogDescription ?? description;
   const url = localeHref(lang, path);
+  const image = OG_PAGES[path] ? `/og/${lang}-${OG_PAGES[path]}` : DEFAULT_OG_IMAGE;
 
   return {
-    title,
+    // A title that already names the brand doesn't get it appended again.
+    title: title.includes(BRAND) ? { absolute: title } : title,
     description,
     alternates: { canonical: url, languages: languageAlternates(path) },
     openGraph: {
       type: "website",
       url,
-      siteName: SITE_NAME,
+      siteName: BRAND,
       title: socialTitle,
       description: socialDescription,
       locale: LANG_INFO[lang].ogLocale,
-      images: [{ url: OG_IMAGE, width: 1200, height: 630, alt: socialTitle }],
+      images: [{ url: image, width: 1200, height: 630, alt: socialTitle }],
     },
     twitter: {
       card: "summary_large_image",
       title: socialTitle,
       description: socialDescription,
-      images: [OG_IMAGE],
+      images: [image],
     },
   };
 }

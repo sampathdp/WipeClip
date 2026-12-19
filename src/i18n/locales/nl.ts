@@ -393,9 +393,9 @@ const nl: Dict = {
 
   meta: {
     home: {
-      title: "Video-editor en schermrecorder voor Windows en Mac",
+      title: "WipeClip: gratis video-editor en schermrecorder voor pc",
       description:
-        "WipeClip is een gratis video-editor en schermrecorder voor Windows en Mac. Neem je scherm op, knip pauzes weg, voeg zooms, ondertitels, tekst en muziek toe en exporteer.",
+        "Gratis video-editor en schermrecorder voor Windows en Mac: pauzes wegknippen, automatische zooms, ondertitels in 26 talen en export in de originele kwaliteit.",
     },
   },
 
@@ -409,6 +409,10 @@ const nl: Dict = {
     dmca: "Auteursrecht / DMCA",
     freeTools: "Gratis tools:",
     allTools: "Alle tools",
+    autoCaptions: "Automatische ondertitels (Engels)",
+    sinhalaSubtitles: "Singalese ondertitels (Engels)",
+    translateVideo: "Video naar het Engels vertalen (Engels)",
+    imageCleanup: "AI-fotobewerking (Engels)",
     guides: "Gidsen",
     whatsNew: "Wat is er nieuw",
     disclaimer:
@@ -514,6 +518,7 @@ const nl: Dict = {
     badges: { desktop: "Nieuw", free: "Gratis", pro: "Pro" },
     availability: { free: "Gratis in de browser", pro: "Pro, in de browser", desktop: "App voor Windows & Mac" },
     items: {
+      "/image-cleanup": { title: "AI-beeldopschoning", desc: "Markeer een storend voorwerp op een eigen foto en het vlak wordt opgebouwd uit de omgeving." },
       "/download": {
         title: "Desktop-video-editor & schermrecorder",
         desc: "Neem je scherm op, knip, splits en herschik clips, voeg overgangen, tekst en automatische ondertitels toe. Gratis voor Windows en Mac.",
@@ -542,6 +547,11 @@ const nl: Dict = {
     seeAll: "Bekijk alle tools en waar ze werken",
   },
 
+  definition: {
+    title: "Wat is WipeClip?",
+    text: "WipeClip (ook geschreven als Wipe Clip) is een video-editor en schermrecorder voor Windows en Mac, gemaakt door Codeplay Studios in Sri Lanka. Het is bedoeld voor wie tutorials, demo’s, lessen en socialvideo’s maakt. Opnemen, monteren en ondertitelen in 26 talen is gratis, met 2 gratis credits per dag. Optionele abonnementen vanaf {price} per maand geven premium effecten, export tot 4K en meer credits.",
+  },
+
   homeFaq: {
     badge: "Veelgestelde vragen",
     title: "Vragen? Wij hebben antwoorden.",
@@ -550,6 +560,7 @@ const nl: Dict = {
         q: "Wat is WipeClip?",
         a: "WipeClip is een gratis schermrecorder en video-editor voor Windows en Mac. Het neemt je scherm, systeemgeluid, microfoon en webcam op als aparte sporen, zoomt automatisch in op je klikken, vindt pauzes om weg te knippen, maakt ondertitels op je eigen computer en exporteert in originele kwaliteit.",
       },
+      { q: "Is WipeClip hetzelfde als ClipWipe?", a: "De naam is WipeClip, ook geschreven als Wipe Clip. ClipWipe en Clip Wipe zijn veelgemaakte verwisselingen. Deze website, wipeclip.co, is WipeClip van Codeplay Studios; we hebben geen product dat ClipWipe heet." },
       {
         q: "Is WipeClip gratis?",
         a: "Ja. Opnemen en bewerken zijn gratis, met gratis credits die elke dag worden aangevuld. Optionele abonnementen vanaf {price} per maand voegen premium overgangen, filters en effecten, exports tot 4K en meer credits toe. Altijd opzegbaar.",
@@ -590,9 +601,9 @@ const nl: Dict = {
 
   about: {
     meta: {
-      title: "Over WipeClip – video-editor voor Windows en Mac",
+      title: "Wat is WipeClip? Gratis video-editor en schermrecorder",
       description:
-        "Wat WipeClip is: een desktop-video-editor en schermrecorder voor Windows en Mac, met automatische ondertitels en gratis fototools, en hoe er met je bestanden wordt omgegaan.",
+        "WipeClip is een gratis video-editor en schermrecorder van Codeplay Studios: wat het doet, wat betaald is en hoe er met je bestanden wordt omgegaan.",
     },
     badge: "Over WipeClip",
     h1: "Een video-editor voor makers, ",
@@ -647,13 +658,13 @@ const nl: Dict = {
     terms: "Servicevoorwaarden",
   },
 
-  toolGuide: { factsTitle: "In het kort" },
+  toolGuide: { factsTitle: "In het kort", home: "Home" },
 
   downloadPage: {
     meta: {
-      title: "WipeClip downloaden: gratis schermrecorder & video-editor",
+      title: "WipeClip downloaden: gratis schermrecorder en editor",
       description:
-        "Gratis schermrecorder en video-editor voor Windows en macOS. Automatische zooms op elke klik, pauzes in één keer wegknippen, ondertitels op het apparaat en export in volledige kwaliteit.",
+        "Gratis schermrecorder en video-editor voor Windows en macOS: zoomt in op elke klik, knipt pauzes in één keer weg en maakt ondertitels op je eigen computer.",
       ogTitle: "WipeClip voor Windows & Mac",
       ogDescription: "Neem je scherm op, krijg automatische zooms op elke klik, knip de pauzes weg en exporteer een strakke tutorial. Gratis te downloaden.",
     },
@@ -783,9 +794,9 @@ const nl: Dict = {
   },
 
   toolsPage: {
-    title: "Gratis video- en fototools",
+    title: "Gratis online tools voor foto’s en video’s",
     description:
-      "Alle WipeClip-tools op één plek: een gratis schermrecorder en video-editor voor Windows en Mac, plus browsertools om frames uit video's te halen, achtergronden te verwijderen en foto's te verscherpen.",
+      "Verwijder een achtergrond, maak een vage foto scherp of haal een frame uit een video, gratis in je browser. Plus een video-editor voor Windows en Mac.",
     home: "Home",
     crumb: "Gratis tools",
     eyebrow: "De complete toolkit",
@@ -804,8 +815,8 @@ const nl: Dict = {
 
   toolPages: {
     removeBackground: {
-      title: "Achtergrond verwijderen gratis – transparante PNG",
-      description: "Upload een foto en krijg binnen enkele seconden een PNG met transparante achtergrond. Eén gratis resultaat per dag, zonder account.",
+      title: "Achtergrond verwijderen: transparante PNG",
+      description: "Verwijder de achtergrond van een foto en download een transparante PNG. Eén gratis uitsnede per dag zonder account, volledige resolutie voor 1 credit.",
       badge: "Gratis tool",
       h1: ["Verwijder de ", "achtergrond", " van elke foto"],
       intro: "Upload een foto en krijg een transparante PNG terug. Niets markeren, geen account nodig voor het voorbeeld. Zet het onderwerp gewoon op de achtergrond die je nodig hebt.",
@@ -845,9 +856,9 @@ const nl: Dict = {
       ],
     },
     sharpenImage: {
-      title: "Wazige foto verscherpen – gratis",
+      title: "Foto verscherpen gratis: vage foto scherper",
       description:
-        "Breng in enkele seconden scherp detail terug in een zachte of licht wazige foto. Eén gratis resultaat per dag, zonder account. Kies lichte, standaard of sterke sterkte.",
+        "Maak een zachte of licht wazige foto in seconden scherper. Kies de sterkte en vergelijk voor en na. Eén foto per dag is gratis, zonder account.",
       badge: "Gratis tool",
       h1: ["Verscherp een ", "zachte of wazige", " foto"],
       intro: "Upload een foto, kies een sterkte en krijg scherper detail terug, zonder account voor het voorbeeld.",
@@ -886,9 +897,9 @@ const nl: Dict = {
       ],
     },
     extractVideoFrame: {
-      title: "Frame uit video halen – gratis, zonder upload",
+      title: "Frame uit video halen als PNG, zonder upload",
       description:
-        "Sla elk frame uit een video op als PNG-screenshot of thumbnail. Werkt volledig in je browser: geen upload. Eén gratis download in lage resolutie per dag, volledige resolutie voor 1 credit.",
+        "Sla een beeld uit een MP4- of WebM-video op als PNG, direct in je browser en zonder upload. Eén gratis download per dag, volle resolutie voor 1 credit.",
       badge: "Gratis tool • Geen upload",
       h1: ["Haal een ", "frame", " uit elke video"],
       intro: "Spoel naar het gewenste moment en sla het op als PNG, tot volledige resolutie. Werkt volledig in je browser. Je video wordt nooit geüpload.",
@@ -938,9 +949,9 @@ const nl: Dict = {
   },
 
   pricingPage: {
-    title: "Prijzen: gratis video-editor, abonnementen vanaf {price}/maand",
+    title: "Prijzen: gratis editor, vanaf {price}/maand",
     description:
-      "WipeClip is voor altijd gratis. Optionele abonnementen vanaf {price} per maand voegen premium effecten, 4K-exports en meer AI-credits toe. Altijd opzegbaar.",
+      "Opnemen en monteren is gratis. Optionele abonnementen vanaf {price} per maand geven premium effecten, 4K-export en meer AI-tegoed. Altijd opzegbaar.",
     ogTitle: "Prijzen van WipeClip.co: gratis en betaalde abonnementen",
     ogDescription: "Gratis video-editor voor Windows en Mac. Upgrade voor premium effecten, 4K-exports en meer AI-credits.",
     faqTitle: "Vragen over prijzen",

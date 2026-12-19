@@ -2,8 +2,9 @@
 // Crawls a running build of the site from its own sitemap and fails on SEO
 // regressions: non-200 pages, missing or duplicate titles/descriptions,
 // canonicals that don't match the sitemap, stray noindex, H1 count, invalid
-// JSON-LD, hreflang targets missing from the sitemap and broken internal
-// links. No third-party services.
+// JSON-LD, a wrong <html lang>, hreflang targets that are missing from the
+// sitemap or don't link back, missing share images and broken internal links.
+// No third-party services.
 //
 //   npm run build && npm run start   (in another terminal)
 //   npm run seo:check                 (defaults to http://localhost:3000)
@@ -40,6 +41,8 @@ if (inSitemap.size !== locs.length) fail("/sitemap.xml", "duplicate <loc> entrie
 const titles = new Map();
 const descriptions = new Map();
 const internal = new Set();
+const alternates = new Map(); // path -> hreflang targets
+const shareImages = new Set();
 
 for (const loc of locs) {
   if (!loc.startsWith(PROD)) {
@@ -69,6 +72,13 @@ for (const loc of locs) {
 
   if (/<meta name="robots" content="[^"]*noindex/.test(head)) fail(path, "noindex on a sitemap URL");
 
+  const locale = path.split("/")[1];
+  const expectedLang = ["de", "fr", "es", "it", "nl", "pl"].includes(locale) ? locale : "en";
+  const lang = all(html, /<html[^>]*\blang="([^"]*)"/g)[0];
+  if (lang !== expectedLang) fail(path, `<html lang="${lang}">, expected ${expectedLang}`);
+
+  for (const image of all(head, /<meta property="og:image" content="([^"]*)"/g)) shareImages.add(decode(image).replace(/^https?:\/\/[^/]+/, ""));
+
   const h1 = (html.match(/<h1[\s>]/g) || []).length;
   if (h1 !== 1) fail(path, `${h1} <h1> elements`);
 
@@ -81,8 +91,10 @@ for (const loc of locs) {
     }
   }
 
-  for (const href of all(head, /<link rel="alternate" hrefLang="[^"]+" href="([^"]+)"/g)) {
-    if (!inSitemap.has(href)) fail(path, `hreflang target ${href} is not in the sitemap`);
+  const targets = all(head, /<link rel="alternate" hrefLang="[^"]+" href="([^"]+)"/g);
+  alternates.set(loc.replace(/\/$/, ""), targets.map((href) => href.replace(/\/$/, "")));
+  for (const href of targets) {
+    if (!inSitemap.has(href) && !inSitemap.has(href.replace(/\/$/, ""))) fail(path, `hreflang target ${href} is not in the sitemap`);
   }
 
   for (const href of all(html, /<a [^>]*href="(\/[^"#?]*)/g)) internal.add(decode(href));
@@ -90,6 +102,17 @@ for (const loc of locs) {
 
 for (const [value, paths] of titles) if (paths.length > 1) fail(paths.join(", "), `share the title "${value}"`);
 for (const [, paths] of descriptions) if (paths.length > 1) fail(paths.join(", "), "share a meta description");
+
+for (const [from, targets] of alternates) {
+  for (const to of targets) {
+    if (alternates.has(to) && !alternates.get(to).includes(from)) fail(from, `hreflang target ${to} does not link back`);
+  }
+}
+
+for (const image of shareImages) {
+  const res = await fetch(BASE + image);
+  if (res.status !== 200 || !res.headers.get("content-type")?.startsWith("image/")) fail(image, `share image returns ${res.status}`);
+}
 
 for (const href of internal) {
   const res = await fetch(BASE + href, { redirect: "follow" });

@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import ImageCompareSlider from "./ImageCompareSlider";
 import ToolFeedback from "./ToolFeedback";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import SignInModal from "./SignInModal";
 import { saveImageLink } from "@/lib/platform";
 import { createClient } from "@/lib/supabase/client";
@@ -47,7 +47,8 @@ export default function BackgroundRemoverDemo() {
   const [resultQuality, setResultQuality] = useState<ToolQuality>("preview");
   const [lastQuality, setLastQuality] = useState<ToolQuality>("preview");
   const inputRef = useRef<HTMLInputElement>(null);
-  const { t: messages } = useI18n();
+  const { lang, t: messages } = useI18n();
+  const cleanup = showCleanupCopy(lang);
   const t = messages.tool;
   const href = useLocaleHref();
   const errorText = useErrorText();
@@ -399,11 +400,11 @@ export default function BackgroundRemoverDemo() {
 
               <div className="mt-6 rounded-2xl border border-cyan-500/20 bg-cyan-50/70 p-4 text-center">
                 <p className="text-xs sm:text-sm text-muted">
-                  {AI_CLEANUP_ENABLED
+                  {cleanup
                     ? "Also need to remove an unwanted object from your own photo or video? "
                     : t.makingVideo}
-                  <Link href={AI_CLEANUP_ENABLED ? "/" : href("/download")} className="font-semibold text-cyan-600 underline hover:text-cyan-700">
-                    {AI_CLEANUP_ENABLED ? "Try WipeClip.co's AI object removal free" : t.getEditor}
+                  <Link href={cleanup ? "/" : href("/download")} className="font-semibold text-cyan-600 underline hover:text-cyan-700">
+                    {cleanup ? "Try WipeClip.co's AI object removal free" : t.getEditor}
                   </Link>
                 </p>
               </div>

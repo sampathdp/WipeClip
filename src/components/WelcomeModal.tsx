@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { useI18n, useLocaleHref } from "@/i18n/client";
 import { WELCOME_CLOSED_EVENT } from "@/components/ColorBloomPopup";
 
@@ -38,7 +38,8 @@ const CLEANUP_HIGHLIGHT = {
  */
 export default function WelcomeModal() {
   const [open, setOpen] = useState(false);
-  const { t: messages } = useI18n();
+  const { lang, t: messages } = useI18n();
+  const cleanup = showCleanupCopy(lang);
   const t = messages.welcome;
   const href = useLocaleHref();
 
@@ -72,7 +73,7 @@ export default function WelcomeModal() {
   if (!open) return null;
 
   const highlights = t.highlights.map((h, i) => ({ ...h, icon: ICONS[i] }));
-  if (AI_CLEANUP_ENABLED) highlights.splice(1, 0, CLEANUP_HIGHLIGHT);
+  if (cleanup) highlights.splice(1, 0, CLEANUP_HIGHLIGHT);
 
   return (
     <div
@@ -101,7 +102,7 @@ export default function WelcomeModal() {
         </div>
         <h2 id="welcome-modal-heading" className="font-display text-2xl font-extrabold tracking-tight text-foreground pr-6">
           {t.title}
-          <span className="text-gradient">{AI_CLEANUP_ENABLED ? "clean up with AI" : t.titleHighlight}</span>
+          <span className="text-gradient">{cleanup ? "clean up with AI" : t.titleHighlight}</span>
         </h2>
         <p className="mt-1.5 text-sm text-muted">{t.intro}</p>
 

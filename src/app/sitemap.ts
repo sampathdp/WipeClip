@@ -6,6 +6,9 @@ import { languageAlternates, localeHref, LOCALES } from "@/lib/i18n";
 
 const siteUrl = SITE_URL;
 
+/** When the titles, descriptions or copy of the main pages last changed. */
+const CONTENT_UPDATED = "2026-12-19";
+
 // Pages that 404 while the AI cleanup feature is switched off.
 const CLEANUP_PATHS = [
   "/image-cleanup",
@@ -18,43 +21,43 @@ export default function sitemap(): MetadataRoute.Sitemap {
   const entries: MetadataRoute.Sitemap = [
     {
       url: siteUrl,
-      lastModified: "2026-11-03",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 1,
     },
     {
       url: `${siteUrl}/pricing`,
-      lastModified: "2026-10-21",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${siteUrl}/about`,
-      lastModified: "2026-10-21",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/download`,
-      lastModified: "2026-11-03",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.9,
     },
     {
       url: `${siteUrl}/auto-captions`,
-      lastModified: "2026-11-12",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/sinhala-subtitles`,
-      lastModified: "2026-11-12",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/translate-video-to-english`,
-      lastModified: "2026-11-12",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.8,
     },
@@ -72,55 +75,55 @@ export default function sitemap(): MetadataRoute.Sitemap {
     },
     {
       url: `${siteUrl}/tools`,
-      lastModified: "2026-10-24",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/guides`,
-      lastModified: "2026-10-24",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${siteUrl}/image-cleanup`,
-      lastModified: "2026-10-01",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/remove-background`,
-      lastModified: "2026-10-21",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/extract-video-frame`,
-      lastModified: "2026-10-21",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/sharpen-image`,
-      lastModified: "2026-10-21",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",
       priority: 0.8,
     },
     {
       url: `${siteUrl}/guides/does-ai-cleanup-reduce-video-quality`,
-      lastModified: "2026-10-01",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${siteUrl}/guides/how-ai-video-inpainting-works`,
-      lastModified: "2026-10-01",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.6,
     },
     {
       url: `${siteUrl}/feedback`,
-      lastModified: "2026-10-01",
+      lastModified: CONTENT_UPDATED,
       changeFrequency: "monthly",
       priority: 0.4,
     },

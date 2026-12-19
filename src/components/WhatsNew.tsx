@@ -82,7 +82,7 @@ export default function WhatsNew({ lang = "en" }: { lang?: Lang }) {
                   {n.headline}
                 </h3>
               )}
-              <p className={`mt-2 leading-relaxed ${n.headline ? "text-muted" : "text-foreground"} ${i === 0 ? "text-base sm:text-lg" : "text-sm"}`}>
+              <p lang="en" className={`mt-2 leading-relaxed ${n.headline ? "text-muted" : "text-foreground"} ${i === 0 ? "text-base sm:text-lg" : "text-sm"}`}>
                 {n.text}
               </p>
             </Reveal>

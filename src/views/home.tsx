@@ -3,6 +3,7 @@ import Link from "next/link";
 import Navbar from "@/components/Navbar";
 import FreeToolsBanner from "@/components/FreeToolsBanner";
 import Hero from "@/components/Hero";
+import WhatIsWipeClip from "@/components/WhatIsWipeClip";
 import UploadDemo from "@/components/UploadDemo";
 import HowItWorks from "@/components/HowItWorks";
 import WhyWipeClip from "@/components/WhyWipeClip";
@@ -18,7 +19,7 @@ import Faq from "@/components/Faq";
 import CtaBanner from "@/components/CtaBanner";
 import Footer from "@/components/Footer";
 import WelcomeModal from "@/components/WelcomeModal";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { AI_CLEANUP_ENABLED, showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { buildPageMetadata } from "@/lib/seo";
 import { getDict } from "@/i18n";
@@ -75,7 +76,7 @@ function FeatureTourSection({ lang }: { lang: Lang }) {
 
 // The long-form explainers (what it does, limitations, privacy) live on /about,
 // linked from WhyWipeClip and the navbar, so the homepage stays focused on
-// the tool itself. The AI cleanup sections are English only.
+// the tool itself. The AI cleanup explainers are English only.
 export default function HomeView({ lang }: { lang: Lang }) {
   return (
     <div className="flex flex-1 flex-col">
@@ -83,16 +84,19 @@ export default function HomeView({ lang }: { lang: Lang }) {
       <FreeToolsBanner />
       <main className="flex-1">
         <Hero lang={lang} />
+        <WhatIsWipeClip lang={lang} />
         <EditorLaunch lang={lang} />
         <LanguageLaunch lang={lang} />
         <WhatsNew lang={lang} />
         <FeatureTourSection lang={lang} />
         <DesktopPromo lang={lang} />
         {AI_CLEANUP_ENABLED && (
+          <section className="px-6">
+            <UploadDemo />
+          </section>
+        )}
+        {showCleanupCopy(lang) && (
           <>
-            <section className="px-6">
-              <UploadDemo />
-            </section>
             <HowItWorks includeSchema />
             <WhyWipeClip />
           </>

@@ -393,9 +393,9 @@ const pl: Dict = {
 
   meta: {
     home: {
-      title: "Edytor wideo i rejestrator ekranu na Windows i Mac",
+      title: "WipeClip: darmowy edytor wideo i rejestrator ekranu",
       description:
-        "WipeClip to darmowy edytor wideo i rejestrator ekranu na Windows i Mac. Nagrywaj ekran, wycinaj pauzy, dodawaj zbliżenia, napisy, tekst i muzykę, a potem eksportuj.",
+        "Darmowy edytor wideo i rejestrator ekranu na Windows i Mac: wycinanie pauz, automatyczne zbliżenia, napisy w 26 językach i eksport w oryginalnej jakości.",
     },
   },
 
@@ -409,6 +409,10 @@ const pl: Dict = {
     dmca: "Prawa autorskie / DMCA",
     freeTools: "Darmowe narzędzia:",
     allTools: "Wszystkie narzędzia",
+    autoCaptions: "Automatyczne napisy (po angielsku)",
+    sinhalaSubtitles: "Napisy syngaleskie (po angielsku)",
+    translateVideo: "Tłumaczenie wideo na angielski (po angielsku)",
+    imageCleanup: "Czyszczenie zdjęć AI (po angielsku)",
     guides: "Poradniki",
     whatsNew: "Co nowego",
     disclaimer:
@@ -514,6 +518,7 @@ const pl: Dict = {
     badges: { desktop: "Nowość", free: "Za darmo", pro: "Pro" },
     availability: { free: "Za darmo w przeglądarce", pro: "Pro, w przeglądarce", desktop: "Aplikacja na Windows i Mac" },
     items: {
+      "/image-cleanup": { title: "Czyszczenie zdjęć AI", desc: "Zaznacz niechciany obiekt na własnym zdjęciu, a obszar zostanie odtworzony z otoczenia." },
       "/download": {
         title: "Edytor wideo i rejestrator ekranu",
         desc: "Nagrywaj ekran, przycinaj, dziel i układaj klipy, dodawaj przejścia, tekst i automatyczne napisy. Za darmo na Windows i Mac.",
@@ -542,6 +547,11 @@ const pl: Dict = {
     seeAll: "Zobacz wszystkie narzędzia i gdzie działają",
   },
 
+  definition: {
+    title: "Co to jest WipeClip?",
+    text: "WipeClip (pisane też jako Wipe Clip) to edytor wideo i rejestrator ekranu na Windows i Mac, tworzony przez Codeplay Studios na Sri Lance. Jest dla osób nagrywających poradniki, dema, lekcje i filmy do mediów społecznościowych. Nagrywanie, montaż i napisy w 26 językach są darmowe, a codziennie dostajesz 2 darmowe kredyty. Opcjonalne plany od {price} miesięcznie dodają efekty premium, eksport do 4K i więcej kredytów.",
+  },
+
   homeFaq: {
     badge: "Najczęstsze pytania",
     title: "Masz pytania? Mamy odpowiedzi.",
@@ -550,6 +560,7 @@ const pl: Dict = {
         q: "Czym jest WipeClip?",
         a: "WipeClip to darmowy rejestrator ekranu i edytor wideo na Windows i Mac. Nagrywa ekran, dźwięk systemowy, mikrofon i kamerę na osobnych ścieżkach, automatycznie przybliża twoje kliknięcia, znajduje pauzy do wycięcia, tworzy napisy na twoim komputerze i eksportuje w oryginalnej jakości.",
       },
+      { q: "Czy WipeClip to to samo co ClipWipe?", a: "Nazwa to WipeClip, pisana też jako Wipe Clip. ClipWipe i Clip Wipe to częste pomyłki. Ta strona, wipeclip.co, to WipeClip od Codeplay Studios; nie mamy produktu o nazwie ClipWipe." },
       {
         q: "Czy WipeClip jest darmowy?",
         a: "Tak. Nagrywanie i montaż są darmowe, z darmowymi kredytami, które odnawiają się codziennie. Opcjonalne plany od {price} miesięcznie dodają przejścia, filtry i efekty premium, eksport do 4K i więcej kredytów. Możesz anulować w każdej chwili.",
@@ -590,9 +601,9 @@ const pl: Dict = {
 
   about: {
     meta: {
-      title: "O WipeClip – edytor wideo na Windows i Mac",
+      title: "Co to jest WipeClip? Edytor wideo i rejestrator ekranu",
       description:
-        "Czym jest WipeClip: edytor wideo i rejestrator ekranu na Windows i Mac, z automatycznymi napisami i darmowymi narzędziami do zdjęć, oraz jak traktujemy twoje pliki.",
+        "WipeClip to darmowy edytor wideo i rejestrator ekranu od Codeplay Studios. Sprawdź, co potrafi, co jest płatne i co dzieje się z Twoimi plikami.",
     },
     badge: "O WipeClip",
     h1: "Edytor wideo dla twórców, ",
@@ -647,13 +658,13 @@ const pl: Dict = {
     terms: "Regulaminie",
   },
 
-  toolGuide: { factsTitle: "W skrócie" },
+  toolGuide: { factsTitle: "W skrócie", home: "Strona główna" },
 
   downloadPage: {
     meta: {
-      title: "Pobierz WipeClip: darmowy rejestrator ekranu i edytor wideo",
+      title: "Pobierz WipeClip: darmowy rejestrator ekranu i edytor",
       description:
-        "Darmowy rejestrator ekranu i edytor wideo na Windows i macOS. Automatyczne zbliżenia na każde kliknięcie, wycinanie pauz za jednym razem, napisy na urządzeniu i eksport w pełnej jakości.",
+        "Darmowy rejestrator ekranu i edytor wideo na Windows i macOS: zbliżenia przy każdym kliknięciu, wycinanie pauz za jednym razem i napisy tworzone lokalnie.",
       ogTitle: "WipeClip na Windows i Mac",
       ogDescription: "Nagraj ekran, uzyskaj automatyczne zbliżenia na każde kliknięcie, wytnij pauzy i wyeksportuj dopracowany poradnik. Do pobrania za darmo.",
     },
@@ -783,9 +794,9 @@ const pl: Dict = {
   },
 
   toolsPage: {
-    title: "Darmowe narzędzia do wideo i zdjęć",
+    title: "Darmowe narzędzia online do zdjęć i klatek wideo",
     description:
-      "Wszystkie narzędzia WipeClip w jednym miejscu: darmowy rejestrator ekranu i edytor wideo na Windows i Mac oraz narzędzia w przeglądarce do zapisywania klatek z wideo, usuwania tła i wyostrzania zdjęć.",
+      "Usuń tło ze zdjęcia, wyostrz rozmytą fotografię lub zapisz klatkę z wideo za darmo w przeglądarce. A do montażu filmów edytor na Windows i Mac.",
     home: "Strona główna",
     crumb: "Darmowe narzędzia",
     eyebrow: "Pełny zestaw",
@@ -804,8 +815,8 @@ const pl: Dict = {
 
   toolPages: {
     removeBackground: {
-      title: "Usuń tło ze zdjęcia za darmo – przezroczysty PNG",
-      description: "Prześlij zdjęcie i w kilka sekund odbierz PNG z przezroczystym tłem. Jeden darmowy wynik dziennie, bez konta.",
+      title: "Usuń tło ze zdjęcia za darmo: przezroczysty PNG",
+      description: "Usuń tło ze zdjęcia i pobierz przezroczysty plik PNG w kilka sekund. Jedno darmowe wycięcie dziennie bez konta, pełna rozdzielczość za 1 kredyt.",
       badge: "Darmowe narzędzie",
       h1: ["Usuń ", "tło", " z dowolnego zdjęcia"],
       intro: "Prześlij zdjęcie i odbierz przezroczysty PNG. Bez zaznaczania, bez konta do podglądu. Po prostu umieść obiekt na dowolnym nowym tle.",
@@ -845,9 +856,9 @@ const pl: Dict = {
       ],
     },
     sharpenImage: {
-      title: "Wyostrz rozmyte zdjęcie za darmo",
+      title: "Wyostrzanie zdjęć online za darmo, bez konta",
       description:
-        "Przywróć w kilka sekund szczegóły miękkiemu lub lekko rozmytemu zdjęciu. Jeden darmowy wynik dziennie, bez konta. Wybierz siłę: lekką, standardową lub mocną.",
+        "Wyostrz miękkie lub lekko rozmyte zdjęcie w kilka sekund. Wybierz siłę i porównaj efekt przed i po. Jedno zdjęcie dziennie za darmo, bez konta.",
       badge: "Darmowe narzędzie",
       h1: ["Wyostrz ", "miękkie lub rozmyte", " zdjęcie"],
       intro: "Prześlij zdjęcie, wybierz siłę i odzyskaj ostrzejsze szczegóły, bez konta do podglądu.",
@@ -886,9 +897,9 @@ const pl: Dict = {
       ],
     },
     extractVideoFrame: {
-      title: "Wyodrębnij klatkę z wideo za darmo, bez przesyłania",
+      title: "Zapisz klatkę z wideo jako PNG online, gratis",
       description:
-        "Zapisz dowolną klatkę z filmu jako zrzut PNG lub miniaturę. Działa w całości w przeglądarce: bez przesyłania. Jedno darmowe pobranie w niskiej rozdzielczości dziennie, pełna rozdzielczość za 1 kredyt.",
+        "Wytnij klatkę z filmu MP4 lub WebM i zapisz ją jako PNG prosto w przeglądarce, bez przesyłania. Jedno pobranie dziennie gratis, pełna jakość za 1 kredyt.",
       badge: "Darmowe narzędzie • Bez przesyłania",
       h1: ["Wyodrębnij ", "klatkę", " z dowolnego wideo"],
       intro: "Przewiń do wybranego momentu i zapisz go jako PNG, aż do pełnej rozdzielczości. Działa w całości w przeglądarce. Twój film nigdy nie jest przesyłany.",
@@ -938,9 +949,9 @@ const pl: Dict = {
   },
 
   pricingPage: {
-    title: "Cennik: darmowy edytor wideo, plany od {price}/mies.",
+    title: "Cennik: darmowy edytor, plany od {price}/mies.",
     description:
-      "WipeClip jest darmowy na zawsze. Opcjonalne plany od {price} miesięcznie dodają efekty premium, eksport 4K i więcej kredytów AI. Możesz anulować w każdej chwili.",
+      "Nagrywaj i montuj za darmo. Opcjonalne plany od {price} miesięcznie dodają efekty premium, eksport 4K i więcej kredytów AI. Anulujesz, kiedy chcesz.",
     ogTitle: "Cennik WipeClip.co: plany darmowe i płatne",
     ogDescription: "Darmowy edytor wideo na Windows i Mac. Przejdź na płatny plan, aby mieć efekty premium, eksport 4K i więcej kredytów AI.",
     faqTitle: "Pytania o ceny",

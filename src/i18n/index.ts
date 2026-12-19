@@ -1,5 +1,5 @@
 import type { Lang } from "@/lib/i18n";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import type { Dict, LegalDict } from "./types";
 import en from "./locales/en";
 import de from "./locales/de";
@@ -32,9 +32,9 @@ export function getLegal(lang: Lang): LegalDict {
 export { fmt } from "./format";
 
 /** A tool's card title and description in this language. While AI cleanup
- * is on, the English catalog (src/lib/site-pages.ts) mentions it, so that
- * copy is used as is. */
+ * is on, the English page's catalog (src/lib/site-pages.ts) mentions it, so that
+ * copy is used there. */
 export function toolCopy(lang: Lang, tool: { href: string; title: string; desc: string }): { title: string; desc: string } {
-  if (AI_CLEANUP_ENABLED) return tool;
+  if (showCleanupCopy(lang)) return tool;
   return DICTS[lang].toolCatalog.items[tool.href] ?? tool;
 }

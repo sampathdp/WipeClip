@@ -10,9 +10,9 @@ const en = {
 
   meta: {
     home: {
-      title: "Video Editor & Screen Recorder for Windows and Mac",
+      title: "WipeClip: Free Video Editor & Screen Recorder for PC, Mac",
       description:
-        "Free video editor and screen recorder for Windows and Mac. Auto captions in 6 languages, voice translation to English, auto zooms and full-quality export.",
+        "WipeClip (Wipe Clip) is a free video editor and screen recorder for Windows and Mac, with auto captions in 26 languages and voice translation to English.",
     },
   },
 
@@ -26,6 +26,10 @@ const en = {
     dmca: "Copyright / DMCA",
     freeTools: "Free tools:",
     allTools: "All tools",
+    autoCaptions: "Auto captions",
+    sinhalaSubtitles: "Sinhala subtitles",
+    translateVideo: "Translate video to English",
+    imageCleanup: "AI image cleanup",
     guides: "Guides",
     whatsNew: "What's new",
     disclaimer:
@@ -131,6 +135,7 @@ const en = {
     badges: { desktop: "New", free: "Free", pro: "Pro" },
     availability: { free: "Free in browser", pro: "Pro, in browser", desktop: "Windows & Mac app" },
     items: {
+      "/image-cleanup": { title: "AI Image Cleanup", desc: "Mark an unwanted object on a photo you took and the area is rebuilt from its surroundings." },
       "/download": {
         title: "Desktop Video Editor & Screen Recorder",
         desc: "Record your screen, trim, split and reorder clips, add transitions, text and auto captions. Free for Windows and Mac.",
@@ -159,6 +164,11 @@ const en = {
     seeAll: "See every tool and where it runs",
   },
 
+  definition: {
+    title: "What is WipeClip?",
+    text: "WipeClip (also written Wipe Clip) is a video editor and screen recorder for Windows and Mac, made by Codeplay Studios in Sri Lanka. It is for people who make tutorials, demos, lessons and social videos. Recording, editing and captions in 26 languages are free, with 2 free credits a day. Optional plans from {price} a month add premium effects, exports up to 4K and more credits.",
+  },
+
   homeFaq: {
     badge: "Frequently Asked Questions",
     title: "Got questions? We've got answers.",
@@ -167,6 +177,7 @@ const en = {
         q: "What is WipeClip?",
         a: "WipeClip is a free screen recorder and video editor for Windows and Mac. It records your screen, system audio, microphone and webcam as separate tracks, zooms in on your clicks automatically, finds pauses to cut, writes captions on your own computer, and exports at your original quality.",
       },
+      { q: "Is WipeClip the same as ClipWipe?", a: "The name is WipeClip, also written Wipe Clip. ClipWipe and Clip Wipe are common mix-ups of it. This site, wipeclip.co, is WipeClip by Codeplay Studios, and we have no product called ClipWipe." },
       {
         q: "Is WipeClip free?",
         a: "Yes. Recording and editing are free, with free credits that renew every day. Optional plans, from {price} a month, add premium transitions, filters and effects, exports up to 4K and more credits. Cancel anytime.",
@@ -207,9 +218,9 @@ const en = {
 
   about: {
     meta: {
-      title: "About WipeClip - Video Editor for Windows and Mac",
+      title: "What Is WipeClip? Free Video Editor & Screen Recorder",
       description:
-        "What WipeClip is: a desktop video editor and screen recorder for Windows and Mac, with auto captions and free photo tools, and how your files are handled.",
+        "WipeClip is a free desktop video editor and screen recorder from Codeplay Studios. See what it does, what is free or paid and how your files are handled.",
     },
     badge: "About WipeClip",
     h1: "A video editor for creators, ",
@@ -264,13 +275,13 @@ const en = {
     terms: "Terms of Service",
   },
 
-  toolGuide: { factsTitle: "At a glance" },
+  toolGuide: { factsTitle: "At a glance", home: "Home" },
 
   downloadPage: {
     meta: {
       title: "Download WipeClip: Free Screen Recorder & Video Editor",
       description:
-        "Free screen recorder and video editor for Windows and macOS. Automatic zooms on every click, one-pass pause cutting, on-device captions and full-quality export.",
+        "Free screen recorder and video editor for Windows and macOS: automatic zooms on clicks, one-pass pause cutting, captions on your computer, 4K export.",
       ogTitle: "WipeClip for Windows & Mac",
       ogDescription: "Record your screen, get automatic zooms on every click, cut the pauses and export a polished tutorial. Free to download.",
     },
@@ -400,9 +411,9 @@ const en = {
   },
 
   toolsPage: {
-    title: "Free Video and Photo Tools",
+    title: "Free Online Photo and Video Frame Tools",
     description:
-      "Every WipeClip tool in one place: a free screen recorder and video editor for Windows and Mac, plus browser tools to grab video frames, remove backgrounds and sharpen photos.",
+      "Remove a photo background, sharpen a blurry picture or save a video frame free in your browser, or get the WipeClip video editor for Windows and Mac.",
     home: "Home",
     crumb: "Free tools",
     eyebrow: "The full toolkit",
@@ -421,8 +432,8 @@ const en = {
 
   toolPages: {
     removeBackground: {
-      title: "Remove Background From Image - Free",
-      description: "Upload a photo and get a transparent-background PNG back in seconds. One free result a day, no account needed.",
+      title: "Remove Background From Image – Free PNG Maker",
+      description: "Remove the background from a photo and download a transparent PNG in seconds. One free cutout a day without an account, full resolution for 1 credit.",
       badge: "Free Tool",
       h1: ["Remove the ", "background", " from any photo"],
       intro: "Upload a photo, get a transparent PNG back. No region to mark, no account needed to preview. Just drop the subject onto whatever background you need next.",
@@ -462,9 +473,9 @@ const en = {
       ],
     },
     sharpenImage: {
-      title: "Sharpen a Blurry Photo - Free",
+      title: "Image Sharpener: Fix a Blurry Photo Free",
       description:
-        "Restore crisp detail to a soft or slightly blurry photo in seconds. One free result a day, no account needed. Pick light, standard, or strong strength.",
+        "Free picture sharpener for soft or slightly blurry photos. Pick light, standard or strong and compare before and after. One free photo a day, no account.",
       badge: "Free Tool",
       h1: ["Sharpen a ", "soft or blurry", " photo"],
       intro: "Upload a photo, pick a strength, get crisper detail back, no account needed to preview.",
@@ -503,9 +514,9 @@ const en = {
       ],
     },
     extractVideoFrame: {
-      title: "Extract a Frame From Video - Free Screenshot Tool",
+      title: "Video to Frame: Save a Still From Video",
       description:
-        "Grab any frame from a video as a PNG screenshot or thumbnail. Runs entirely in your browser: no upload. One free low-resolution download a day, full resolution for 1 credit.",
+        "Extract any frame from an MP4 or WebM video as a PNG, right in your browser with no upload. One free download a day, full resolution for 1 credit.",
       badge: "Free Tool • No Upload",
       h1: ["Extract a ", "frame", " from any video"],
       intro: "Scrub to the moment you want and capture it as a PNG, up to full resolution. Runs entirely in your browser. Your video is never uploaded.",
@@ -555,9 +566,9 @@ const en = {
   },
 
   pricingPage: {
-    title: "Pricing: Free Video Editor, Plans From {price}/Month",
+    title: "Pricing: Free Editor, Plans From {price}/Month",
     description:
-      "WipeClip is free forever. Optional plans from {price} a month add premium effects, 4K exports and more AI credits. Cancel anytime.",
+      "Record and edit free on Windows and Mac. Optional plans from {price} a month add premium effects, 4K export and more AI credits. Cancel any time.",
     ogTitle: "WipeClip.co Pricing: Free & Paid Plans",
     ogDescription: "Free video editor for Windows and Mac. Upgrade for premium effects, 4K exports and more AI credits.",
     faqTitle: "Pricing questions",

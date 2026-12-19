@@ -393,9 +393,9 @@ const es: Dict = {
 
   meta: {
     home: {
-      title: "Editor de vídeo y grabador de pantalla para Windows y Mac",
+      title: "WipeClip: editor de vídeo y grabador de pantalla gratis",
       description:
-        "WipeClip es un editor de vídeo y grabador de pantalla gratis para Windows y Mac. Graba tu pantalla, corta pausas, añade zooms, subtítulos, texto y música, y exporta.",
+        "Editor de vídeo y grabador de pantalla gratis para Windows y Mac: corta pausas, zooms automáticos, subtítulos en 26 idiomas y exportación en calidad original.",
     },
   },
 
@@ -409,6 +409,10 @@ const es: Dict = {
     dmca: "Derechos de autor / DMCA",
     freeTools: "Herramientas gratis:",
     allTools: "Todas las herramientas",
+    autoCaptions: "Subtítulos automáticos (en inglés)",
+    sinhalaSubtitles: "Subtítulos en cingalés (en inglés)",
+    translateVideo: "Traducir vídeo al inglés (en inglés)",
+    imageCleanup: "Limpieza de fotos con IA (en inglés)",
     guides: "Guías",
     whatsNew: "Novedades",
     disclaimer:
@@ -514,6 +518,7 @@ const es: Dict = {
     badges: { desktop: "Nuevo", free: "Gratis", pro: "Pro" },
     availability: { free: "Gratis en el navegador", pro: "Pro, en el navegador", desktop: "App para Windows y Mac" },
     items: {
+      "/image-cleanup": { title: "Limpieza de imágenes con IA", desc: "Marca un objeto no deseado en una foto tuya y la zona se reconstruye a partir de lo que la rodea." },
       "/download": {
         title: "Editor de vídeo y grabador de pantalla",
         desc: "Graba tu pantalla, recorta, divide y reordena clips, añade transiciones, texto y subtítulos automáticos. Gratis para Windows y Mac.",
@@ -542,6 +547,11 @@ const es: Dict = {
     seeAll: "Ver todas las herramientas y dónde funcionan",
   },
 
+  definition: {
+    title: "¿Qué es WipeClip?",
+    text: "WipeClip (también escrito Wipe Clip) es un editor de vídeo y grabador de pantalla para Windows y Mac, creado por Codeplay Studios en Sri Lanka. Es para quien hace tutoriales, demos, clases y vídeos para redes. Grabar, editar y subtitular en 26 idiomas es gratis, con 2 créditos gratuitos al día. Los planes opcionales desde {price} al mes añaden efectos premium, exportación hasta 4K y más créditos.",
+  },
+
   homeFaq: {
     badge: "Preguntas frecuentes",
     title: "¿Tienes preguntas? Tenemos respuestas.",
@@ -550,6 +560,7 @@ const es: Dict = {
         q: "¿Qué es WipeClip?",
         a: "WipeClip es un grabador de pantalla y editor de vídeo gratis para Windows y Mac. Graba la pantalla, el audio del sistema, el micrófono y la webcam en pistas separadas, hace zoom automáticamente en tus clics, encuentra pausas para cortar, genera subtítulos en tu propio ordenador y exporta en calidad original.",
       },
+      { q: "¿WipeClip es lo mismo que ClipWipe?", a: "El nombre es WipeClip, también escrito Wipe Clip. ClipWipe y Clip Wipe son confusiones habituales. Este sitio, wipeclip.co, es WipeClip de Codeplay Studios; no tenemos ningún producto llamado ClipWipe." },
       {
         q: "¿WipeClip es gratis?",
         a: "Sí. Grabar y editar es gratis, con créditos gratis que se renuevan cada día. Los planes opcionales, desde {price} al mes, añaden transiciones, filtros y efectos premium, exportaciones hasta 4K y más créditos. Sin permanencia.",
@@ -590,9 +601,9 @@ const es: Dict = {
 
   about: {
     meta: {
-      title: "Acerca de WipeClip: editor de vídeo para Windows y Mac",
+      title: "¿Qué es WipeClip? Editor de vídeo y grabador gratis",
       description:
-        "Qué es WipeClip: un editor de vídeo y grabador de pantalla de escritorio para Windows y Mac, con subtítulos automáticos y herramientas de foto gratis, y cómo se tratan tus archivos.",
+        "WipeClip es un editor de vídeo y grabador de pantalla gratis creado por Codeplay Studios: qué hace, qué es de pago y cómo se tratan tus archivos.",
     },
     badge: "Acerca de WipeClip",
     h1: "Un editor de vídeo para creadores, ",
@@ -647,13 +658,13 @@ const es: Dict = {
     terms: "Términos del servicio",
   },
 
-  toolGuide: { factsTitle: "De un vistazo" },
+  toolGuide: { factsTitle: "De un vistazo", home: "Inicio" },
 
   downloadPage: {
     meta: {
-      title: "Descargar WipeClip: grabador de pantalla y editor de vídeo gratis",
+      title: "Descargar WipeClip: grabador de pantalla y editor gratis",
       description:
-        "Grabador de pantalla y editor de vídeo gratis para Windows y macOS. Zooms automáticos en cada clic, corte de pausas en una pasada, subtítulos en el dispositivo y exportación en calidad completa.",
+        "Grabador de pantalla y editor de vídeo gratis para Windows y macOS: zoom en cada clic, corte de pausas en una pasada y subtítulos creados en tu equipo.",
       ogTitle: "WipeClip para Windows y Mac",
       ogDescription: "Graba tu pantalla, consigue zooms automáticos en cada clic, corta las pausas y exporta un tutorial pulido. Descarga gratis.",
     },
@@ -783,9 +794,9 @@ const es: Dict = {
   },
 
   toolsPage: {
-    title: "Herramientas gratis de vídeo y foto",
+    title: "Herramientas online de foto y vídeo gratis",
     description:
-      "Todas las herramientas de WipeClip en un solo lugar: un grabador de pantalla y editor de vídeo gratis para Windows y Mac, más herramientas de navegador para capturar fotogramas, quitar fondos y enfocar fotos.",
+      "Quita el fondo de una foto, enfoca una imagen borrosa o saca una foto de un vídeo gratis en el navegador. Y un editor de vídeo para Windows y Mac.",
     home: "Inicio",
     crumb: "Herramientas gratis",
     eyebrow: "El kit completo",
@@ -804,8 +815,8 @@ const es: Dict = {
 
   toolPages: {
     removeBackground: {
-      title: "Quitar el fondo de una imagen gratis – PNG transparente",
-      description: "Sube una foto y recibe en segundos un PNG con fondo transparente. Un resultado gratis al día, sin cuenta.",
+      title: "Quitar fondo PNG gratis: elimina el fondo online",
+      description: "Elimina el fondo de una foto y descarga un PNG transparente en segundos. Un recorte gratis al día sin cuenta, resolución completa por 1 crédito.",
       badge: "Herramienta gratis",
       h1: ["Quita el ", "fondo", " de cualquier foto"],
       intro: "Sube una foto y recibe un PNG transparente. Sin marcar zonas, sin cuenta para la vista previa. Coloca el sujeto sobre el fondo que necesites.",
@@ -845,9 +856,9 @@ const es: Dict = {
       ],
     },
     sharpenImage: {
-      title: "Enfocar una foto borrosa gratis",
+      title: "Aclarar imagen borrosa online y enfocarla",
       description:
-        "Recupera en segundos el detalle de una foto suave o algo borrosa. Un resultado gratis al día, sin cuenta. Elige intensidad suave, estándar o fuerte.",
+        "Enfoca una foto suave o algo borrosa en segundos. Elige la intensidad y compara el antes y el después. Una foto gratis al día, sin crear cuenta.",
       badge: "Herramienta gratis",
       h1: ["Enfoca una foto ", "suave o borrosa", ""],
       intro: "Sube una foto, elige la intensidad y recupera un detalle más nítido, sin cuenta para la vista previa.",
@@ -886,9 +897,9 @@ const es: Dict = {
       ],
     },
     extractVideoFrame: {
-      title: "Extraer un fotograma de un vídeo gratis, sin subirlo",
+      title: "Sacar una foto de un video en PNG, gratis",
       description:
-        "Guarda cualquier fotograma de un vídeo como captura PNG o miniatura. Funciona por completo en tu navegador: sin subidas. Una descarga gratis en baja resolución al día, resolución completa por 1 crédito.",
+        "Extrae un fotograma de un video MP4 o WebM como PNG desde el navegador, sin subirlo. Una descarga gratis al día, resolución completa por 1 crédito.",
       badge: "Herramienta gratis • Sin subidas",
       h1: ["Extrae un ", "fotograma", " de cualquier vídeo"],
       intro: "Ve al momento que quieras y guárdalo como PNG, hasta resolución completa. Funciona por completo en tu navegador. Tu vídeo nunca se sube.",
@@ -931,16 +942,16 @@ const es: Dict = {
   feedbackPage: {
     title: "Comentarios e informes de errores",
     description:
-      "Informa de un error, pide una función o cuéntanos qué te parece WipeClip.co. Los usuarios con sesión iniciada pueden seguir el estado de todo lo que han enviado.",
+      "Informa de un error, pide una función o cuéntanos qué te parece WipeClip. Con la sesión iniciada puedes seguir el estado de lo que has enviado.",
     h1: "Comentarios e ",
     h1Highlight: "informes de errores",
     intro: "¿Algo se rompió, un resultado no salió bien o echas en falta una función? Cuéntanoslo aquí. Una persona lee cada mensaje.",
   },
 
   pricingPage: {
-    title: "Precios: editor de vídeo gratis, planes desde {price}/mes",
+    title: "Precios: editor gratis, desde {price}/mes",
     description:
-      "WipeClip es gratis para siempre. Los planes opcionales desde {price} al mes añaden efectos premium, exportaciones en 4K y más créditos de IA. Sin permanencia.",
+      "Graba y edita gratis. Los planes opcionales desde {price} al mes añaden efectos premium, exportación en 4K y más créditos de IA. Cancela cuando quieras.",
     ogTitle: "Precios de WipeClip.co: planes gratis y de pago",
     ogDescription: "Editor de vídeo gratis para Windows y Mac. Mejora para tener efectos premium, exportaciones 4K y más créditos de IA.",
     faqTitle: "Preguntas sobre precios",

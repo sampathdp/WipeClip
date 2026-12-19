@@ -41,6 +41,9 @@ const nextConfig: NextConfig = {
     // compiled out of the website instead of shipped and skipped.
     NEXT_PUBLIC_WIPECLIP_DESKTOP: "0",
   },
+  // English and the translations have their own root layouts, so unmatched
+  // URLs need their own 404 document (src/app/global-not-found.tsx).
+  experimental: { globalNotFound: true },
   // experimental.inlineCss was on here, but the stylesheet has grown to
   // ~155 KB raw and gets embedded three times per page (the <style> tag plus
   // twice in the RSC payload): ~480 KB of every HTML response, re-sent on
@@ -51,6 +54,12 @@ const nextConfig: NextConfig = {
   async redirects() {
     return [
       { source: "/editor", destination: "/download", permanent: true },
+      // Guide and research pages removed in October 2026, sent to the guide
+      // on the closest subject so their links aren't lost to a 404.
+      { source: "/research", destination: "/guides", permanent: true },
+      { source: "/research/video-watermark-removal-test", destination: "/guides/does-ai-cleanup-reduce-video-quality", permanent: true },
+      { source: "/guides/does-watermark-removal-reduce-video-quality", destination: "/guides/does-ai-cleanup-reduce-video-quality", permanent: true },
+      { source: "/guides/ai-inpainting-vs-blur-vs-crop", destination: "/guides/how-ai-video-inpainting-works", permanent: true },
       // The first translated pages had their own slugs per language.
       ...Object.entries(LEGACY_SLUGS).flatMap(([enPath, slugs]) =>
         Object.entries(slugs).map(([locale, slug]) => ({

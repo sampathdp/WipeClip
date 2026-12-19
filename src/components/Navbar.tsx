@@ -6,18 +6,18 @@ import AuthStatus from "./AuthStatus";
 import LanguageSwitcher from "./LanguageSwitcher";
 import Logo from "./Logo";
 import ThemeToggle from "./ThemeToggle";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { IS_DESKTOP } from "@/lib/platform";
 import { useI18n, useLocaleHref } from "@/i18n/client";
 
 export default function Navbar() {
   const [open, setOpen] = useState(false);
-  const { t } = useI18n();
+  const { lang, t } = useI18n();
   const href = useLocaleHref();
 
   const links = [
     { href: "/download", label: t.nav.download },
-    ...(AI_CLEANUP_ENABLED ? [{ href: "/#how-it-works", label: t.nav.howItWorks }] : []),
+    ...(showCleanupCopy(lang) ? [{ href: "/#how-it-works", label: t.nav.howItWorks }] : []),
     { href: "/about", label: t.nav.about },
     { href: "/pricing", label: t.nav.pricing },
     { href: "/#faq", label: t.nav.faq },

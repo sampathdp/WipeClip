@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Navbar from "@/components/Navbar";
 import Footer from "@/components/Footer";
-import FeedbackClient, { type FeedbackItem } from "@/app/feedback/FeedbackClient";
+import FeedbackClient, { type FeedbackItem } from "@/app/(en)/feedback/FeedbackClient";
 import { createClient, isSupabaseConfigured } from "@/lib/supabase/server";
 import { buildPageMetadata } from "@/lib/seo";
 import type { Lang } from "@/lib/i18n";

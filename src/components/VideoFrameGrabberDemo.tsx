@@ -4,7 +4,7 @@ import { useCallback, useRef, useState } from "react";
 import Link from "next/link";
 import { trackEvent, useToolView } from "@/lib/analytics";
 import ToolFeedback from "./ToolFeedback";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { IMAGE_CREDIT_COST } from "@/lib/credits";
 import { allowFrameGrab, ApiError, AuthRequiredError, type ToolQuality } from "@/lib/toolsApi";
 import SignInModal from "./SignInModal";
@@ -196,7 +196,8 @@ export default function VideoFrameGrabberDemo() {
   const inputRef = useRef<HTMLInputElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const canvasRef = useRef<HTMLCanvasElement>(null);
-  const { t: messages } = useI18n();
+  const { lang, t: messages } = useI18n();
+  const cleanup = showCleanupCopy(lang);
   const t = messages.tool.frame;
   const href = useLocaleHref();
   const errorText = useErrorText();
@@ -545,11 +546,11 @@ export default function VideoFrameGrabberDemo() {
 
           <div className="mt-6 rounded-2xl border border-cyan-500/20 bg-cyan-50/70 p-4 text-center">
             <p className="text-xs sm:text-sm text-muted">
-              {AI_CLEANUP_ENABLED
+              {cleanup
                 ? "Need to remove an unwanted object instead of just grabbing a frame? "
                 : t.editClip}
-              <Link href={AI_CLEANUP_ENABLED ? "/" : href("/download")} className="font-semibold text-cyan-600 underline hover:text-cyan-700">
-                {AI_CLEANUP_ENABLED ? "Try WipeClip.co's AI object removal free" : messages.tool.getEditor}
+              <Link href={cleanup ? "/" : href("/download")} className="font-semibold text-cyan-600 underline hover:text-cyan-700">
+                {cleanup ? "Try WipeClip.co's AI object removal free" : messages.tool.getEditor}
               </Link>
             </p>
           </div>

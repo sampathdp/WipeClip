@@ -1,10 +1,11 @@
 import Link from "next/link";
-import { AI_CLEANUP_ENABLED } from "@/lib/features";
+import { showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { getDict } from "@/i18n";
 
 export default function CtaBanner({ lang = "en" }: { lang?: Lang }) {
   const t = getDict(lang).cta;
+  const cleanup = showCleanupCopy(lang);
   return (
     <section className="py-20 relative">
       <div className="relative mx-auto max-w-5xl px-6">
@@ -21,7 +22,7 @@ export default function CtaBanner({ lang = "en" }: { lang?: Lang }) {
 
           <div className="relative z-10">
             <h2 className="font-display text-3xl font-extrabold tracking-tight sm:text-5xl text-foreground">
-              {AI_CLEANUP_ENABLED ? (
+              {cleanup ? (
                 <>
                   Clean shots, <span className="text-gradient">distraction-free</span>
                 </>
@@ -32,16 +33,16 @@ export default function CtaBanner({ lang = "en" }: { lang?: Lang }) {
               )}
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-base sm:text-lg text-muted">
-              {AI_CLEANUP_ENABLED
+              {cleanup
                 ? "No registration needed to preview. Upload a clip you shot and see the crystal-clear result in under 15 seconds."
                 : t.intro}
             </p>
             <div className="mt-8">
               <Link
-                href={AI_CLEANUP_ENABLED ? "/#upload" : localeHref(lang, "/download")}
+                href={cleanup ? "/#upload" : localeHref(lang, "/download")}
                 className="btn-primary inline-flex items-center gap-2 rounded-full px-8 py-4 text-base font-bold shadow-[0_0_30px_rgba(124,92,255,0.5)]"
               >
-                <span>{AI_CLEANUP_ENABLED ? "Remove an Object Free" : t.button}</span>
+                <span>{cleanup ? "Remove an Object Free" : t.button}</span>
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5">
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
