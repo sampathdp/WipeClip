@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import RootDocument from "@/components/RootDocument";
+import { SITE_URL } from "@/lib/seo";
 
-export const metadata: Metadata = { title: "Page not found | WipeClip" };
+export const metadata: Metadata = { metadataBase: new URL(SITE_URL), title: "Page not found | WipeClip" };
 
 /** 404 for URLs that match no route. With two root layouts there is no
  * single layout to draw it in, so it brings its own document. */

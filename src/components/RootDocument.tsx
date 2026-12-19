@@ -39,6 +39,14 @@ export const siteMetadata: Metadata = {
   },
   description:
     "WipeClip (Wipe Clip) is a free video editor and screen recorder for Windows and Mac, with auto captions in 26 languages and voice translation to English.",
+  // Share-card defaults for pages that set none of their own. The image is
+  // named here so it resolves against metadataBase.
+  openGraph: {
+    type: "website",
+    siteName: BRAND,
+    images: [{ url: "/opengraph-image", width: 1200, height: 630, alt: `${BRAND} video editor for Windows and Mac` }],
+  },
+  twitter: { card: "summary_large_image", images: ["/opengraph-image"] },
   authors: [{ name: BRAND }],
   creator: BRAND,
   publisher: BRAND,
@@ -114,6 +122,8 @@ export default function RootDocument({ lang, children }: { lang: Lang; children:
       className={`h-full antialiased ${inter.variable} ${jakarta.variable}`}
       suppressHydrationWarning
     >
+      {/* This component is the root layout's document, where <head> is right. */}
+      {/* eslint-disable-next-line @next/next/no-head-element */}
       <head>
         <InlineScript html={themeInitScript} />
         <link rel="alternate" type="application/rss+xml" title={`${BRAND} guides`} href="/guides/feed.xml" />
