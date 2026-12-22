@@ -16,6 +16,7 @@ import {
 } from "@/lib/paddle";
 import { PLANS, type PlanKey } from "@/lib/credits";
 import { accessUntil, applySubscription, SUBSCRIPTION_PLANS } from "@/lib/subscription";
+import { revokeLicenses } from "@/lib/licenseService";
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -361,6 +362,9 @@ async function handleAdjustment(adj: PaddleAdjustment) {
       .from("payment_orders")
       .update({ status: adj.action === "chargeback" ? "charged_back" : "refunded" })
       .eq("id", order.id);
+    // The refund ended the plan; end the desktop licences it paid for too,
+    // so a running app drops to Free at its next check.
+    await revokeLicenses(supabase, order.user_id, adj.action);
   }
   return NextResponse.json({ ok: true });
 }

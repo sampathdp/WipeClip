@@ -1,0 +1,14 @@
+# What the backend test suite (backend/tests) needs, for CI and for running it
+# locally:  pip install -r requirements-test.txt && python -m pytest tests
+#
+# requirements.txt is the cloud server; the tests also cover the desktop
+# engine (requirements-desktop.txt), whose extra packages are repeated here
+# without pyinstaller (packaging only). Keep the pins below in step with
+# requirements-desktop.txt.
+-r requirements.txt
+faster-whisper==1.2.1
+ctranslate2>=4.5,<5
+sentencepiece>=0.2,<0.3
+scipy>=1.11  # used by test_voice_enhance.py and test_echo_background.py only
+pytest>=8
+httpx>=0.27

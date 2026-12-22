@@ -2,8 +2,12 @@
 //! (Windows Credential Manager, macOS Keychain) instead of the WebView's
 //! plaintext localStorage. Used by src/lib/platform/secureStorage.ts.
 //!
-//! Only Supabase's own auth keys are accepted, so this can't become a
-//! general-purpose secret store for whatever script runs in the page.
+//! Only Supabase's own auth keys and the four fixed licence entries
+//! (LICENSE_KEYS) are accepted, so this can't become a general-purpose secret
+//! store for whatever script runs in the page. The licence entries hold the
+//! signed licence, the signed revocation list, this install's random device
+//! id and the latest time seen (src/lib/platform/license.ts); a script that
+//! overwrote them could only make the licence fail its signature check.
 //! Windows caps one credential at 2560 bytes and a session is larger, so
 //! long values are split across numbered entries.
 
@@ -14,12 +18,15 @@ const CHUNK_BYTES: usize = 1000;
 const MAX_CHUNKS: usize = 64;
 const HEADER: &str = "wipeclip-chunks:";
 
+/// The licence entries (see src/lib/platform/license.ts).
+const LICENSE_KEYS: [&str; 4] = ["wipeclip-license", "wipeclip-license-revocations", "wipeclip-license-last-seen", "wipeclip-device-id"];
+
 /// Supabase's auth keys only: `sb-<project>-auth-token` (the session) and
 /// its suffixes - the PKCE verifier, the user object, and since supabase-js
 /// 2.11x one verifier per pending sign-in (`-flow-<id>-code-verifier`, id
 /// as auth-js validates it: [A-Za-z0-9_-]{8,64}) plus their index.
 fn check_key(key: &str) -> Result<(), String> {
-    let ok = key.len() <= 160 && key_is_supabase_auth(key);
+    let ok = key.len() <= 160 && (LICENSE_KEYS.contains(&key) || key_is_supabase_auth(key));
     if ok {
         Ok(())
     } else {
@@ -148,6 +155,17 @@ mod tests {
         assert!(check_key("sb--auth-token").is_err());
         assert!(check_key("sb-x-auth-token#0").is_err());
         assert!(check_key("sb-../../-auth-token").is_err());
+    }
+
+    #[test]
+    fn licence_keys() {
+        for key in LICENSE_KEYS {
+            assert!(check_key(key).is_ok(), "{key}");
+        }
+        assert!(check_key("wipeclip-license#0").is_err());
+        assert!(check_key("wipeclip-licenses").is_err());
+        assert!(check_key("wipeclip-device-id/../x").is_err());
+        assert!(check_key("co.wipeclip.desktop").is_err());
     }
 
     #[test]

@@ -3,6 +3,7 @@
 import { useEffect, useState, useSyncExternalStore } from "react";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import { licenseNotice, licenseStatusForBanner, startLicenseSync } from "@/lib/platform/license";
 import { installUpdate, openExternal, showDesktopError, SITE_ORIGIN } from "@/lib/platform";
 import { closeWhatsNew, getServerUpdateSnapshot, getUpdateSnapshot, showWhatsNew, startUpdateChecks, subscribeUpdates } from "@/lib/platform/updates";
 import Dialog from "@/components/editor/Dialog";
@@ -25,6 +26,7 @@ export default function DesktopShell({ children }: { children: React.ReactNode }
 
 function MainShell({ children }: { children: React.ReactNode }) {
   const online = useOnline();
+  const licenceNotice = useLicenseNotice();
 
   useEffect(() => {
     const onClick = (e: MouseEvent) => {
@@ -96,11 +98,39 @@ function MainShell({ children }: { children: React.ReactNode }) {
           You&apos;re offline. Editing still works, but opening a new video, AI cleanup, sign-in and export need an internet connection.
         </div>
       )}
+      {licenceNotice && (
+        <div role="status" className="bg-amber-100 px-4 py-1.5 text-center text-xs font-semibold text-amber-950">
+          {licenceNotice}
+        </div>
+      )}
       {online && <UpdateBanner />}
       <WhatsNew />
       {children}
     </>
   );
+}
+
+/** Keeps this install's licence fresh and says so when it is running on a
+ * saved one offline, has expired or was revoked (src/lib/platform/license.ts).
+ * Quiet otherwise, and in a development build with no licence key. */
+function useLicenseNotice(): string | null {
+  const [notice, setNotice] = useState<string | null>(null);
+  useEffect(() => {
+    let live = true;
+    const show = () =>
+      void licenseStatusForBanner()
+        .then((s) => live && setNotice(s ? licenseNotice(s.status, s.hadLicense) : null))
+        .catch(() => {});
+    const stop = startLicenseSync(show);
+    show();
+    const timer = setInterval(show, 30 * 60 * 1000);
+    return () => {
+      live = false;
+      stop();
+      clearInterval(timer);
+    };
+  }, []);
+  return notice;
 }
 
 /** Sign-in links already handled, kept across reloads: the deep-link

@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { inTrial } from "./launch";
+import { inTrial } from "./launch.ts";
 
 /** The tier a profile is on right now. Each paid plan period (see
  * src/app/api/webhooks/paddle/route.ts) sets `plan` and `plan_expires_at`,

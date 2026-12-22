@@ -1,0 +1,2 @@
+# Ed25519 public key (base64url) for desktop licences. Empty = licences are not enforced
+# (development builds). Fill it with: node scripts/license-keygen.mjs --write-public

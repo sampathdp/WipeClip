@@ -1,4 +1,6 @@
 import { apiFetch, EngineUnavailableError, localEngine, type LocalEngine } from "@/lib/platform";
+import { isOfflineError, licenseForExport, type LicenseForExport } from "@/lib/platform/license";
+import { featuresAboveTier, type PremiumCheckable } from "@/lib/entitlements";
 import type { ReviewCandidate, ReviewResult } from "@/lib/editor/cloudReview";
 import type { DiskMedia } from "@/lib/editor/types";
 import type { DubReport } from "@/lib/editor/dubPlan";
@@ -361,14 +363,42 @@ export async function exportEditorProject(
   const exportFailed = "Export failed. Your original video is safe. Please try exporting again.";
   // Desktop app: rendered on this machine (same plan rules, from the ticket).
   const engine = await localEngine();
-  const { ticket } = await getTicket(
-    "/api/export",
-    { project: projectJson, resolution, local: Boolean(engine), ...(unlock ? { unlock } : {}) },
-    exportFailed,
-    signal
-  );
+  let ticket = "";
+  let licensed: LicenseForExport | null = null;
+  try {
+    ({ ticket } = await getTicket(
+      "/api/export",
+      { project: projectJson, resolution, local: Boolean(engine), ...(unlock ? { unlock } : {}) },
+      exportFailed,
+      signal
+    ));
+  } catch (e) {
+    // Offline (the request itself failed, not an answer from the site): the
+    // saved licence stands in for the ticket, within its plan and grace
+    // period. An unlock with credits needs the site.
+    if (!engine || unlock || !isOfflineError(e)) throw e;
+    licensed = await licenseForExport().catch(() => null);
+    if (!licensed) throw e;
+    // The engine caps the resolution and encoding to the licence's plan; the
+    // premium tools a plan includes are checked here, as the site would.
+    const checked = project as PremiumCheckable;
+    const locked = featuresAboveTier({ ...checked, effects: checked.effects ?? [] }, licensed.tier);
+    if (locked.length) {
+      throw new PlanRequiredError(
+        `This project uses premium features (${locked.map((f) => f.name).join(", ")}). Reconnect to the internet or remove them to export.`,
+        "plan_required"
+      );
+    }
+  }
   const body = new FormData();
-  body.append("ticket", ticket);
+  if (licensed) {
+    body.append("license", licensed.license);
+    body.append("device_id", licensed.deviceId);
+    body.append("license_extra", licensed.extra);
+    body.append("resolution", resolution);
+  } else {
+    body.append("ticket", ticket);
+  }
   // Byte-for-byte the string the ticket was issued for (it carries its hash).
   // The engine takes it as a file: form fields are capped at 1 MB there,
   // which a long project (captions, cursor rows) can pass.

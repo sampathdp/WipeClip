@@ -92,6 +92,10 @@ export default function Footer({ lang = "en" }: { lang?: Lang }) {
           <Link href="/colorbloom" className="transition-colors hover:text-foreground">
             ColorBloom
           </Link>
+          <span className="text-border">&middot;</span>
+          <Link href="/sweepwise" className="transition-colors hover:text-foreground">
+            Sweepwise
+          </Link>
           {GUIDES.length > 0 && (
             <>
               <span className="text-border">&middot;</span>

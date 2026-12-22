@@ -75,6 +75,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       priority: 0.6,
     },
     {
+      url: `${siteUrl}/sweepwise`,
+      lastModified: "2026-12-21",
+      changeFrequency: "monthly",
+      priority: 0.6,
+    },
+    {
       url: `${siteUrl}/tools`,
       lastModified: CONTENT_UPDATED,
       changeFrequency: "weekly",

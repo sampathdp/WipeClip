@@ -79,7 +79,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel, Field, ValidationError
 from starlette.background import BackgroundTask
 
-from app import progress, jobs, tickets, uploads
+from app import jobs, licensing, progress, tickets, uploads
 from app.config import (
     IMAGE_PREVIEW_MAX_MEGAPIXELS,
     EDITOR_COMPACT_AUDIO_BITRATE,
@@ -2331,9 +2331,63 @@ def _branding_overlay(tmp: str) -> tuple[str, int, int]:
     return path, w, h
 
 
+@app.post("/api/license/status")
+async def api_license_status(license: str = Form(""), device_id: str = Form(""), license_extra: str = Form("")):
+    """What a cached licence grants on this device now (desktop engine only):
+    the app shows it, and the export applies the same check on its own."""
+    if not LOCAL_MODE:
+        raise HTTPException(status_code=404, detail="Not found")
+    public_key = licensing.configured_public_key()
+    if public_key is None:
+        return {"enforced": False, "status": "none", "tier": "free", "reason": "", "licenseId": None, "validUntil": None, "graceEnds": None}
+    try:
+        extra = json.loads(license_extra) if license_extra else {}
+        last_seen, revocations = int(extra.get("lastSeen", 0)), extra.get("revocations")
+        if not (revocations is None or isinstance(revocations, str)):
+            raise ValueError
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid licence data.") from exc
+    state = licensing.evaluate(license, public_key=public_key, device_id=device_id, last_seen_ms=last_seen, revocations=revocations)
+    return {"enforced": True, **state.to_json()}
+
+
+def _license_export_job(license_token: str, device_id: str, extra_json: str, resolution: str, project: str) -> dict:
+    """The export's settings from a cached licence, for the desktop engine
+    when the app can't reach the site (the site's ticket is the normal way).
+    The plan's resolution cap and encoding come from the verified licence,
+    never from the request."""
+    public_key = licensing.configured_public_key()
+    if public_key is None:
+        # Development engine with no key: there is nothing to verify against,
+        # and a licence nobody can check must not unlock anything.
+        raise HTTPException(status_code=403, detail="Licences are not enabled in this build.")
+    try:
+        extra = json.loads(extra_json) if extra_json else {}
+        last_seen = int(extra.get("lastSeen", 0))
+        revocations = extra.get("revocations")
+        if not isinstance(extra, dict) or not (revocations is None or isinstance(revocations, str)):
+            raise ValueError
+    except (ValueError, TypeError, AttributeError) as exc:
+        raise HTTPException(status_code=400, detail="Invalid licence data.") from exc
+    state = licensing.evaluate(license_token, public_key=public_key, device_id=device_id, last_seen_ms=last_seen, revocations=revocations)
+    if not state.paid:
+        raise HTTPException(status_code=403, detail={"code": "license_" + state.status, "message": state.reason or "No valid licence."})
+    try:
+        return licensing.job_from_license(state, resolution, project)
+    except PermissionError as exc:
+        raise HTTPException(status_code=403, detail={"code": "plan_required", "message": str(exc)}) from exc
+
+
 @app.post("/api/video/export")
 async def api_video_export(
-    ticket: str = Form(...),
+    ticket: str = Form(""),
+    # Desktop engine, offline: the cached licence instead of a ticket from the
+    # site (see app/licensing.py). `device_id` is this install's id,
+    # `license_extra` JSON {"lastSeen": ms, "revocations": "<signed list>"}.
+    license: Optional[str] = Form(None),
+    device_id: str = Form(""),
+    license_extra: str = Form(""),
+    resolution: Optional[str] = Form(None),
     project: Optional[str] = Form(None),
     # The same JSON as a file: form fields are capped at 1 MB by the upload
     # parser, which a long project (captions, cursor rows) can pass. The
@@ -2378,7 +2432,8 @@ async def api_video_export(
     (`branding`) and the smaller free-tier encoding (`compact`, see
     EDITOR_COMPACT_CRF).
     """
-    job = tickets.verify(ticket, "export")
+    use_license = bool(license) and LOCAL_MODE
+    job = {} if use_license else tickets.verify(ticket, "export")
     if project is None:
         if project_file is None:
             raise HTTPException(status_code=400, detail="Invalid project data")
@@ -2386,6 +2441,8 @@ async def api_video_export(
             project = project_file.file.read().decode("utf-8")
         except UnicodeDecodeError as exc:
             raise HTTPException(status_code=400, detail="Invalid project data") from exc
+    if use_license:
+        job = _license_export_job(license or "", device_id, license_extra, resolution or "", project)
     if hashlib.sha256(project.encode()).hexdigest() != job.get("projectHash"):
         raise HTTPException(status_code=403, detail="Invalid job ticket.")
     resolution = job.get("resolution")
@@ -2399,7 +2456,8 @@ async def api_video_export(
     else:
         max_seconds = MAX_VIDEO_DURATION_SECONDS
         keep_output = False
-    await tickets.claim(ticket)
+    if not use_license:  # a licence is not a one-off ticket: nothing to claim
+        await tickets.claim(ticket)
     # Each source/audio is ("upload", UploadFile) or ("path", str).
     src_plan = _local_paths(source_paths, "source_paths")
     aud_plan = _local_paths(audio_paths, "audio_paths")

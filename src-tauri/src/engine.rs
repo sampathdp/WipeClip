@@ -31,6 +31,22 @@ const ALLOWED_ORIGINS: &str = if cfg!(debug_assertions) {
     "tauri://localhost,http://tauri.localhost,https://tauri.localhost"
 };
 
+/// The Ed25519 public key the website's licences and engine tickets are
+/// verified with (src-tauri/license-public-key.txt, made by
+/// scripts/license-keygen.mjs). Public by design: it can only check
+/// signatures, never make one. Empty (only `#` comment lines) in a
+/// development build, where the engine enforces nothing new.
+const LICENSE_PUBLIC_KEY_FILE: &str = include_str!("../license-public-key.txt");
+
+fn license_public_key() -> String {
+    LICENSE_PUBLIC_KEY_FILE
+        .lines()
+        .map(str::trim)
+        .find(|line| !line.is_empty() && !line.starts_with('#'))
+        .unwrap_or("")
+        .to_string()
+}
+
 #[derive(Clone, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct EngineInfo {
@@ -167,6 +183,9 @@ fn try_start(command: &mut Command) -> Result<Running, (bool, String)> {
         .env("WIPECLIP_LOCAL_TOKEN", &token)
         .env("WIPECLIP_PARENT_PID", std::process::id().to_string())
         .env("ALLOWED_ORIGINS", ALLOWED_ORIGINS)
+        // Always set (even empty), so a value in the user's own environment
+        // can't stand in for the app's key.
+        .env("WIPECLIP_LICENSE_PUBKEY", license_public_key())
         .env("PYTHONUNBUFFERED", "1")
         // The cloud backend's settings must never leak into the engine.
         .env_remove("INTERNAL_API_SECRET")
@@ -230,6 +249,14 @@ fn forward_logs(pipe: Option<impl Read + Send + 'static>) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn licence_key_file_is_readable() {
+        // Empty or one base64url key of 32 bytes (43 characters); never a comment line.
+        let key = license_public_key();
+        assert!(!key.starts_with('#'));
+        assert!(key.is_empty() || (key.len() == 43 && key.chars().all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '_')), "{key}");
+    }
 
     #[test]
     fn health_check_fails_without_a_server() {

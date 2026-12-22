@@ -1,19 +1,43 @@
 name: CI
 
+# Every pull request runs every test suite the repository has. Nothing here
+# is allowed to fail quietly: no `continue-on-error`, no `|| true`, no
+# skipped suites. A red job is a real failure to fix, not to hide.
+#
+#   frontend  lint, type check, and the desktop app's JS tests (npm run desktop:test:js)
+#   backend   compile + import check, then the whole pytest suite (real ffmpeg)
+#   rust      the desktop shell's Rust unit tests (cargo test)
+#
+# The Rust job runs on Windows because that is the platform the shell is
+# built and shipped for (Windows capture, input and credential-store code);
+# Windows minutes count double, so it caches the build. Run the same checks
+# locally with:  npm run desktop:test:js   npm run desktop:test
+#                cd backend && pip install -r requirements-test.txt && python -m pytest tests
+
 on:
   pull_request:
     branches: [master]
   workflow_dispatch: {}
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
 jobs:
   frontend:
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
 
+      # 22: the JS tests run TypeScript directly (--experimental-strip-types,
+      # Node 22.6+), as the desktop release workflow does.
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: npm
 
       - run: npm ci
@@ -21,29 +45,62 @@ jobs:
       # PageProps/LayoutProps are global helpers generated into .next/types;
       # a fresh checkout has none, so generate them before type-checking.
       - run: npx next typegen
-      - run: npx tsc --noEmit
+      - name: Type check
+        run: npx tsc --noEmit
+      - name: Type check (desktop app)
+        run: npx tsc --noEmit -p desktop/tsconfig.json
+      - name: Desktop JS tests
+        run: npm run desktop:test:js
 
   backend:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
 
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            backend/requirements-test.txt
 
-      # No test suite exists yet - this is a compile/import gate, not a
-      # test run: catches syntax errors and broken imports across the
-      # pipeline before merge, same bar deploy-backend.yml's Cloud Run
-      # deploy would otherwise be the first thing to catch.
       - name: Install dependencies
         working-directory: backend
-        run: pip install -r requirements.txt
+        run: pip install -r requirements-test.txt
 
+      # Catches syntax errors and broken imports across the pipeline before
+      # merge (what deploy-backend.yml's Cloud Run deploy would otherwise be
+      # the first to find).
       - name: Compile-check
         working-directory: backend
-        run: python -m compileall -q app
+        run: python -m compileall -q app tests desktop_engine.py
 
       - name: Import-check
         working-directory: backend
         run: python -c "import app.main"
+
+      # The suite renders real video with the ffmpeg binary that
+      # imageio-ffmpeg (pinned in requirements.txt) bundles, so it needs no
+      # system ffmpeg. Models that are not in the repository are not
+      # downloaded: tests that need them skip themselves, and say so in the
+      # summary (-rs lists every skip with its reason).
+      - name: Backend tests
+        working-directory: backend
+        run: python -m pytest tests -v -rs
+
+  rust:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri
+
+      - name: Rust tests
+        run: cargo test --manifest-path src-tauri/Cargo.toml

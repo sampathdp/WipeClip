@@ -1,0 +1,464 @@
+{
+  "started_utc": "2026-12-21T19:16:25+00:00",
+  "environment": {
+    "host": "sampath",
+    "os": "Windows-11-10.0.26300-SP0",
+    "cpu": "Intel(R) Core(TM) i7-9750H CPU @ 2.60GHz",
+    "logical_cores": 12,
+    "ram_mb": 16235,
+    "gpus": [
+      {
+        "name": "NVIDIA GeForce GTX 1650",
+        "memory_total_mb": "4096",
+        "driver": "576.02",
+        "compute_capability": "7.5",
+        "pci_bus": "00000000:01:00.0",
+        "pcie_gen_max": "3",
+        "pcie_width_max": "16"
+      }
+    ],
+    "python": "3.13.17",
+    "packages": {
+      "faster-whisper": "1.2.1",
+      "numpy": "2.5.2",
+      "opencv": "4.14.0.94",
+      "imageio-ffmpeg": "0.6.0"
+    },
+    "ctranslate2": {
+      "version": "4.8.2",
+      "cuda_devices": 1,
+      "cuda_compute_types": [
+        "float16",
+        "float32",
+        "int8",
+        "int8_float16",
+        "int8_float32"
+      ]
+    },
+    "onnxruntime": {
+      "version": "1.29.0",
+      "providers": [
+        "AzureExecutionProvider",
+        "CPUExecutionProvider"
+      ]
+    },
+    "ffmpeg": {
+      "version": "ffmpeg version 7.1-essentials_build-www.gyan.dev Copyright (c) 2000-2024 the FFmpeg developers",
+      "path": "D:\\React\\unmarkai\\backend\\.venv\\Lib\\site-packages\\imageio_ffmpeg\\binaries\\ffmpeg-win-x86_64-v7.1.exe",
+      "encoders": [
+        "libx264",
+        "h264_nvenc",
+        "hevc_nvenc",
+        "h264_qsv",
+        "h264_amf"
+      ]
+    }
+  },
+  "hardware_target": {
+    "target": "NVIDIA GeForce RTX 2060, 8 GB",
+    "matched": false,
+    "found": [
+      "NVIDIA GeForce GTX 1650 (4096 MiB)"
+    ]
+  },
+  "suites": {
+    "detect": {
+      "status": "ok",
+      "wall_seconds": 0.0,
+      "hardware_target": {
+        "target": "NVIDIA GeForce RTX 2060, 8 GB",
+        "matched": false,
+        "found": [
+          "NVIDIA GeForce GTX 1650 (4096 MiB)"
+        ]
+      },
+      "cuda_status_from_engine": {
+        "available": true,
+        "ready": true,
+        "sizeMb": 553
+      },
+      "gpus": [
+        {
+          "name": "NVIDIA GeForce GTX 1650",
+          "memory_total_mb": "4096",
+          "driver": "576.02",
+          "compute_capability": "7.5",
+          "pci_bus": "00000000:01:00.0",
+          "pcie_gen_max": "3",
+          "pcie_width_max": "16"
+        }
+      ],
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "whisper": {
+      "status": "ok",
+      "wall_seconds": 93.6,
+      "model": {
+        "key": "general",
+        "files": [
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "model.bin",
+            "bytes": 1617884929
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "config.json",
+            "bytes": 2000
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "preprocessor_config.json",
+            "bytes": 400
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "tokenizer.json",
+            "bytes": 2500000
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "vocabulary.json",
+            "bytes": 1100000
+          }
+        ],
+        "ready": true
+      },
+      "language": "en",
+      "audio_seconds": 41.45,
+      "audio": {
+        "name": "WhatsApp Audio 2026-11-17 at 14.44.21.mp4",
+        "bytes": 350103,
+        "sha256": "2f5ea6f9f2368270398c56fc2923f48c1b087bf1ea354d93ecbaa12692c0dc63"
+      },
+      "runs": [
+        {
+          "device": "cuda",
+          "compute_type": "int8_float16",
+          "cpu_threads": null,
+          "model_load_seconds": 7.234,
+          "first_transcribe_seconds": 7.651,
+          "warm_transcribe_seconds": 7.093,
+          "real_time_factor_warm": 0.171,
+          "words": 55,
+          "same_words_on_both_runs": true,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 1091,
+          "vram_peak_over_baseline_mb": 1091
+        },
+        {
+          "device": "cpu",
+          "compute_type": "int8",
+          "cpu_threads": 6,
+          "model_load_seconds": 6.516,
+          "first_transcribe_seconds": 34.474,
+          "warm_transcribe_seconds": 30.186,
+          "real_time_factor_warm": 0.728,
+          "words": 50,
+          "same_words_on_both_runs": true,
+          "vram_baseline_mb": 963,
+          "vram_peak_mb": 963,
+          "vram_peak_over_baseline_mb": 0
+        }
+      ],
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "ai-audio": {
+      "status": "ok",
+      "wall_seconds": 28.6,
+      "model": {
+        "key": "denoiser",
+        "files": [
+          {
+            "repo": "Oulasong/MossFormer2_SE_48K-ONNX",
+            "revision": "a8a871f4c2f447efd5723134a0d878b1da9f9e95",
+            "name": "mossformer2_se_48k.onnx",
+            "bytes": 276918638
+          }
+        ],
+        "ready": true
+      },
+      "audio_seconds": 41.45,
+      "onnx_providers_used": [
+        "CPUExecutionProvider"
+      ],
+      "ran_on": "cpu",
+      "model_load_seconds": 3.308,
+      "first_run_seconds": 12.249,
+      "warm_run_seconds": 12.83,
+      "real_time_factor_warm": 0.31,
+      "output_finite": true,
+      "vram_baseline_mb": 0,
+      "vram_peak_mb": 0,
+      "vram_peak_over_baseline_mb": 0,
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "vram": {
+      "status": "ok",
+      "wall_seconds": 3.1,
+      "card_total_mb": 4096,
+      "used_before_mb": 0,
+      "safety_cap_mb": 3481,
+      "allocated_mb": 3456,
+      "used_at_peak_mb": 3637,
+      "used_after_release_mb": 3637,
+      "released_mb": 0,
+      "stopped_by": "safety cap",
+      "vram_baseline_mb": 0,
+      "vram_peak_mb": 3637,
+      "vram_peak_over_baseline_mb": 3637,
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "model-cycle": {
+      "status": "ok",
+      "wall_seconds": 40.5,
+      "model": {
+        "key": "general",
+        "files": [
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "model.bin",
+            "bytes": 1617884929
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "config.json",
+            "bytes": 2000
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "preprocessor_config.json",
+            "bytes": 400
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "tokenizer.json",
+            "bytes": 2500000
+          },
+          {
+            "repo": "dropbox-dash/faster-whisper-large-v3-turbo",
+            "revision": "0a363e9161cbc7ed1431c9597a8ceaf0c4f78fcf",
+            "name": "vocabulary.json",
+            "bytes": 1100000
+          }
+        ],
+        "ready": true
+      },
+      "vram_baseline_mb": 0,
+      "cycles": [
+        {
+          "cycle": 1,
+          "load_seconds": 6.053,
+          "vram_loaded_mb": 853,
+          "vram_after_unload_mb": 853
+        },
+        {
+          "cycle": 2,
+          "load_seconds": 6.259,
+          "vram_loaded_mb": 1077,
+          "vram_after_unload_mb": 1077
+        },
+        {
+          "cycle": 3,
+          "load_seconds": 6.226,
+          "vram_loaded_mb": 981,
+          "vram_after_unload_mb": 981
+        },
+        {
+          "cycle": 4,
+          "load_seconds": 6.27,
+          "vram_loaded_mb": 1045,
+          "vram_after_unload_mb": 1045
+        },
+        {
+          "cycle": 5,
+          "load_seconds": 6.24,
+          "vram_loaded_mb": 949,
+          "vram_after_unload_mb": 949
+        }
+      ],
+      "vram_left_after_last_unload_over_baseline_mb": 949,
+      "load_seconds_first": 6.053,
+      "load_seconds_median": 6.24,
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "nvenc": {
+      "status": "ok",
+      "wall_seconds": 29.4,
+      "engine_pick_encoder_now": "h264_nvenc",
+      "engine_nvenc_args": [
+        "-c:v",
+        "h264_nvenc",
+        "-preset",
+        "p5",
+        "-tune",
+        "hq",
+        "-rc",
+        "vbr",
+        "-cq",
+        "29",
+        "-b:v",
+        "0",
+        "-pix_fmt",
+        "yuv420p"
+      ],
+      "source": "ffmpeg lavfi testsrc2 (synthetic: compresses far better than real footage, so compare encoders with each other, not file sizes with real exports; export_bench.py uses real media)",
+      "cases": [
+        {
+          "encoder": "libx264",
+          "size": "1920x1080",
+          "fps": 30,
+          "seconds_of_video": 20,
+          "frames": 600,
+          "seconds": 5.23,
+          "peak_mb": 602,
+          "cpu_cores": 7.6,
+          "nvenc_max_pct": 5.0,
+          "video_engine_max_pct": 0.0,
+          "encode_fps": 114.7,
+          "speed_x_realtime": 3.82,
+          "output_mb": 14.3,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 0,
+          "vram_peak_over_baseline_mb": 0
+        },
+        {
+          "encoder": "libx264",
+          "size": "2560x1440",
+          "fps": 60,
+          "seconds_of_video": 10,
+          "frames": 600,
+          "seconds": 8.5,
+          "peak_mb": 1023,
+          "cpu_cores": 7.5,
+          "nvenc_max_pct": 0.0,
+          "video_engine_max_pct": 0.0,
+          "encode_fps": 70.6,
+          "speed_x_realtime": 1.18,
+          "output_mb": 15.5,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 0,
+          "vram_peak_over_baseline_mb": 0
+        },
+        {
+          "encoder": "h264_nvenc",
+          "size": "1920x1080",
+          "fps": 30,
+          "seconds_of_video": 20,
+          "frames": 600,
+          "seconds": 2.13,
+          "peak_mb": 385,
+          "cpu_cores": 1.6,
+          "nvenc_max_pct": 100.0,
+          "video_engine_max_pct": 98.7,
+          "encode_fps": 281.7,
+          "speed_x_realtime": 9.39,
+          "output_mb": 14.9,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 161,
+          "vram_peak_over_baseline_mb": 161
+        },
+        {
+          "encoder": "h264_nvenc",
+          "size": "2560x1440",
+          "fps": 60,
+          "seconds_of_video": 10,
+          "frames": 600,
+          "seconds": 3.96,
+          "peak_mb": 526,
+          "cpu_cores": 1.6,
+          "nvenc_max_pct": 89.0,
+          "video_engine_max_pct": 76.0,
+          "encode_fps": 151.5,
+          "speed_x_realtime": 2.53,
+          "output_mb": 24.8,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 272,
+          "vram_peak_over_baseline_mb": 272
+        },
+        {
+          "encoder": "hevc_nvenc",
+          "size": "1920x1080",
+          "fps": 30,
+          "seconds_of_video": 20,
+          "seconds": 2.49,
+          "peak_mb": 233,
+          "cpu_cores": 1.6,
+          "nvenc_max_pct": 67.0,
+          "video_engine_max_pct": 65.0,
+          "encode_fps": 241.0,
+          "speed_x_realtime": 8.03,
+          "output_mb": 5.3,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 87,
+          "vram_peak_over_baseline_mb": 87
+        }
+      ],
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "cpu-fallback": {
+      "status": "ok",
+      "wall_seconds": 37.8,
+      "export_encoder_after_hardware_failure": "libx264",
+      "speech_gpu_failure": {
+        "status": "ok",
+        "attempts_gpu_then_cpu": [
+          true,
+          false
+        ],
+        "returned_words": 50,
+        "seconds_including_cpu_load": 37.595,
+        "engine_stays_on_cpu_afterwards": true
+      },
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    },
+    "long-video": {
+      "status": "ok",
+      "wall_seconds": 530.1,
+      "video_minutes": 10.0,
+      "source": "synthetic testsrc2 1080p30 + sine, H.264 ultrafast",
+      "through": "POST /api/video/export (the engine's real export path, keep_output)",
+      "runs": [
+        {
+          "encoder": "libx264",
+          "http_status": 200,
+          "wall_seconds": 247.476,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 0,
+          "vram_peak_over_baseline_mb": 0,
+          "speed_x_realtime": 2.42,
+          "output_mb": 509.9
+        },
+        {
+          "encoder": "h264_nvenc",
+          "http_status": 200,
+          "wall_seconds": 221.498,
+          "vram_baseline_mb": 0,
+          "vram_peak_mb": 161,
+          "vram_peak_over_baseline_mb": 161,
+          "speed_x_realtime": 2.71,
+          "output_mb": 595.5
+        }
+      ],
+      "card_memory_used_before_suite_mb": 0,
+      "card_memory_used_after_suite_process_exit_mb": 0
+    }
+  },
+  "finished_utc": "2026-12-21T19:29:44+00:00"
+}

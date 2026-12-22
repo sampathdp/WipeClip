@@ -29,6 +29,7 @@ import urllib.request
 
 from fastapi import HTTPException
 
+from app import licensing
 from app.config import LOCAL_MODE
 
 
@@ -45,10 +46,22 @@ def verify(token: str, kind: str) -> dict:
     """
     secret = os.environ.get("INTERNAL_API_SECRET")
     try:
-        payload_b64, sig = token.split(".")
+        # Two parts (payload, HMAC) - or three for a ticket the site made for
+        # the desktop engine, which adds an Ed25519 signature (see below).
+        parts = token.split(".")
+        if len(parts) not in (2, 3):
+            raise ValueError("malformed ticket")
+        payload_b64, sig = parts[0], parts[1]
         payload = json.loads(_b64url_decode(payload_b64))
     except (ValueError, json.JSONDecodeError) as exc:
         raise HTTPException(status_code=403, detail="Invalid job ticket.") from exc
+    # The desktop engine can't hold the HMAC secret (it would ship to every
+    # user), so it checks the site's Ed25519 signature with the public key it
+    # was built with. Without that key (local development) it checks nothing
+    # here, as before.
+    public_key = licensing.configured_public_key() if LOCAL_MODE else None
+    if public_key is not None and not licensing.verify_ticket_signature(token, public_key):
+        raise HTTPException(status_code=403, detail="Invalid job ticket.")
     if secret:
         expected = base64.urlsafe_b64encode(
             hmac.new(secret.encode(), payload_b64.encode(), hashlib.sha256).digest()

@@ -1,5 +1,6 @@
 import { createHash, createHmac, randomUUID, timingSafeEqual } from "node:crypto";
 import { Redis } from "@upstash/redis";
+import { signingKey, ticketSignature } from "./license.ts";
 
 /** Signed, single-use permission for one heavy backend job.
  *
@@ -13,6 +14,9 @@ import { Redis } from "@upstash/redis";
  * never run two jobs, and a failed paid job is refunded the same way.
  *
  * Format: base64url(JSON payload) + "." + base64url(HMAC-SHA256(payload)).
+ * A ticket for the desktop engine (`local`) gets a third part when
+ * LICENSE_SIGNING_KEY is set: an Ed25519 signature the engine checks with the
+ * public key it ships with (it cannot hold the HMAC secret). See license.ts.
  */
 
 export interface ExportTicket {
@@ -77,13 +81,14 @@ export function issueTicket(body: TicketBody): string {
   const ttl = body.kind === "upload" ? UPLOAD_TICKET_TTL_MS : TICKET_TTL_MS;
   const ticket: Ticket = { ...body, id: randomUUID(), exp: Date.now() + ttl };
   const payload = Buffer.from(JSON.stringify(ticket)).toString("base64url");
-  return `${payload}.${sign(payload)}`;
+  const key = "local" in body && body.local ? signingKey() : null;
+  return `${payload}.${sign(payload)}${key ? `.${ticketSignature(payload, key)}` : ""}`;
 }
 
 /** The ticket's contents if the signature is valid (expiry not checked:
  * a refund for a job that started before expiry must still work). */
 export function readTicket(token: string): Ticket | null {
-  const [payload, sig] = token.split(".");
+  const [payload, sig] = token.split("."); // a third part (Ed25519) is for the engine only
   if (!payload || !sig) return null;
   const expected = Buffer.from(sign(payload));
   const given = Buffer.from(sig);

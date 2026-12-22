@@ -42,6 +42,7 @@ ${page("/pricing", "Pricing", "free plan, monthly and yearly plans and what each
 ${page("/about", "About", "what WipeClip is, who makes it and how files are handled")}
 ${page("/whats-new", "What's new", "release notes for every desktop app version")}
 ${page("/colorbloom", "ColorBloom", "the studio's free mindful coloring app for Android phones")}
+${page("/sweepwise", "Sweepwise", "the studio's free offline disk cleaner for Windows 11")}
 
 ## Guides
 

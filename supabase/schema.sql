@@ -691,3 +691,39 @@ grant execute on function ensure_referral_code(uuid) to service_role;
 grant execute on function claim_referral(uuid, text) to service_role;
 revoke execute on function admin_dashboard_stats(int) from public, anon, authenticated;
 grant execute on function admin_dashboard_stats(int) to service_role;
+
+-- Desktop licences (src/lib/licenseService.ts, src/app/api/license/*).
+-- The site signs a short-lived Ed25519 licence per activated install; the
+-- app and its engine verify it with the public key alone. These tables only
+-- keep what the site needs to enforce device limits and to revoke: no key
+-- material lives here. Service role only (RLS on, no policies).
+create table if not exists license_devices (
+  user_id uuid not null references profiles (id) on delete cascade,
+  device_id text not null,
+  name text,
+  activated_at timestamptz not null default now(),
+  last_seen_at timestamptz not null default now(),
+  -- Set when the user (or an admin) frees the slot; the install's
+  -- licences are revoked at the same time.
+  deactivated_at timestamptz,
+  primary key (user_id, device_id)
+);
+
+-- One row per licence issued. `expires_at` is when it (plus its offline
+-- grace) can no longer apply, so rows past it are pruned and a revoked row
+-- drops off the signed revocation list by itself.
+create table if not exists licenses (
+  id uuid primary key,
+  user_id uuid not null references profiles (id) on delete cascade,
+  device_id text not null,
+  plan text not null,
+  issued_at timestamptz not null default now(),
+  expires_at timestamptz not null,
+  revoked_at timestamptz,
+  revoke_reason text
+);
+create index if not exists licenses_user_idx on licenses (user_id);
+create index if not exists licenses_revoked_idx on licenses (expires_at) where revoked_at is not null;
+
+alter table license_devices enable row level security;
+alter table licenses enable row level security;

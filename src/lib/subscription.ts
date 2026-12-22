@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { PLANS, type PlanKey } from "./credits";
 import { planForPriceId, subscriptionPriceIds, type PaddleSubscription } from "./paddle";
+import { revokeLicenses } from "./licenseService";
 import { isLiveStatus, type SubscriptionInfo, type SubscriptionStatus } from "./subscriptionPlans";
 
 export { changeKind, isLiveStatus, planChange, type ChangeKind, type SubscriptionInfo } from "./subscriptionPlans";
@@ -117,5 +118,7 @@ export async function applySubscription(
         : {}),
     })
     .eq("id", profile.id);
+  // A cancelled or paused plan ends now (above), so do its desktop licences.
+  if (ended) await revokeLicenses(admin, profile.id, `subscription_${sub.status}`);
   return profile.id;
 }

@@ -290,29 +290,49 @@ class LayerApiTest(unittest.TestCase):
             for h in handles:
                 h.close()
 
+    @staticmethod
+    def at(frame, fx: float, fy: float) -> str:
+        """The colour at a fraction of the frame. The export honours the
+        requested resolution (720p here, scaled up from the 320x180
+        sources), so probes are positions in the frame, not pixel counts."""
+        h, w = frame.shape[:2]
+        return color(frame[min(h - 1, int(fy * h)), min(w - 1, int(fx * w))])
+
+    def render_to(self, name: str, overlay: dict, images: list[str]):
+        res = self.export(overlay, images)
+        self.assertEqual(res.status_code, 200, res.text[:300])
+        out = os.path.join(self.dir.name, name)
+        with open(out, "wb") as f:
+            f.write(res.content)
+        frame = frame_at(out, 0.5)
+        # The request asked for 720p: a different size means every probe below is meaningless.
+        self.assertEqual(frame.shape[:2], (720, 1280), "the export is the requested 720p frame")
+        return frame
+
     def test_cropped_framed_layer_renders(self) -> None:
         # The blue video's middle half, filling the right half of the canvas,
         # with a border and a (clear) shadow picture.
-        res = self.export({"crop": {"x": 0.25, "y": 0, "w": 0.5, "h": 1}, "frame": {"under": 1, "over": 0, "pad": 0.2}}, [self.over, self.under])
-        self.assertEqual(res.status_code, 200, res.text[:300])
-        out = os.path.join(self.dir.name, "api.mp4")
-        with open(out, "wb") as f:
-            f.write(res.content)
-        f = frame_at(out, 0.5)
-        self.assertEqual(color(f[90, 80]), "red", "the main video on the left")
-        self.assertEqual(color(f[90, 240]), "blue", "the layer on the right")
-        self.assertEqual(color(f[90, 164]), "orange", "its border inside its left edge")
-        self.assertEqual(color(f[90, 150]), "red", "nothing past its edge")
+        f = self.render_to("api.mp4", {"crop": {"x": 0.25, "y": 0, "w": 0.5, "h": 1}, "frame": {"under": 1, "over": 0, "pad": 0.2}}, [self.over, self.under])
+        self.assertEqual(self.at(f, 0.25, 0.5), "red", "the main video on the left")
+        self.assertEqual(self.at(f, 0.75, 0.5), "blue", "the layer on the right")
+        self.assertEqual(self.at(f, 0.5125, 0.5), "orange", "its border inside its left edge")
+        self.assertEqual(self.at(f, 0.46875, 0.5), "red", "nothing past its edge")
+        # The layer fills the right half exactly, top to bottom.
+        # (The border runs around the layer, so its top and bottom edges are orange.)
+        self.assertEqual(self.at(f, 0.75, 0.02), "orange", "the layer reaches the top")
+        self.assertEqual(self.at(f, 0.75, 0.98), "orange", "the layer reaches the bottom")
+        self.assertEqual(self.at(f, 0.55, 0.1), "blue", "the picture inside the border")
+        self.assertEqual(self.at(f, 0.49, 0.5), "red", "just left of the layer")
+        self.assertEqual(self.at(f, 0.505, 0.5), "orange", "just inside the layer")
 
     def test_stretched_layer_renders(self) -> None:
-        res = self.export({"aspect": 320 / 90, "width": 1, "x": 0.5, "y": 0.25}, [])
-        self.assertEqual(res.status_code, 200, res.text[:300])
-        out = os.path.join(self.dir.name, "api-stretch.mp4")
-        with open(out, "wb") as f:
-            f.write(res.content)
-        f = frame_at(out, 0.5)
-        self.assertEqual(color(f[45, 160]), "blue", "the top half")
-        self.assertEqual(color(f[135, 160]), "red", "the bottom half is the main video")
+        f = self.render_to("api-stretch.mp4", {"aspect": 320 / 90, "width": 1, "x": 0.5, "y": 0.25}, [])
+        self.assertEqual(self.at(f, 0.5, 0.25), "blue", "the top half")
+        self.assertEqual(self.at(f, 0.5, 0.75), "red", "the bottom half is the main video")
+        # Stretched to the box exactly: full width, top half only, no spill.
+        self.assertEqual(self.at(f, 0.02, 0.02), "blue", "the top-left corner")
+        self.assertEqual(self.at(f, 0.98, 0.48), "blue", "just inside the box edge")
+        self.assertEqual(self.at(f, 0.5, 0.52), "red", "just past the box edge")
 
     def test_bad_layer_fields_are_refused(self) -> None:
         self.assertEqual(self.export({"crop": {"x": 0.6, "y": 0, "w": 0.6, "h": 1}}, []).status_code, 400, "a crop past the frame")
