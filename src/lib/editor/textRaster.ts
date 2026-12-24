@@ -422,7 +422,7 @@ export async function drawTextCanvas(s: TextStyle, state: TextState = {}): Promi
       paint(shown, x, y, s.color);
       // Karaoke: the current word again, on top, in the highlight color.
       for (const mm of line.matchAll(/\S+/g)) {
-        if (wordIndex === state.highlight && mm.index! < shown.length) {
+        if ((wordIndex === state.highlight || s.keywords?.includes(mm[0])) && mm.index! < shown.length) {
           paint(mm[0], x + ctx.measureText(line.slice(0, mm.index)).width, y, s.highlight ?? "#facc15", true);
         }
         wordIndex++;

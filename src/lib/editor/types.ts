@@ -258,6 +258,9 @@ export interface TextStyle {
   anim?: TextAnim;
   /** Karaoke: the current word's color. */
   highlight?: string;
+  /** Words (as written in `content`) always drawn in the highlight color,
+   * on straight text without letter animation. Absent = none. */
+  keywords?: string[];
   /** A soft glow around the letters in `color`; size 0..1. Absent = none. */
   glow?: { color: string; size: number };
   /** Fill fades from `color` at the top to this at the bottom. Absent = flat. */

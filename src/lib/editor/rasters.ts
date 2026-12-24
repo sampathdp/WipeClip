@@ -103,14 +103,17 @@ export function useOverlayRasters(
       for (const o of overlays) {
         const key = rasterKey(o);
         const ready = rasters[key];
-        if (ready) {
+        // A picture layer shows its source's own file: another project can
+        // use the same source id (brand logos do), with a new address.
+        const file = (o.kind === "image" && !o.key) || o.kind === "video" ? sources[o.sourceId] : undefined;
+        if (ready && (!file || o.mask || ready.url === file.url)) {
           if (byId[o.id] !== ready) setById((m) => ({ ...m, [o.id]: ready }));
           continue;
         }
         loadRaster(o, sources)
           .then((r) => {
             if (cancelled) return;
-            setRasters((m) => (m[key] ? m : { ...m, [key]: r }));
+            setRasters((m) => (m[key]?.url === r.url ? m : { ...m, [key]: r }));
             setById((m) => ({ ...m, [o.id]: r }));
           })
           .catch(() => {

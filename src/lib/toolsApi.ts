@@ -574,6 +574,9 @@ export interface EngineGpu {
   /** Its libraries are downloaded. */
   ready: boolean;
   sizeMb: number;
+  /** The card's memory, when the driver says. */
+  vramMb?: number;
+  freeMb?: number;
 }
 
 /** "auto" heard a language whose own model isn't downloaded (Sinhala, Tamil, ...). */

@@ -1,5 +1,10 @@
 {
-  "next": [],
+  "next": [
+    "AI Auto Creator: add your footage and get three edited versions to choose from, with pauses cut, captions, titles and music. Everything stays editable, and your footage isn't uploaded.",
+    "Brand Kit: save your logo, colors, fonts and caption style once and apply them to any video, with a matching intro and outro, in landscape, vertical, square or portrait.",
+    "Brand templates: ready setups for long videos, vertical shorts, lessons, promotions, product showcases, podcasts and presentations.",
+    "Fixed: music or silence no longer turns into made-up captions."
+  ],
   "releases": [
     {
       "version": "1.1.4",

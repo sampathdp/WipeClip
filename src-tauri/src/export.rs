@@ -44,12 +44,14 @@ struct SaveKind {
 const VIDEO: SaveKind = SaveKind { title: "Save exported video", filter: "MP4 video", ext: "mp4", fallback: "wipeclip-export" };
 const PROJECT: SaveKind = SaveKind { title: "Save project file", filter: "WipeClip project", ext: "wipeclip", fallback: "project" };
 const IMAGE: SaveKind = SaveKind { title: "Save image", filter: "PNG image", ext: "png", fallback: "image" };
+const BRAND: SaveKind = SaveKind { title: "Save brand kit", filter: "WipeClip brand kit", ext: "wipeclipbrand", fallback: "brand" };
 const AUDIO: SaveKind = SaveKind { title: "Save audio", filter: "M4A audio", ext: "m4a", fallback: "audio" };
 
 fn save_kind(kind: Option<&str>) -> Result<&'static SaveKind, String> {
     match kind.unwrap_or("video") {
         "video" => Ok(&VIDEO),
         "project" => Ok(&PROJECT),
+        "brand" => Ok(&BRAND),
         "image" => Ok(&IMAGE),
         "audio" => Ok(&AUDIO),
         _ => Err("Unknown file kind.".into()),
@@ -354,6 +356,7 @@ mod tests {
         assert_eq!(save_kind(None).unwrap().ext, "mp4");
         assert_eq!(save_kind(Some("project")).unwrap().ext, "wipeclip");
         assert_eq!(save_kind(Some("image")).unwrap().ext, "png");
+        assert_eq!(save_kind(Some("brand")).unwrap().ext, "wipeclipbrand");
         assert_eq!(clean_file_name("no-bg-cat", &IMAGE), "no-bg-cat.png");
         assert!(save_kind(Some("exe")).is_err());
     }

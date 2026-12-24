@@ -125,6 +125,9 @@ import {
 import { clipMatteUnsupported, ensureMatte, fullMatte, matteInput, matteJobKey, matteUnsupported, setMatteEngine, useMatteJob } from "@/lib/editor/matte";
 import { speakScript } from "@/lib/editor/tts";
 import { applyTemplate } from "@/lib/editor/projectTemplates";
+import { stripBrand, type ApplyOptions } from "@/lib/editor/brand/apply";
+import { applyKit } from "@/lib/editor/brand/media";
+import { getKit } from "@/lib/editor/brand/store";
 import { TemplatesPanel } from "./TemplatesPanel";
 import { Scopes } from "./Scopes";
 import { dropLayerToMain, liftClipToLayer } from "@/lib/editor/tracks";
@@ -596,6 +599,12 @@ export default function VideoEditor({
   onRecordingImported,
   incomingStudio,
   onStudioImported,
+  onAutoCreator,
+  incomingProject,
+  onProjectOpened,
+  onBrandKits,
+  brandRequest,
+  onBrandApplied,
   suspended = false,
 }: {
   onRecord?: () => void;
@@ -605,6 +614,15 @@ export default function VideoEditor({
   onRecordingImported?: (key: number, error: string | null) => void;
   incomingStudio?: IncomingStudio | null;
   onStudioImported?: (key: number, error: string | null) => void;
+  onAutoCreator?: () => void;
+  /** A saved project to open (the Auto Creator's versions). */
+  incomingProject?: { key: number; id: string } | null;
+  onProjectOpened?: (key: number) => void;
+  onBrandKits?: () => void;
+  /** A brand kit to put on the open project; kitId "" removes the brand
+   * intro, outro and logo. */
+  brandRequest?: { key: number; kitId: string; options: ApplyOptions } | null;
+  onBrandApplied?: (key: number, message: string) => void;
   suspended?: boolean;
 }) {
   useToolView(TOOL);
@@ -1371,6 +1389,15 @@ export default function VideoEditor({
     [startProject, linkDiskSources]
   );
 
+  // Saved projects handed over (Auto Creator): the open one is written first.
+  const handledProject = useRef<number | null>(null);
+  useEffect(() => {
+    if (!incomingProject || phase === "loading" || phase === "probing" || handledProject.current === incomingProject.key) return;
+    handledProject.current = incomingProject.key;
+    const { key, id } = incomingProject;
+    queueMicrotask(() => void saveNow().then(clearLastExport).then(() => (setPendingExport(null), openSaved(id))).finally(() => onProjectOpened?.(key)));
+  }, [incomingProject, phase, saveNow, openSaved, onProjectOpened]);
+
   const removeSaved = useCallback(
     async (p: ProjectSummary) => {
       if (!(await confirmAction(`Delete "${p.name}"? Its edits can't be recovered afterwards. Your original video files are not affected.`, { okLabel: "Delete project" }))) return;
@@ -1395,6 +1422,37 @@ export default function VideoEditor({
     },
     [keepForRecovery]
   );
+
+  // Brand kits (the Brand Kit screen): one edit, so one undo takes it back.
+  const handledBrand = useRef<number | null>(null);
+  useEffect(() => {
+    if (!brandRequest || handledBrand.current === brandRequest.key) return;
+    handledBrand.current = brandRequest.key;
+    const { key, kitId, options } = brandRequest;
+    const done = (message: string) => onBrandApplied?.(key, message);
+    queueMicrotask(async () => {
+      const before = projectNow.current;
+      if (phase !== "edit" || !before.clips.length) return done("Open a project with a video first, then apply the brand kit.");
+      try {
+        if (!kitId) {
+          const bare = stripBrand(before, lay.fps);
+          apply(() => bare.project);
+          return done(["The brand intro, outro and logo were removed. Undo brings them back.", ...bare.warnings].join(" "));
+        }
+        const kit = await getKit(kitId);
+        if (!kit) return done("That brand kit no longer exists.");
+        const result = await applyKit(before, sources, kit, options, lay.fps);
+        // Edited meanwhile: applying now would undo that edit.
+        if (projectNow.current !== before) return done("The project changed while the brand kit was being prepared. Apply it again.");
+        result.added.forEach(addSource);
+        apply(() => result.project);
+        done([`${kit.name} was applied. Everything stays editable, and Undo takes it back.`, ...result.warnings].join(" "));
+      } catch (e) {
+        console.error("[editor] brand kit failed", e);
+        done(e instanceof Error ? e.message : "The brand kit couldn't be applied.");
+      }
+    });
+  }, [brandRequest, onBrandApplied, phase, lay.fps, sources, addSource, apply]);
 
   // --- playback ------------------------------------------------------------
   const seek = useCallback((t: number) => clock.set(Math.min(Math.max(0, t), lay.total)), [clock, lay.total]);
@@ -4502,6 +4560,28 @@ export default function VideoEditor({
                   },
                 ]
               : []),
+            ...(onAutoCreator
+              ? [
+                  {
+                    label: "AI Auto Creator",
+                    onClick: () => {
+                      setPlaying(false);
+                      onAutoCreator();
+                    },
+                  },
+                ]
+              : []),
+            ...(onBrandKits
+              ? [
+                  {
+                    label: "Brand Kit",
+                    onClick: () => {
+                      setPlaying(false);
+                      onBrandKits();
+                    },
+                  },
+                ]
+              : []),
             ...(onStudio
               ? [
                   {
@@ -4831,8 +4911,30 @@ export default function VideoEditor({
                         Open a project file (.{PROJECT_FILE_EXT})
                       </button>
                     </p>
-                    {(onRecord || onImageTools || onStudio) && (
-                      <div className={`mt-3 grid gap-3 ${[onRecord, onImageTools, onStudio].filter(Boolean).length > 1 ? "sm:grid-cols-2" : ""}`}>
+                    {(onRecord || onImageTools || onStudio || onAutoCreator || onBrandKits) && (
+                      <div className={`mt-3 grid gap-3 ${[onRecord, onImageTools, onStudio, onAutoCreator, onBrandKits].filter(Boolean).length > 1 ? "sm:grid-cols-2" : ""}`}>
+                        {onBrandKits && (
+                          <button type="button" onClick={onBrandKits} className="btn-secondary flex items-center gap-3 rounded-2xl px-4 py-3 text-left">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-foreground" aria-hidden>
+                              <SparkleIcon width={16} height={16} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-foreground">Brand Kit</span>
+                              <span className="block truncate text-xs text-muted">Your logo, colors and fonts on every video</span>
+                            </span>
+                          </button>
+                        )}
+                        {onAutoCreator && (
+                          <button type="button" onClick={onAutoCreator} className="btn-secondary flex items-center gap-3 rounded-2xl px-4 py-3 text-left">
+                            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent-2/15 text-foreground" aria-hidden>
+                              <SparkleIcon width={16} height={16} />
+                            </span>
+                            <span className="min-w-0">
+                              <span className="block text-sm font-semibold text-foreground">AI Auto Creator</span>
+                              <span className="block truncate text-xs text-muted">Three edited versions of your footage</span>
+                            </span>
+                          </button>
+                        )}
                         {onRecord && (
                           <button
                             type="button"

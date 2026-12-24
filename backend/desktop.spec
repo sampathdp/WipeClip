@@ -40,6 +40,7 @@ for matte_model, step in (
         raise SystemExit(f"{matte_path} missing - run `python -m app.pipeline.{step}` first")
     datas += [(matte_path, os.path.join("app", "models"))]
 datas += collect_data_files("imageio_ffmpeg")  # the static ffmpeg binary
+datas += collect_data_files("faster_whisper")  # the voice detector (speech.py has_speech)
 binaries = []
 
 hiddenimports = []

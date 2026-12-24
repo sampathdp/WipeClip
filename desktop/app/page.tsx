@@ -1,10 +1,13 @@
 "use client";
 
 import { useCallback, useState } from "react";
+import AutoCreator from "@/components/autoCreator/AutoCreator";
+import BrandKits from "@/components/brand/BrandKits";
 import VideoEditor, { type IncomingRecording, type IncomingStudio } from "@/components/editor/VideoEditor";
 import ScreenRecorder from "@/components/recorder/ScreenRecorder";
 import HighlightsStudio from "@/components/studio/HighlightsStudio";
 import ImageTools from "./ImageTools";
+import type { ApplyOptions } from "@/lib/editor/brand/apply";
 import type { RecordingBundle } from "@/lib/recorder/bundle";
 
 /** The desktop app opens straight into the WipeClip editor, which ships
@@ -22,6 +25,20 @@ export default function DesktopEditorPage() {
   const [incoming, setIncoming] = useState<IncomingRecording | null>(null);
   const [studio, setStudio] = useState(false);
   const [fromStudio, setFromStudio] = useState<IncomingStudio | null>(null);
+
+  // The Auto Creator stays mounted once opened, so its versions are still
+  // there after one has been looked at in the editor.
+  const [auto, setAuto] = useState<"closed" | "open" | "hidden">("closed");
+  const [toOpen, setToOpen] = useState<{ key: number; id: string } | null>(null);
+  const projectOpened = useCallback((key: number) => setToOpen((cur) => (cur?.key === key ? null : cur)), []);
+
+  const [brandOpen, setBrandOpen] = useState(false);
+  const [brandRequest, setBrandRequest] = useState<{ key: number; kitId: string; options: ApplyOptions } | null>(null);
+  const [brandMessage, setBrandMessage] = useState<string | null>(null);
+  const brandApplied = useCallback((_key: number, message: string) => {
+    setBrandRequest(null);
+    setBrandMessage(message);
+  }, []);
 
   const openInEditor = useCallback((bundle: RecordingBundle) => {
     setIncoming({ key: Date.now(), bundle });
@@ -47,8 +64,38 @@ export default function DesktopEditorPage() {
         onRecordingImported={imported}
         incomingStudio={fromStudio}
         onStudioImported={studioImported}
-        suspended={recording || imageTools || studio}
+        onAutoCreator={() => setAuto("open")}
+        incomingProject={toOpen}
+        onProjectOpened={projectOpened}
+        onBrandKits={() => {
+          setBrandMessage(null);
+          setBrandOpen(true);
+        }}
+        brandRequest={brandRequest}
+        onBrandApplied={brandApplied}
+        suspended={recording || imageTools || studio || brandOpen || auto === "open"}
       />
+      {auto !== "closed" && (
+        <AutoCreator
+          hidden={auto !== "open"}
+          onClose={() => setAuto("hidden")}
+          onOpenProject={(id) => {
+            setToOpen({ key: Date.now(), id });
+            setAuto("hidden");
+          }}
+        />
+      )}
+      {brandOpen && (
+        <BrandKits
+          busy={!!brandRequest}
+          message={brandMessage}
+          onClose={() => setBrandOpen(false)}
+          onApply={(kitId, options) => {
+            setBrandMessage(null);
+            setBrandRequest({ key: Date.now(), kitId, options });
+          }}
+        />
+      )}
       {imageTools && <ImageTools onClose={() => setImageTools(false)} />}
       {studio && (
         <HighlightsStudio

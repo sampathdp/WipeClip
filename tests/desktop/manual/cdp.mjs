@@ -121,5 +121,6 @@ export async function connect({ port, proc = null }) {
     ws.close();
     proc?.kill();
   };
-  return { send, evaluate, goto, key, click, seedProject, stageColors, errors, close };
+  const onEvent = (fn) => listeners.push(fn);
+  return { onEvent, send, evaluate, goto, key, click, seedProject, stageColors, errors, close };
 }

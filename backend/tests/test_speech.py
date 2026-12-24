@@ -10,6 +10,8 @@ from __future__ import annotations
 import os
 import tempfile
 import unittest
+import wave
+from pathlib import Path
 from unittest import mock
 
 import numpy as np
@@ -262,6 +264,38 @@ class UnfinishedTest(unittest.TestCase):
         audio = tone(12)
         words = [{"start": t, "end": t + 0.8, "text": "a"} for t in range(12)]
         self.assertEqual(speech.unfinished(audio, [(0, 12 * RATE)], words), [])
+
+
+class VoiceCheckTest(unittest.TestCase):
+    """Sound with nobody speaking never reaches a speech model."""
+
+    def speech_sample(self) -> np.ndarray:
+        path = Path(__file__).resolve().parents[2] / "tests" / "fixtures" / "speech-10s.wav"
+        with wave.open(str(path)) as f:
+            data = np.frombuffer(f.readframes(f.getnframes()), "<i2").reshape(-1, f.getnchannels())
+            at = np.arange(0, len(data), f.getframerate() / RATE)
+        return np.interp(at, np.arange(len(data)), data.mean(axis=1) / 32768).astype(np.float32)
+
+    def test_noise_and_silence_are_not_speech(self) -> None:
+        noise = (np.random.default_rng(1).standard_normal(20 * RATE) * 0.05).astype(np.float32)
+        self.assertFalse(speech.has_speech(noise))
+        self.assertFalse(speech.has_speech(silence(20)))
+
+    def test_speech_is_heard_even_quiet_and_in_a_long_silence(self) -> None:
+        sample = self.speech_sample()
+        self.assertTrue(speech.has_speech(sample))
+        self.assertTrue(speech.has_speech(sample * 0.02))
+        quiet = silence(60)
+        self.assertTrue(speech.has_speech(np.concatenate([quiet, sample[: 2 * RATE], quiet])))
+
+    def test_no_voice_means_no_words_and_no_model(self) -> None:
+        with mock.patch.object(speech, "_transcribe", side_effect=AssertionError("a model ran")):
+            self.assertEqual(speech.transcribe(silence(20), "auto", lambda *a: None), {"language": "en", "words": []})
+            self.assertEqual(speech.transcribe(silence(20), "fr", lambda *a: None, gpu=True), {"language": "fr", "words": []})
+
+    def test_a_broken_detector_does_not_lose_the_transcript(self) -> None:
+        with mock.patch("faster_whisper.vad.get_speech_timestamps", side_effect=RuntimeError("missing")):
+            self.assertTrue(speech.has_speech(tone(2)))
 
 
 class LanguageTest(unittest.TestCase):

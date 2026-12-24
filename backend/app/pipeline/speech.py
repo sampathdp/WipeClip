@@ -27,6 +27,7 @@ import json
 import os
 import re
 import shutil
+import subprocess
 import sys
 import threading
 import urllib.error
@@ -336,6 +337,23 @@ def _cuda_dir() -> Path:
     return models_dir() / "cuda"
 
 
+def gpu_memory() -> dict:
+    """The first NVIDIA card's total and free memory in MB, from nvidia-smi
+    (installed with the driver); empty when it can't be asked."""
+    try:
+        out = subprocess.run(
+            ["nvidia-smi", "--query-gpu=memory.total,memory.free", "--format=csv,noheader,nounits"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        total, free = (int(x) for x in out.stdout.strip().splitlines()[0].split(","))
+    except (OSError, subprocess.SubprocessError, ValueError, IndexError):
+        return {}
+    return {"vramMb": total, "freeMb": free}
+
+
 def gpu_status() -> dict:
     """Whether this machine has an NVIDIA card CTranslate2 can use, and
     whether the libraries for it are downloaded yet."""
@@ -347,7 +365,8 @@ def gpu_status() -> dict:
             available = ctranslate2.get_cuda_device_count() > 0
         except Exception:  # noqa: BLE001 - no driver, or no CUDA build
             available = False
-    return {"available": available, "ready": (_cuda_dir() / "ready").is_file(), "sizeMb": GPU_DOWNLOAD_MB}
+    memory = gpu_memory() if available else {}
+    return {"available": available, "ready": (_cuda_dir() / "ready").is_file(), "sizeMb": GPU_DOWNLOAD_MB, **memory}
 
 
 def _http_range(url: str, start: int, end: int):
@@ -816,6 +835,24 @@ def detect_language(audio: np.ndarray, clips: list[tuple[int, int]], progress: P
     raise LanguageUnclear(language)
 
 
+# Silero's default is 0.5; lower, so quiet speech isn't taken for none.
+_VOICE_THRESHOLD = 0.3
+
+
+def has_speech(audio: np.ndarray) -> bool:
+    """False only when the voice detector that comes with faster-whisper
+    hears nobody in `audio` (music, noise, silence). Whisper invents words
+    over those ("so", "thank you") and spends minutes retrying them. True
+    when the detector can't run, so a fault never loses a transcript."""
+    try:
+        from faster_whisper.vad import VadOptions, get_speech_timestamps
+
+        return bool(get_speech_timestamps(audio, VadOptions(threshold=_VOICE_THRESHOLD)))
+    except Exception as exc:
+        print(f"speech: the voice detector didn't run: {exc}", file=sys.stderr)
+        return True
+
+
 def transcribe(audio: np.ndarray, language: str, progress: Progress, gpu: bool = False, hint: str = "", accurate: bool = False) -> dict:
     """Word-timed transcript of 16 kHz mono float32 `audio`. `language` is
     a Whisper code or "auto" (detected by the general model; Sinhala then
@@ -825,8 +862,11 @@ def transcribe(audio: np.ndarray, language: str, progress: Progress, gpu: bool =
     end, text}]}, times in seconds within `audio`. `hint`: names and words
     the speech is likely to contain (given to the general model as its
     prompt, so it spells them that way). `accurate`: beam search instead of
-    greedy decoding - fewer wrong words, slower."""
+    greedy decoding - fewer wrong words, slower. Sound with no voice in it
+    gives no words, without loading or downloading a model."""
     global _gpu_failed
+    if not has_speech(audio):
+        return {"language": "en" if language == "auto" else language, "words": []}
     use_gpu = gpu and gpu_status()["available"]
     if use_gpu:
         ensure_gpu(progress)
