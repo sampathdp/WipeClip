@@ -17,6 +17,8 @@ export default function Navbar() {
 
   const links = [
     { href: "/download", label: t.nav.download },
+    // The studio's disk cleaner: a product name, its page English only.
+    ...(IS_DESKTOP ? [] : [{ href: "/sweepwise", label: "Sweepwise" }]),
     ...(showCleanupCopy(lang) ? [{ href: "/#how-it-works", label: t.nav.howItWorks }] : []),
     { href: "/about", label: t.nav.about },
     { href: "/pricing", label: t.nav.pricing },
@@ -30,7 +32,7 @@ export default function Navbar() {
           <Logo size={34} textSize="text-lg" />
         </Link>
 
-        <div className="hidden items-center gap-8 text-sm font-medium text-muted md:flex">
+        <div className="hidden items-center gap-6 whitespace-nowrap text-sm font-medium text-muted lg:flex xl:gap-8">
           {links.map((link) => (
             <Link
               key={link.href}
@@ -62,7 +64,7 @@ export default function Navbar() {
             onClick={() => setOpen((v) => !v)}
             aria-label={open ? t.nav.closeMenu : t.nav.openMenu}
             aria-expanded={open}
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2/80 text-foreground md:hidden"
+            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-border bg-surface-2/80 text-foreground lg:hidden"
           >
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
               {open ? <path d="M18 6 6 18M6 6l12 12" /> : <path d="M4 7h16M4 12h16M4 17h16" />}
@@ -72,7 +74,7 @@ export default function Navbar() {
       </nav>
 
       {open && (
-        <div className="border-t border-border/60 bg-background/95 backdrop-blur-xl px-4 py-4 md:hidden">
+        <div className="border-t border-border/60 bg-background/95 backdrop-blur-xl px-4 py-4 lg:hidden">
           <div className="flex flex-col gap-1 text-sm font-medium text-muted">
             {links.map((link) => (
               <Link

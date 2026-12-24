@@ -1,6 +1,8 @@
 import Link from "next/link";
 import BeforeAfterDemo from "./BeforeAfterDemo";
 import DownloadCountBadge from "./DownloadCountBadge";
+import Image from "next/image";
+import { SWEEPWISE_IMAGES, SWEEPWISE_PATH } from "@/lib/sweepwise";
 import { showCleanupCopy } from "@/lib/features";
 import { localeHref, type Lang } from "@/lib/i18n";
 import { getDict } from "@/i18n";
@@ -153,6 +155,23 @@ export default function Hero({ lang = "en" }: { lang?: Lang }) {
             <div className="mt-6 flex justify-center lg:justify-start">
               <DownloadCountBadge />
             </div>
+
+            {/* The studio's other app. English only, like its page. */}
+            {lang === "en" && (
+              <div className="mt-6 flex justify-center lg:justify-start">
+                <Link
+                  href={SWEEPWISE_PATH}
+                  className="group inline-flex items-center gap-3 rounded-2xl border border-emerald-500/30 bg-surface-2/80 py-2 pl-2 pr-4 text-left transition hover:border-emerald-500/60"
+                >
+                  <Image src={SWEEPWISE_IMAGES.icon} alt="" width={36} height={36} className="rounded-lg" />
+                  <span>
+                    <span className="block text-sm font-bold text-foreground">Sweepwise</span>
+                    <span className="block text-xs text-muted">Our free disk cleaner for Windows 11</span>
+                  </span>
+                  <span aria-hidden className="text-emerald-600 transition-transform group-hover:translate-x-0.5">→</span>
+                </Link>
+              </div>
+            )}
 
             {/* Trust Highlights */}
             <div className="mt-8 flex flex-wrap items-center justify-center gap-2 lg:justify-start">
