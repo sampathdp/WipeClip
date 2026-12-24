@@ -3,9 +3,9 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
-const DISMISS_KEY = "wc-editor-teaser-dismissed";
+const DISMISS_KEY = "wc-banner-auto-creator-dismissed";
 
-/** Floating, dismissible teaser for the upcoming desktop editor. Sits at the
+/** Floating, dismissible announcement of the desktop app's newest features. Sits at the
  * bottom of the viewport so it never collides with the fixed navbar. */
 export default function ServiceBanner() {
   const [visible, setVisible] = useState(false);
@@ -35,18 +35,18 @@ export default function ServiceBanner() {
       <div className="rounded-full bg-gradient-to-r from-accent via-accent-light to-accent-2 p-px shadow-lg shadow-accent/25">
         <div className="flex items-center gap-3 rounded-full bg-background/95 py-1.5 pl-1.5 pr-2 text-sm backdrop-blur">
           <span className="shrink-0 rounded-full bg-gradient-to-r from-accent to-accent-2 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-white">
-            Soon
+            New
           </span>
           <span className="text-foreground">
-            <span className="font-semibold">WipeClip Editor</span>
-            <span className="hidden text-muted sm:inline"> · packed with crazy new features</span>
+            <span className="font-semibold">WipeClip</span>
+            <span className="hidden text-muted sm:inline"> · AI Auto Creator and Brand Kit</span>
           </span>
           <Link
             href="/download"
             onClick={dismiss}
             className="shrink-0 rounded-full bg-foreground px-3 py-1 text-xs font-semibold text-background transition hover:opacity-90"
           >
-            Get notified →
+            Download →
           </Link>
           <button
             type="button"
