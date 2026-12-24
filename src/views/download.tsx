@@ -5,7 +5,7 @@ import Footer from "@/components/Footer";
 import Reveal from "@/components/Reveal";
 import DownloadButtons from "@/components/DownloadButtons";
 import { systemsAnswer } from "@/components/Faq";
-import { EditorWindowMock, FocusMock, RecorderMock, ReviewMock, TutorialFrameMock } from "@/components/download/Mockups";
+import { AutoCreatorMock, BrandKitMock, EditorWindowMock, FocusMock, RecorderMock, ReviewMock, TutorialFrameMock } from "@/components/download/Mockups";
 import { buildPageMetadata, faqJsonLd, softwareAppJsonLd } from "@/lib/seo";
 import { showCleanupCopy } from "@/lib/features";
 import { DESKTOP_DOWNLOADS, DOWNLOAD_PATH } from "@/lib/download";
@@ -26,6 +26,8 @@ export function downloadMetadata(lang: Lang): Metadata {
 }
 
 const MOCKS = {
+  autoCreator: <AutoCreatorMock />,
+  brandKit: <BrandKitMock />,
   recorder: <RecorderMock />,
   focus: <FocusMock />,
   review: <ReviewMock />,

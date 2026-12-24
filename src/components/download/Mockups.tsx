@@ -275,3 +275,53 @@ export function TutorialFrameMock() {
     </WindowChrome>
   );
 }
+
+/** AI Auto Creator: three versions of the same footage. */
+export function AutoCreatorMock() {
+  const versions = [
+    { name: "Hook-Forward", length: "0:22", parts: [18, 42, 30] },
+    { name: "Professional", length: "0:31", parts: [34, 34, 26] },
+    { name: "Storytelling", length: "0:28", parts: [24, 26, 44] },
+  ];
+  return (
+    <WindowChrome title="AI Auto Creator">
+      <div className="grid grid-cols-3 gap-2.5 p-5">
+        {versions.map((v) => (
+          <div key={v.name} className="rounded-lg bg-white/5 p-2">
+            <div className="relative flex aspect-[9/12] items-end justify-center overflow-hidden rounded bg-gradient-to-br from-slate-700 to-slate-900">
+              <span className="mb-2 rounded bg-black/70 px-1.5 py-0.5 text-[8px] font-semibold text-white">Captions</span>
+            </div>
+            <div className="mt-2 flex gap-0.5">
+              {v.parts.map((w, i) => (
+                <span key={i} className={`h-2 rounded-sm ${i === 1 ? "bg-cyan-400/70" : "bg-violet-400/70"}`} style={{ width: `${w}%` }} />
+              ))}
+            </div>
+            <p className="mt-2 truncate text-[10px] font-semibold text-white">{v.name}</p>
+            <p className="text-[9px] text-slate-400">{v.length}</p>
+          </div>
+        ))}
+      </div>
+    </WindowChrome>
+  );
+}
+
+/** Brand Kit: the saved look, and the intro it makes. */
+export function BrandKitMock() {
+  return (
+    <WindowChrome title="Brand Kit">
+      <div className="p-5">
+        <div className="flex aspect-video flex-col items-center justify-center gap-2 rounded-lg bg-stone-900 ring-1 ring-white/10">
+          <span className="h-8 w-20 rounded bg-amber-400" />
+          <span className="font-display text-lg font-black text-white">Your brand</span>
+          <span className="rounded bg-amber-400 px-2 py-0.5 text-[10px] font-bold text-stone-900">Thanks for watching</span>
+        </div>
+        <div className="mt-4 flex items-center gap-2 text-[10px] text-slate-400">
+          {["bg-orange-600", "bg-amber-400", "bg-stone-800", "bg-white"].map((c) => (
+            <span key={c} className={`h-5 w-5 rounded-full ring-1 ring-white/20 ${c}`} />
+          ))}
+          <span className="ml-auto rounded-full bg-cyan-500 px-3 py-1 font-bold text-white">Apply to project</span>
+        </div>
+      </div>
+    </WindowChrome>
+  );
+}

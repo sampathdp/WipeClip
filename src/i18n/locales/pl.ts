@@ -684,6 +684,28 @@ const pl: Dict = {
     onlyTitleHighlight: "gotowego poradnika",
     onlyIntro: "Rejestrator wie, gdzie klikałeś i co mówiłeś, więc edytor może zrobić za ciebie nudną część pracy.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "Automatyczny kreator AI",
+        title: "Jedno nagranie, ",
+        titleHighlight: "trzy montaże",
+        desc: "Dodaj materiał, a WipeClip przygotuje trzy zmontowane wersje: zaczynającą się od najmocniejszego momentu, spokojną profesjonalną i opowiadającą historię. To zwykłe projekty, które możesz dalej edytować.",
+        points: [
+          "Pauzy i wtrącenia wycięte, dodane napisy i muzyka",
+          "Poziomo, pionowo, kwadrat lub portret",
+          "Działa na Twoim komputerze, materiał nie jest wysyłany",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Zestaw marki",
+        title: "Twój styl w ",
+        titleHighlight: "każdym filmie",
+        desc: "Zapisz raz logo, kolory, czcionki i styl napisów, a potem jednym kliknięciem zastosuj je w dowolnym projekcie, razem z pasującym wstępem i zakończeniem.",
+        points: [
+          "Wstęp, zakończenie i logo w rogu dopasowują się do każdego formatu",
+          "Jedno Cofnij przywraca całość",
+          "Eksportuj zestaw na inny komputer",
+        ],
+      },
       recorder: {
         eyebrow: "Rejestrator ekranu",
         title: "Nagraj raz, ",

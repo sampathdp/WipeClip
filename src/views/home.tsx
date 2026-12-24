@@ -14,7 +14,7 @@ import WhatsNew from "@/components/WhatsNew";
 import EditorLaunch from "@/components/EditorLaunch";
 import LanguageLaunch from "@/components/LanguageLaunch";
 import Reveal from "@/components/Reveal";
-import { FocusMock, RecorderMock, ReviewMock, TutorialFrameMock } from "@/components/download/Mockups";
+import { AutoCreatorMock, BrandKitMock, FocusMock, RecorderMock, ReviewMock, TutorialFrameMock } from "@/components/download/Mockups";
 import Faq from "@/components/Faq";
 import CtaBanner from "@/components/CtaBanner";
 import Footer from "@/components/Footer";
@@ -32,6 +32,8 @@ export function homeMetadata(lang: Lang): Metadata {
 }
 
 const TOUR_MOCKS = {
+  autoCreator: <AutoCreatorMock />,
+  brandKit: <BrandKitMock />,
   recorder: <RecorderMock />,
   focus: <FocusMock />,
   review: <ReviewMock />,

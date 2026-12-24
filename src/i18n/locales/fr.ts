@@ -684,6 +684,28 @@ const fr: Dict = {
     onlyTitleHighlight: "tutoriel fini",
     onlyIntro: "L'enregistreur sait où vous avez cliqué et ce que vous avez dit, donc l'éditeur peut faire les parties ennuyeuses à votre place.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "Créateur auto IA",
+        title: "Un enregistrement, ",
+        titleHighlight: "trois montages",
+        desc: "Ajoutez vos rushes et WipeClip crée trois versions montées : une qui démarre sur le moment le plus fort, une sobre et professionnelle, et une narrative. Ce sont des projets normaux que vous pouvez retoucher.",
+        points: [
+          "Pauses et hésitations coupées, sous-titres et musique ajoutés",
+          "Paysage, vertical, carré ou portrait au choix",
+          "Fonctionne sur votre ordinateur, vos vidéos ne sont pas envoyées",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Kit de marque",
+        title: "Votre style sur ",
+        titleHighlight: "chaque vidéo",
+        desc: "Enregistrez une fois votre logo, vos couleurs, vos polices et votre style de sous-titres, puis appliquez-les à n'importe quel projet en un clic, avec intro et outro assorties.",
+        points: [
+          "Intro, outro et logo en coin s'adaptent à chaque format",
+          "Un seul Annuler revient en arrière",
+          "Exportez un kit pour l'utiliser sur un autre ordinateur",
+        ],
+      },
       recorder: {
         eyebrow: "Enregistreur d'écran",
         title: "Enregistrez une fois, ",

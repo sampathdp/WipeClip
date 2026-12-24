@@ -301,6 +301,28 @@ const en = {
     onlyTitleHighlight: "finished tutorial",
     onlyIntro: "The recorder knows where you clicked and what you said, so the editor can do the boring parts for you.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "AI Auto Creator",
+        title: "One recording in, ",
+        titleHighlight: "three edits out",
+        desc: "Add your footage and WipeClip makes three edited versions: one that opens on the strongest moment, a clean professional one and a story-style one. All are normal projects you can keep editing.",
+        points: [
+          "Pauses and filler words cut, captions and music added",
+          "Choose landscape, vertical, square or portrait",
+          "Runs on your computer, your footage isn't uploaded",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Brand Kit",
+        title: "Your look on ",
+        titleHighlight: "every video",
+        desc: "Save your logo, colors, fonts and caption style once, then apply them to any project with one click, with a matching intro and outro.",
+        points: [
+          "Intro, outro and corner logo adapt to every shape",
+          "One Undo takes it all back",
+          "Export a kit to move it to another computer",
+        ],
+      },
       recorder: {
         eyebrow: "Screen recorder",
         title: "Record once, ",

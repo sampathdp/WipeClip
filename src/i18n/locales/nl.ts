@@ -684,6 +684,28 @@ const nl: Dict = {
     onlyTitleHighlight: "afgeronde tutorial",
     onlyIntro: "De recorder weet waar je klikte en wat je zei, dus de editor kan het saaie werk voor je doen.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "AI Auto Creator",
+        title: "Eén opname, ",
+        titleHighlight: "drie montages",
+        desc: "Voeg je beeldmateriaal toe en WipeClip maakt drie gemonteerde versies: een die opent met het sterkste moment, een strakke zakelijke en een verhalende. Het zijn gewone projecten die je verder kunt bewerken.",
+        points: [
+          "Pauzes en stopwoorden eruit, ondertitels en muziek erbij",
+          "Liggend, staand, vierkant of portret",
+          "Draait op je computer, je materiaal wordt niet geüpload",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Merkkit",
+        title: "Jouw stijl in ",
+        titleHighlight: "elke video",
+        desc: "Sla je logo, kleuren, lettertypen en ondertitelstijl één keer op en pas ze met één klik toe op elk project, met een passende intro en outro.",
+        points: [
+          "Intro, outro en hoeklogo passen zich aan elk formaat aan",
+          "Eén keer Ongedaan maken draait alles terug",
+          "Exporteer een kit naar een andere computer",
+        ],
+      },
       recorder: {
         eyebrow: "Schermrecorder",
         title: "Eén keer opnemen, ",

@@ -684,6 +684,28 @@ const it: Dict = {
     onlyTitleHighlight: "tutorial finito",
     onlyIntro: "Il registratore sa dove hai cliccato e cosa hai detto, così l'editor può fare al posto tuo le parti noiose.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "Creatore automatico IA",
+        title: "Una registrazione, ",
+        titleHighlight: "tre montaggi",
+        desc: "Aggiungi il tuo girato e WipeClip crea tre versioni montate: una che parte dal momento più forte, una pulita e professionale e una narrativa. Sono normali progetti che puoi continuare a modificare.",
+        points: [
+          "Pause e intercalari tagliati, con sottotitoli e musica",
+          "Orizzontale, verticale, quadrato o ritratto",
+          "Funziona sul tuo computer, il girato non viene caricato",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Kit del marchio",
+        title: "Il tuo stile in ",
+        titleHighlight: "ogni video",
+        desc: "Salva una volta logo, colori, font e stile dei sottotitoli e applicali a qualsiasi progetto con un clic, con intro e finale coordinati.",
+        points: [
+          "Intro, finale e logo nell'angolo si adattano a ogni formato",
+          "Un solo Annulla riporta tutto com'era",
+          "Esporta un kit per usarlo su un altro computer",
+        ],
+      },
       recorder: {
         eyebrow: "Registratore dello schermo",
         title: "Registra una volta, ",

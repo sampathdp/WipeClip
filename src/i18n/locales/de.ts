@@ -684,6 +684,28 @@ const de: Dict = {
     onlyTitleHighlight: "fertigen Tutorial",
     onlyIntro: "Der Rekorder weiß, wo du geklickt und was du gesagt hast – so übernimmt der Editor die langweiligen Teile für dich.",
     spotlights: {
+      autoCreator: {
+        eyebrow: "KI Auto Creator",
+        title: "Eine Aufnahme rein, ",
+        titleHighlight: "drei Schnitte raus",
+        desc: "Fügen Sie Ihr Material hinzu und WipeClip erstellt drei geschnittene Versionen: eine beginnt mit dem stärksten Moment, eine ist sachlich-professionell, eine erzählt eine Geschichte. Alle sind normale Projekte, die Sie weiter bearbeiten können.",
+        points: [
+          "Pausen und Füllwörter geschnitten, Untertitel und Musik ergänzt",
+          "Querformat, Hochformat, Quadrat oder Porträt wählbar",
+          "Läuft auf Ihrem Computer, Ihr Material wird nicht hochgeladen",
+        ],
+      },
+      brandKit: {
+        eyebrow: "Marken-Kit",
+        title: "Ihr Look in ",
+        titleHighlight: "jedem Video",
+        desc: "Speichern Sie Logo, Farben, Schriften und Untertitelstil einmal und wenden Sie alles mit einem Klick auf jedes Projekt an, mit passendem Intro und Outro.",
+        points: [
+          "Intro, Outro und Ecklogo passen sich jedem Format an",
+          "Ein Rückgängig nimmt alles zurück",
+          "Kit exportieren und auf einen anderen Computer übertragen",
+        ],
+      },
       recorder: {
         eyebrow: "Bildschirmrekorder",
         title: "Einmal aufnehmen, ",
