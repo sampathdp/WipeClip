@@ -81,7 +81,7 @@ export default function AuthStatus() {
     return (
       <Link
         href={href("/sign-in")}
-        className="btn-primary rounded-full px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5"
+        className="btn-primary whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold inline-flex items-center gap-1.5 sm:px-4"
       >
         {t.auth.signIn}
       </Link>
@@ -99,7 +99,7 @@ function DesktopSignIn() {
       <button
         type="button"
         onClick={() => setOpen(true)}
-        className="btn-primary rounded-full px-4 py-2 text-sm font-semibold inline-flex items-center gap-1.5"
+        className="btn-primary whitespace-nowrap rounded-full px-3 py-2 text-sm font-semibold inline-flex items-center gap-1.5 sm:px-4"
       >
         {t.auth.signIn}
       </button>
