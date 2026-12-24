@@ -3,16 +3,45 @@
  * Shared by the /sweepwise page, the sitemap and llms.txt.
  */
 
+import { RELEASES_REPO } from "@/lib/download";
+
 export const SWEEPWISE_PATH = "/sweepwise";
 
-export const SWEEPWISE_VERSION = "1.0.0";
+export type SweepwiseRelease = { version: string; url: string };
 
-/** The installer lives in the public releases repo, next to the WipeClip
- * installers. NEXT_PUBLIC_DOWNLOAD_SWEEPWISE_URL overrides it; an empty URL
- * shows "Coming soon". */
-export const SWEEPWISE_DOWNLOAD_URL =
-  process.env.NEXT_PUBLIC_DOWNLOAD_SWEEPWISE_URL ??
-  `https://github.com/sampathdp/wipeclip-releases/releases/download/sweepwise-v${SWEEPWISE_VERSION}/Sweepwise-${SWEEPWISE_VERSION}-x64.msi`;
+/** Used when the release host can't be asked. */
+const KNOWN_VERSION = "1.0.0";
+const installer = (version: string) =>
+  `https://github.com/${RELEASES_REPO}/releases/download/sweepwise-v${version}/Sweepwise-${version}-x64.msi`;
+
+/** The newest published Sweepwise installer in the public releases repo
+ * (published by Sweepwise's scripts/release.mjs), asked for at most once an
+ * hour. An empty URL, when none is published, shows "Coming soon".
+ * NEXT_PUBLIC_DOWNLOAD_SWEEPWISE_URL overrides the address. */
+export async function getSweepwiseRelease(): Promise<SweepwiseRelease> {
+  const override = process.env.NEXT_PUBLIC_DOWNLOAD_SWEEPWISE_URL;
+  if (override !== undefined) return { version: KNOWN_VERSION, url: override };
+  try {
+    const res = await fetch(`https://api.github.com/repos/${RELEASES_REPO}/releases?per_page=100`, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        ...(process.env.GITHUB_TOKEN ? { Authorization: `Bearer ${process.env.GITHUB_TOKEN}` } : {}),
+      },
+      next: { revalidate: 3600 },
+    });
+    if (res.ok) {
+      const releases = (await res.json()) as { tag_name: string; draft: boolean; prerelease: boolean }[];
+      // Newest first, as the host lists them.
+      const found = releases.find((r) => !r.draft && !r.prerelease && /^sweepwise-v\d+\.\d+\.\d+$/.test(r.tag_name));
+      if (!found) return { version: KNOWN_VERSION, url: "" };
+      const version = found.tag_name.slice("sweepwise-v".length);
+      return { version, url: installer(version) };
+    }
+  } catch {
+    // Fall through to the known release.
+  }
+  return { version: KNOWN_VERSION, url: installer(KNOWN_VERSION) };
+}
 
 export const SWEEPWISE_IMAGES = {
   icon: "/sweepwise/icon-256.webp",

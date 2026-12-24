@@ -11,6 +11,7 @@ import DesktopPromo from "@/components/DesktopPromo";
 import FreeTools from "@/components/FreeTools";
 import FeatureTour from "@/components/FeatureTour";
 import WhatsNew from "@/components/WhatsNew";
+import SweepwisePromo from "@/components/SweepwisePromo";
 import EditorLaunch from "@/components/EditorLaunch";
 import LanguageLaunch from "@/components/LanguageLaunch";
 import Reveal from "@/components/Reveal";
@@ -103,6 +104,7 @@ export default function HomeView({ lang }: { lang: Lang }) {
             <WhyWipeClip />
           </>
         )}
+        {lang === "en" && <SweepwisePromo />}
         <FreeTools lang={lang} />
         <Faq lang={lang} />
         <CtaBanner lang={lang} />

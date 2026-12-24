@@ -5,14 +5,13 @@ import Footer from "@/components/Footer";
 import Breadcrumbs from "@/components/Breadcrumbs";
 import { buildPageMetadata, jsonLdString, SITE_URL } from "@/lib/seo";
 import {
-  SWEEPWISE_DOWNLOAD_URL,
+  getSweepwiseRelease,
   SWEEPWISE_FAQ,
   SWEEPWISE_FEATURES,
   SWEEPWISE_IMAGES,
   SWEEPWISE_PATH,
   SWEEPWISE_SAFETY,
   SWEEPWISE_STEPS,
-  SWEEPWISE_VERSION,
 } from "@/lib/sweepwise";
 
 const title = "Sweepwise: Free Disk Cleaner for Windows 11";
@@ -21,8 +20,8 @@ const description =
 
 export const metadata: Metadata = buildPageMetadata({ title, description, path: SWEEPWISE_PATH });
 
-function DownloadButton({ className = "" }: { className?: string }) {
-  if (!SWEEPWISE_DOWNLOAD_URL) {
+function DownloadButton({ url, className = "" }: { url: string; className?: string }) {
+  if (!url) {
     return (
       <span className={`inline-flex rounded-full border border-border px-6 py-3.5 text-sm font-semibold text-muted ${className}`}>
         Coming soon
@@ -31,7 +30,7 @@ function DownloadButton({ className = "" }: { className?: string }) {
   }
   return (
     <a
-      href={SWEEPWISE_DOWNLOAD_URL}
+      href={url}
       rel="noopener noreferrer"
       className={`inline-flex items-center gap-3 rounded-full bg-gradient-to-r from-emerald-500 to-lime-500 px-6 py-3.5 text-sm font-semibold text-emerald-950 shadow-[0_10px_30px_-10px_rgba(16,185,129,0.7)] transition hover:opacity-95 ${className}`}
     >
@@ -44,7 +43,8 @@ function DownloadButton({ className = "" }: { className?: string }) {
 }
 
 /** Landing page for Sweepwise, the studio's free Windows disk cleaner. English only. */
-export default function SweepwisePage() {
+export default async function SweepwisePage() {
+  const release = await getSweepwiseRelease();
   const pageUrl = `${SITE_URL}${SWEEPWISE_PATH}`;
   const jsonLd = {
     "@context": "https://schema.org",
@@ -57,8 +57,8 @@ export default function SweepwisePage() {
         applicationCategory: "UtilitiesApplication",
         applicationSubCategory: "Disk cleaner",
         url: pageUrl,
-        downloadUrl: SWEEPWISE_DOWNLOAD_URL || pageUrl,
-        softwareVersion: SWEEPWISE_VERSION,
+        downloadUrl: release.url || pageUrl,
+        softwareVersion: release.version,
         image: `${SITE_URL}${SWEEPWISE_IMAGES.icon}`,
         isAccessibleForFree: true,
         description:
@@ -107,13 +107,13 @@ export default function SweepwisePage() {
               the team that makes WipeClip.
             </p>
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-              <DownloadButton />
+              <DownloadButton url={release.url} />
               <a href="#features" className="btn-secondary inline-flex rounded-full px-6 py-3.5 text-sm font-semibold">
                 See what it does
               </a>
             </div>
             <p className="mt-4 text-xs text-muted">
-              Version {SWEEPWISE_VERSION} &middot; Windows 11 (64-bit) &middot; no account needed
+              Version {release.version} &middot; Windows 11 (64-bit) &middot; no account needed
             </p>
           </div>
         </section>
@@ -196,7 +196,7 @@ export default function SweepwisePage() {
             <div className="border-glow rounded-3xl p-8 text-center sm:p-12">
               <h2 className="font-display text-3xl font-extrabold tracking-tight text-foreground">Give your drive some room</h2>
               <p className="mx-auto mt-3 max-w-xl text-muted">Free to download. No account, no ads, no tracking.</p>
-              <DownloadButton className="mt-7" />
+              <DownloadButton url={release.url} className="mt-7" />
             </div>
           </div>
         </section>
